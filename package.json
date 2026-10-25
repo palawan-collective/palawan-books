@@ -10,7 +10,7 @@
     "trigger:dev": "trigger dev",
     "trigger:deploy": "trigger deploy",
     "lint": "eslint",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:migrate": "tsx scripts/db-migrate.ts",

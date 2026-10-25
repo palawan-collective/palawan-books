@@ -50,3 +50,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local compose overrides (machine-specific ports/databases)
+docker-compose.override.yml
+docker/postgres-init/
