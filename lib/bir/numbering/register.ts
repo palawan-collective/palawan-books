@@ -82,43 +82,17 @@ export async function issueBirNumber(
   return { number, alreadyIssued: existing !== null };
 }
 
-/**
- * Cancel an issued invoice's number, recording why.
+/*
+ * Cancelling is NOT implemented here.
  *
- * Returns the retained number, or null when the invoice never had one (a draft
- * that never posted to the GL — nothing to cancel, and no register row is
- * written). The number itself is untouched: the series keeps its slot, which is
- * what "voided invoices retain their number" means.
+ * VOID register rows are written by the `bir_void_invoice_number` SQL function,
+ * fired by the cancel trigger in drizzle/0008_bir_void.sql, for the same reason
+ * numbering lives in SQL: only the code path that remembered to call it would
+ * cancel cleanly, and a script or integration setting status = 'void' directly
+ * would leave the series unexplained. The reason travels in the `bir.void_reason`
+ * session setting (see setBirVoidReason in ../audit/with-actor.ts).
  *
- * The actor is read from the session by `bir_current_actor()` — the same source
- * as the audit triggers — so a void performed by a script records NULL rather
- * than a guess.
+ * A programmatic caller that needs to cancel without a status change can call
+ * `SELECT bir_void_invoice_number(org, invoice, reason)` directly — one
+ * implementation, reachable both ways.
  */
-export async function voidBirNumber(
-  tx: BirTx,
-  input: { organizationId: string; invoiceId: string; reason: string }
-): Promise<string | null> {
-  const issued = await findIssuedBirNumber(tx, input.invoiceId);
-  if (!issued) return null;
-
-  const reason = input.reason?.trim();
-  if (!reason) {
-    // The route enforces this with a 400 before we get here; this is a backstop
-    // so the invariant holds for any future caller (mirrors the CHECK on the
-    // table). Failing here gives a clear message instead of a driver error.
-    throw new Error(
-      "A reason is required to void a BIR-numbered invoice (BIR cancellation must be explained)."
-    );
-  }
-
-  await tx.execute(sql`
-    INSERT INTO "bir_document_register"
-      ("organization_id", "invoice_id", "bir_invoice_number", "action", "reason", "actor_id")
-    VALUES (
-      ${input.organizationId}, ${input.invoiceId}, ${issued}, 'VOID', ${reason},
-      "bir_current_actor"()
-    )
-  `);
-
-  return issued;
-}

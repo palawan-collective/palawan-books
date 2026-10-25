@@ -146,9 +146,20 @@ test("the archive contains issued invoices of closed years only", async () => {
   assert.equal(archive.untilYear, UNTIL_YEAR);
   assert.equal(archive.payload.format, "bir-archive/1");
   assert.equal(archive.payload.counts.invoices, 2, "draft and current-year invoices are excluded");
-  assert.equal(archive.payload.counts.registerRows, 2);
+  // Two ISSUED rows, plus the VOID row that cancelled one of them: the
+  // cancellation is part of the archived series, not an omission.
+  assert.equal(archive.payload.counts.registerRows, 3, "ISSUED x2 + VOID x1");
   assert.equal(archive.payload.counts.fiscalYears, 1);
   assert.ok(archive.payload.counts.auditLogRows > 0, "the audit trail is counted");
+
+  const voidRow = archive.payload.register.find((row) => row.action === "VOID");
+  assert.ok(voidRow, "the cancellation must be archived with the document it cancels");
+  assert.equal(voidRow.birInvoiceNumber, numberCancelled);
+  assert.equal(
+    voidRow.reason,
+    "Voided by system or script",
+    "a void with no session reason records the documented default"
+  );
 
   const numbers = archive.payload.invoices.map((inv) => inv.birInvoiceNumber).sort();
   assert.deepEqual(numbers, [numberA, numberCancelled].sort());

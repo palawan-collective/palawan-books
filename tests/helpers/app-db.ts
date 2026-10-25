@@ -62,10 +62,10 @@ const [
 /** The application's drizzle instance, bound to the test database. */
 export const appDb = dbModule.db;
 
-export const { withActor, setBirActor, actorFromRequest } = actorModule;
+export const { withActor, setBirActor, setBirVoidReason, actorFromRequest } = actorModule;
 export const { getBirSequenceValue, formatBirInvoiceNumber, yearFromDocumentDate } =
   sequenceModule;
-export const { issueBirNumber, voidBirNumber, findIssuedBirNumber } = registerModule;
+export const { issueBirNumber, findIssuedBirNumber } = registerModule;
 export const {
   birRoleOf,
   birRoleAtLeast,

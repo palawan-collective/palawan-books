@@ -16,6 +16,7 @@ import { randomBytes } from "crypto";
 import type { AuthContext } from "@/lib/api/auth-context";
 import { checkInvoiceCompliance } from "@/lib/documents/compliance";
 import { checkApprovalRequired, createApprovalRequest, processApprovalAction } from "@/lib/approvals/engine";
+import { setBirActor, setBirVoidReason } from "@/lib/bir/audit/with-actor";
 
 export function registerInvoiceTools(server: McpServer, ctx: AuthContext) {
   server.tool(
@@ -312,11 +313,18 @@ export function registerInvoiceTools(server: McpServer, ctx: AuthContext) {
 
   server.tool(
     "void_invoice",
-    "Void an invoice. Only non-paid invoices can be voided.",
+    "Void an invoice. Only non-paid invoices can be voided. If the invoice has a BIR number, the reason is written to the BIR document register — supply one so the cancellation is explained; when omitted the register records 'Voided by system or script'.",
     {
       invoiceId: z
         .string()
         .describe("The UUID of the invoice to void"),
+      reason: z
+        .string()
+        .max(500)
+        .optional()
+        .describe(
+          "Why the invoice is being cancelled. Recorded in the BIR document register against the retained invoice number. Recommended for any invoice that has been issued."
+        ),
     },
     (params) =>
       wrapTool(ctx, async () => {
@@ -338,15 +346,24 @@ export function registerInvoiceTools(server: McpServer, ctx: AuthContext) {
           throw new Error("Invoice is already voided");
         }
 
-        const [updated] = await db
-          .update(invoice)
-          .set({
-            status: "void",
-            voidedAt: new Date(),
-            updatedAt: new Date(),
-          })
-          .where(eq(invoice.id, params.invoiceId))
-          .returning();
+        // BIR: the void trigger records the cancellation in the document register
+        // and reads the reason from this session, so the setting and the status
+        // change must share one transaction. The actor is set too, so an agent
+        // void is attributed rather than anonymous.
+        const [updated] = await db.transaction(async (tx) => {
+          await setBirActor(tx, { userId: ctx.userId });
+          await setBirVoidReason(tx, params.reason ?? null);
+
+          return tx
+            .update(invoice)
+            .set({
+              status: "void",
+              voidedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(eq(invoice.id, params.invoiceId))
+            .returning();
+        });
 
         return { invoice: updated };
       })

@@ -9,8 +9,7 @@ import { notDeleted } from "@/lib/db/soft-delete";
 import { logAudit } from "@/lib/api/audit";
 import { assertNotLocked } from "@/lib/api/period-lock";
 import { getNextEntryNumber, createCogsJournalEntry } from "@/lib/api/journal-automation";
-import { setBirActor, actorFromRequest } from "@/lib/bir/audit/with-actor";
-import { voidBirNumber } from "@/lib/bir/numbering/register";
+import { setBirActor, setBirVoidReason, actorFromRequest } from "@/lib/bir/audit/with-actor";
 import { assertBirVoidAllowed } from "@/lib/bir/roles";
 
 export async function POST(
@@ -143,19 +142,13 @@ export async function POST(
         );
       }
 
-      // BIR: record the cancellation in the document register, in the same
-      // transaction as the reversal and the status change. The invoice keeps its
-      // number — the series never reuses one — and the register gains a VOID row
-      // that supersedes the ISSUED one. No-op for a draft that never carried a
-      // number, in which case nothing is written.
-      // voidReason is guaranteed non-empty here for any invoice that carries a
-      // number (assertBirVoidAllowed above); for a draft, voidBirNumber returns
-      // null before it looks at the reason, and no row is written.
-      await voidBirNumber(tx, {
-        organizationId: ctx.organizationId,
-        invoiceId: id,
-        reason: voidReason,
-      });
+      // BIR: the cancellation is recorded by the bir_void_invoice_number_on_void
+      // trigger, which fires on the status change below. It reads the reason from
+      // this session, so the setting must be made HERE — in the same transaction,
+      // immediately before the UPDATE. Set in a separate transaction it would be
+      // invisible, and the register would fall back to "Voided by system or
+      // script" instead of the real reason.
+      await setBirVoidReason(tx, voidReason);
 
       return tx
         .update(invoice)

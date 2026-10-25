@@ -147,3 +147,53 @@ modified. BIR functionality is additive and lives beside the core.
 | Voiding is **not** trigger-driven, unlike issuing. A script that runs `UPDATE invoice SET status = 'void'` writes no VOID register row, so the series record would be incomplete. Symmetry gap, not yet closed. | Only `app/api/v1/invoices/[id]/void/route.ts` is hooked. |
 | dubbl's void UI sends no reason, so voiding a finalized invoice from the UI now returns 400 until the UI collects one. | `assertBirVoidAllowed()` in `lib/bir/roles.ts`. |
 | The emailed PDF attachment and the customer portal PDF still show no BIR number (accepted decision: the `?format=pdf` download is the official record). | `lib/documents/pdf-renderer.tsx` callers. |
+
+## Commit 1.4 — Trigger-driven voiding, void reason, archive MCP tool
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `drizzle/0008_bir_void.sql` | Migration: `bir_void_invoice_number()` (idempotent; no-op for a never-issued invoice), the `bir_void_number_on_void()` trigger wrapper that reads `bir.void_reason` with the documented default, and the `AFTER UPDATE ON invoice` trigger. Closes the symmetry gap: issuing and cancelling are both enforced by the database. |
+| `drizzle/meta/0008_snapshot.json` | Drizzle-kit snapshot for 0008. Mirrors 0007 because this migration changes no schema — functions and a trigger only. |
+| `lib/mcp/tools/bir-archive.ts` | `run_bir_archive` tool: same core function, same `requireBirRole(ctx, "Admin")` guard and same synchronous behaviour as the REST endpoint, so the two surfaces cannot drift apart. |
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `drizzle/meta/_journal.json` | Registered migration `0008_bir_void`. |
+| `lib/bir/audit/with-actor.ts` | Added `setBirVoidReason(tx, reason)` — `set_config('bir.void_reason', …, is_local => true)`. Header now documents both session settings (actor, void reason) and why each must share the transaction with the statement that reads it. |
+| `app/api/v1/invoices/[id]/void/route.ts` | Calls `setBirVoidReason(tx, voidReason)` immediately before the status change and **no longer writes the register itself** — the trigger does. `assertBirVoidAllowed()` still enforces role + reason for a numbered invoice at the API boundary. |
+| `lib/bir/numbering/register.ts` | **`voidBirNumber()` removed.** Cancelling is SQL-only, exactly as allocating became in 1.3: one implementation, and it covers scripts, integrations and MCP, not just the route that remembered to call it. `issueBirNumber()` / `findIssuedBirNumber()` unchanged. |
+| `lib/mcp/tools/invoices.ts` | `void_invoice` gains an optional `reason` (≤500 chars) and now voids inside `db.transaction` with `setBirActor()` + `setBirVoidReason()`, so an agent void is attributed and explained instead of anonymous. |
+| `lib/mcp/tools/index.ts` | Registers the BIR archive tools. |
+| `tests/helpers/app-db.ts` | Exports `setBirVoidReason`; drops the removed `voidBirNumber`. |
+| `tests/bir/void.test.ts` | Rewritten around the trigger: raw-SQL void, explicit reason + actor, a reason set in another transaction being ignored, number retention, never-issued invoice, double void, append-only register, hard-delete blocked, route wiring. |
+| `tests/bir/archive.test.ts` | Register count 2 → 3 and new assertions: the archive carries the VOID row, with the default reason, against the retained number. The previous expectation was only satisfiable because cancelling wrote nothing — this is the gap closing in the archive output itself. |
+
+### Behaviour changes worth knowing
+
+| Change | Why |
+|---|---|
+| A void with no session reason is **recorded**, not refused: `Voided by system or script`. | The database must never refuse to cancel a document that a user is cancelling; the reason requirement is a policy for interactive callers and lives in `assertBirVoidAllowed()` (400 on the REST route). |
+| Voiding the same invoice twice is now **idempotent** (one VOID row, no error) instead of a unique-violation abort. | A trigger that aborts would break any caller that re-applies a status change. The register already explains itself; a second row would say nothing new. |
+| MCP `void_invoice` reason is **optional** — the register falls back to the default. | Making it required would break existing agent flows. The REST route stays strict for numbered invoices. Documented asymmetry; one-line change if it should be aligned. |
+
+### Known gaps carried into Phase 2 (UI / Reports)
+
+| Gap | Evidence |
+|---|---|
+| **There is no void UI to fix.** No client component calls `/api/v1/invoices/{id}/void` anywhere in `app/`, `components/` or `hooks/`, and the bulk route only supports `send-reminder` and `mark-as-sent`. Gap #4 was specified against a component that does not exist, so the interactive surface was fixed where it actually lives: the MCP `void_invoice` tool. Building a void button is new UI work, not a fix, and was not done. | `Select-String -Pattern '/void'` across `app`, `components`, `hooks` returns only status labels and comments; `app/api/v1/invoices/bulk/route.ts:17`. |
+| Voiding a draft records no rationale anywhere in the BIR trail (there is no ISSUED row and therefore no VOID row). | Deliberate: a draft has no slot in the series. `bir_audit_log` still records the status change. |
+| The storage round-trip test **skips** on this machine: `minio/minio` cannot be pulled through Docker's proxy here. Approved as an accepted risk — dubbl already uses this client in production. | `tests/bir/archive.test.ts` — "MinIO is not reachable at localhost:9000". |
+| The emailed PDF attachment and the customer portal PDF still show no BIR number (accepted decision: the `?format=pdf` download is the official record). | `lib/documents/pdf-renderer.tsx` callers. |
+
+### Verification (Commit 1.4)
+
+| Gate | Result |
+|---|---|
+| `pnpm test` | 100 tests — 99 pass, 1 skipped (MinIO), **0 fail**. Includes 9 void tests and the archive test that now asserts the VOID row. |
+| `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors (`app/docs/[[...slug]]/page.tsx`, `lib/source.ts`). No BIR errors. |
+| `pnpm lint` | 167 problems, 0 errors — identical to the pre-1.4 baseline. |
+| `pnpm db:migrate` (dev DB) | 9 migrations applied. Verified in `pg_trigger`: `CREATE TRIGGER bir_void_invoice_number_on_void AFTER UPDATE ON public.invoice FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) AND (new.status = 'void'::invoice_status))) EXECUTE FUNCTION bir_void_number_on_void()`. |

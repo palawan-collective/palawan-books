@@ -22,6 +22,10 @@
  *     have. dubbl's invoice send/void routes already run their mutation in one
  *     `db.transaction`, and that transaction must not be nested, so those call
  *     this as their first statement.
+ *
+ * The same mechanism carries the void reason (`bir.void_reason`), read by the
+ * cancellation trigger in drizzle/0008_bir_void.sql. It must be set inside the
+ * transaction that performs the status change — see setBirVoidReason().
  */
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
@@ -58,6 +62,22 @@ export async function setBirActor(tx: BirTx, actor: BirActor): Promise<void> {
   await tx.execute(
     sql`select set_config('bir.user_agent', ${actor.userAgent ?? ""}, true)`
   );
+}
+
+/**
+ * Set the reason a document is being cancelled, for the void trigger to read.
+ *
+ * MUST be called inside the same transaction as the `UPDATE invoice ... status =
+ * 'void'` statement that triggers it. `is_local => true` means the setting lives
+ * only until that transaction ends, so a call made in a separate transaction (or
+ * outside one) is invisible to the trigger and the register would fall back to
+ * "Voided by system or script".
+ */
+export async function setBirVoidReason(
+  tx: BirTx,
+  reason: string | null | undefined
+): Promise<void> {
+  await tx.execute(sql`select set_config('bir.void_reason', ${reason ?? ""}, true)`);
 }
 
 /**

@@ -57,6 +57,13 @@
       "when": 1792898894894,
       "tag": "0007_bir_compliance",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792980000000,
+      "tag": "0008_bir_void",
+      "breakpoints": true
     }
   ]
 }

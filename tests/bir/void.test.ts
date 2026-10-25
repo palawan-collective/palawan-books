@@ -3,12 +3,20 @@
  *
  * A cancelled invoice keeps its number. The series is never renumbered, never
  * closes the gap and never hands a number back, so the register gains a VOID row
- * that supersedes the ISSUED one. These tests prove that, plus the two
- * database-level guarantees that back it up: the register is append-only, and an
- * issued invoice can no longer be hard-deleted.
+ * that supersedes the ISSUED one.
+ *
+ * Cancelling is enforced by a trigger (bir_void_invoice_number_on_void,
+ * drizzle/0008_bir_void.sql), exactly as issuing is, so these tests drive a raw
+ * `UPDATE invoice SET status = 'void'` — the statement a script or an
+ * integration would run. The API-level rule that a *user* must supply a reason
+ * is a separate concern and lives in tests/bir/roles.test.ts
+ * (assertBirVoidAllowed); at the database level a missing reason records the
+ * documented default rather than refusing to cancel.
  */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
 import fs from "node:fs";
 import path from "node:path";
 import type { Pool } from "pg";
@@ -22,16 +30,15 @@ import {
 import {
   appDb,
   closeAppDb,
-  findIssuedBirNumber,
-  issueBirNumber,
-  voidBirNumber,
+  setBirActor,
+  setBirVoidReason,
 } from "../helpers/app-db";
 
 let pool: Pool;
 let org: SeededOrg;
 
-const ISSUE_DATE = "2026-01-15";
 const REASON = "Guest cancelled the booking before arrival";
+const DEFAULT_REASON = "Voided by system or script";
 
 before(async () => {
   pool = await setupTestDb();
@@ -49,69 +56,122 @@ function counterOf(birNumber: string): number {
   return Number(match[2]);
 }
 
-/**
- * SQLSTATE of an error, whether it came from the raw pg driver or through
- * drizzle (which wraps errors from tx.execute in DrizzleQueryError, putting the
- * driver error on `cause`).
- */
-function sqlState(err: unknown): string | undefined {
-  const direct = (err as NodeJS.ErrnoException | undefined)?.code;
-  const cause = (err as { cause?: NodeJS.ErrnoException } | undefined)?.cause?.code;
-  return direct ?? cause;
+interface RegisterRow {
+  action: string;
+  bir_invoice_number: string;
+  reason: string | null;
+  actor_id: string | null;
 }
 
-async function issue(invoiceId: string): Promise<string> {
-  const result = await appDb.transaction((tx) =>
-    issueBirNumber(tx, { organizationId: org.organizationId, invoiceId, issueDate: ISSUE_DATE })
-  );
-  return result.number;
-}
-
-async function registerRows(invoiceId: string) {
-  const result = await pool.query<{
-    action: string;
-    bir_invoice_number: string;
-    reason: string | null;
-  }>(
-    `SELECT "action", "bir_invoice_number", "reason" FROM "bir_document_register"
-      WHERE "invoice_id" = $1 ORDER BY "created_at", "action"`,
+async function registerRows(invoiceId: string): Promise<RegisterRow[]> {
+  const result = await pool.query<RegisterRow>(
+    `SELECT "action", "bir_invoice_number", "reason", "actor_id"
+       FROM "bir_document_register" WHERE "invoice_id" = $1
+      ORDER BY "created_at", "action"`,
     [invoiceId]
   );
   return result.rows;
 }
 
-test("voiding retains the number and records a VOID row with the reason", async () => {
-  const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-KEEP");
-  const number = await issue(invoiceId);
-
-  const voided = await appDb.transaction((tx) =>
-    voidBirNumber(tx, { organizationId: org.organizationId, invoiceId, reason: REASON })
+/** Post an invoice: the issuance trigger gives it a number. */
+async function finalize(invoiceId: string): Promise<void> {
+  await pool.query(
+    `UPDATE "invoice" SET "status" = 'sent', "sent_at" = now() WHERE "id" = $1`,
+    [invoiceId]
   );
+}
 
-  assert.equal(voided, number, "the void must report the retained number");
+async function issuedNumber(invoiceId: string): Promise<string | null> {
+  const rows = await registerRows(invoiceId);
+  const issued = rows.find((row) => row.action === "ISSUED");
+  return issued ? issued.bir_invoice_number : null;
+}
+
+test("a raw SQL void records the cancellation automatically", async () => {
+  const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-RAW");
+  await finalize(invoiceId);
+  const number = await issuedNumber(invoiceId);
+  assert.ok(number, "the invoice should have been issued a number");
+
+  // No route, no helper, no session: the statement a script would run.
+  await pool.query(
+    `UPDATE "invoice" SET "status" = 'void', "voided_at" = now() WHERE "id" = $1`,
+    [invoiceId]
+  );
 
   const rows = await registerRows(invoiceId);
   assert.equal(rows.length, 2, "ISSUED + VOID");
   assert.equal(rows[0].action, "ISSUED");
   assert.equal(rows[1].action, "VOID");
-  assert.equal(rows[1].bir_invoice_number, number, "the VOID row carries the SAME number");
-  assert.equal(rows[1].reason, REASON, "the cancellation reason is recorded");
-
-  // The number is still the invoice's number after cancellation.
-  const stillIssued = await appDb.transaction((tx) => findIssuedBirNumber(tx, invoiceId));
-  assert.equal(stillIssued, number);
+  assert.equal(rows[1].bir_invoice_number, number, "the VOID row keeps the SAME number");
+  assert.equal(
+    rows[1].reason,
+    DEFAULT_REASON,
+    "with no session reason, the documented default is recorded"
+  );
+  assert.equal(rows[1].actor_id, null, "no session actor => NULL, never a sentinel");
 });
 
-test("a voided number is never reused for the next invoice", async () => {
-  const [first] = await insertInvoices(pool, org, 1, "VOID-REUSE-A");
-  const [second] = await insertInvoices(pool, org, 1, "VOID-REUSE-B");
+test("the canceller's reason and identity are recorded when the session provides them", async () => {
+  const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-REASON");
+  await finalize(invoiceId);
+  const actorId = randomUUID();
 
-  const a = await issue(first);
-  await appDb.transaction((tx) =>
-    voidBirNumber(tx, { organizationId: org.organizationId, invoiceId: first, reason: REASON })
+  // Exactly what the route does: both settings, then the status change, in ONE
+  // transaction. A setting made in a separate transaction would be invisible.
+  await appDb.transaction(async (tx) => {
+    await setBirActor(tx, { userId: actorId });
+    await setBirVoidReason(tx, REASON);
+    await tx.execute(
+      sql`UPDATE "invoice" SET "status" = 'void', "voided_at" = now() WHERE "id" = ${invoiceId}`
+    );
+  });
+
+  const voidRow = (await registerRows(invoiceId)).find((row) => row.action === "VOID");
+  assert.ok(voidRow, "the cancellation must be recorded");
+  assert.equal(voidRow.reason, REASON, "the real reason must be recorded, not the default");
+  assert.equal(voidRow.actor_id, actorId, "the canceller must be named");
+});
+
+test("a reason set outside the cancelling transaction is not picked up", async () => {
+  // Guards the route against the easy mistake: setting the reason in its own
+  // transaction. `is_local => true` means it is gone by the time the UPDATE runs.
+  const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-LEAK");
+  await finalize(invoiceId);
+
+  await appDb.transaction((tx) => setBirVoidReason(tx, "reason from another transaction"));
+  await pool.query(
+    `UPDATE "invoice" SET "status" = 'void', "voided_at" = now() WHERE "id" = $1`,
+    [invoiceId]
   );
-  const b = await issue(second);
 
+  const voidRow = (await registerRows(invoiceId)).find((row) => row.action === "VOID");
+  assert.equal(
+    voidRow?.reason,
+    DEFAULT_REASON,
+    "the setting must not survive the transaction that made it"
+  );
+});
+
+test("a voided number is retained and never reused", async () => {
+  const [first] = await insertInvoices(pool, org, 1, "VOID-KEEP-A");
+  const [second] = await insertInvoices(pool, org, 1, "VOID-KEEP-B");
+
+  await finalize(first);
+  const a = await issuedNumber(first);
+  assert.ok(a);
+
+  await pool.query(
+    `UPDATE "invoice" SET "status" = 'void', "voided_at" = now() WHERE "id" = $1`,
+    [first]
+  );
+
+  // The number is still the invoice's number after cancellation...
+  assert.equal(await issuedNumber(first), a, "the ISSUED row is never removed or rewritten");
+
+  await finalize(second);
+  const b = await issuedNumber(second);
+  assert.ok(b);
   assert.notEqual(b, a, "the voided number must not be reissued");
   assert.equal(
     counterOf(b),
@@ -123,54 +183,36 @@ test("a voided number is never reused for the next invoice", async () => {
 test("voiding an invoice that was never issued writes nothing", async () => {
   const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-DRAFT");
 
-  const voided = await appDb.transaction((tx) =>
-    voidBirNumber(tx, { organizationId: org.organizationId, invoiceId, reason: REASON })
+  await pool.query(
+    `UPDATE "invoice" SET "status" = 'void', "voided_at" = now() WHERE "id" = $1`,
+    [invoiceId]
   );
 
-  assert.equal(voided, null, "a draft has no number to cancel");
-  assert.equal((await registerRows(invoiceId)).length, 0, "no register row for a draft void");
-});
-
-test("a reason is required to cancel a numbered invoice", async () => {
-  const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-NOREASON");
-  await issue(invoiceId);
-
-  await assert.rejects(
-    appDb.transaction((tx) =>
-      voidBirNumber(tx, { organizationId: org.organizationId, invoiceId, reason: "   " })
-    ),
-    /reason is required/i
+  assert.equal(
+    (await registerRows(invoiceId)).length,
+    0,
+    "a draft has no slot in the series, so there is nothing to cancel"
   );
-
-  const rows = await registerRows(invoiceId);
-  assert.equal(rows.length, 1, "the failed void must leave only the ISSUED row");
-  assert.equal(rows[0].action, "ISSUED");
 });
 
-test("an invoice cannot be voided twice", async () => {
+test("voiding twice neither duplicates nor fails", async () => {
   const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-TWICE");
-  await issue(invoiceId);
-  await appDb.transaction((tx) =>
-    voidBirNumber(tx, { organizationId: org.organizationId, invoiceId, reason: REASON })
-  );
+  await finalize(invoiceId);
 
-  await assert.rejects(
-    appDb.transaction((tx) =>
-      voidBirNumber(tx, { organizationId: org.organizationId, invoiceId, reason: "again" })
-    ),
-    (err: NodeJS.ErrnoException) => {
-      // drizzle wraps driver errors raised by tx.execute() in DrizzleQueryError,
-      // so when the query goes through the app's `db` the SQLSTATE is on `cause`.
-      const state = sqlState(err);
-      assert.equal(state, "23505", `expected unique violation, got ${state}`);
-      return true;
-    }
-  );
+  const voidOnce = `UPDATE "invoice" SET "status" = 'void', "voided_at" = now() WHERE "id" = $1`;
+  await pool.query(voidOnce, [invoiceId]);
+  // The status does not change the second time round, and the function is
+  // idempotent regardless: a duplicate would violate the unique
+  // (invoice_id, action) index and abort the caller's transaction.
+  await assert.doesNotReject(() => pool.query(voidOnce, [invoiceId]));
+
+  const voids = (await registerRows(invoiceId)).filter((row) => row.action === "VOID");
+  assert.equal(voids.length, 1, "exactly one VOID row");
 });
 
 test("the register is append-only", async () => {
   const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-APPENDONLY");
-  await issue(invoiceId);
+  await finalize(invoiceId);
 
   const expectAppendOnly = (run: () => Promise<unknown>) =>
     assert.rejects(run, (err: NodeJS.ErrnoException) => {
@@ -192,12 +234,13 @@ test("the register is append-only", async () => {
 
 test("an issued invoice cannot be hard-deleted", async () => {
   const [invoiceId] = await insertInvoices(pool, org, 1, "VOID-HARDDELETE");
-  await issue(invoiceId);
+  await finalize(invoiceId);
 
   await assert.rejects(
     pool.query(`DELETE FROM "invoice" WHERE "id" = $1`, [invoiceId]),
     (err: NodeJS.ErrnoException) => {
-      const state = sqlState(err);
+      const cause = (err as { cause?: NodeJS.ErrnoException }).cause;
+      const state = err.code ?? cause?.code;
       assert.equal(state, "23503", `expected FK violation, got ${state}`);
       assert.match(err.message, /bir_document_register/);
       return true;
@@ -208,41 +251,37 @@ test("an issued invoice cannot be hard-deleted", async () => {
   assert.equal(still.rowCount, 1, "the issued invoice must still exist");
 });
 
-test("the send and void routes are wired to the register", () => {
-  // A tripwire, not a proof of behaviour: the route handlers need a running Next
+test("the void route sets the reason in the cancelling transaction", () => {
+  // A tripwire, not a proof of behaviour: the route handler needs a running Next
   // server and an authenticated request, which this harness does not provide.
-  // This catches the hook being dropped, not the hook being wrong.
-  const source = (file: string) =>
-    fs.readFileSync(path.join(process.cwd(), file), "utf8");
+  // It catches the two ways this wiring can be broken — the setting moving to a
+  // separate transaction, or the application going back to writing the register
+  // row itself.
+  const file = "app/api/v1/invoices/[id]/void/route.ts";
+  const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
 
-  const send = source("app/api/v1/invoices/[id]/send/route.ts");
-  const sendFile = "app/api/v1/invoices/[id]/send/route.ts";
-
-  // Issuing is the trigger's job now, so the send route must NOT allocate a
-  // number itself — it must set the actor the trigger reads, and enforce the
-  // Bookkeeper rule.
   assert.ok(
-    send.includes("setBirActor(tx, actorFromRequest(request, ctx.userId))"),
-    `${sendFile} must set the session actor the finalize trigger reads`
+    source.includes("setBirActor(tx, actorFromRequest(request, ctx.userId))"),
+    `${file} must set the session actor`
   );
   assert.ok(
-    send.includes('requireBirRole(ctx, "Bookkeeper")'),
-    `${sendFile} must require the BIR Bookkeeper role`
+    source.includes("setBirVoidReason(tx, voidReason)"),
+    `${file} must set the void reason in the same transaction`
   );
   assert.ok(
-    !send.includes("issueBirNumber(tx,"),
-    `${sendFile} must not allocate the number itself — the finalize trigger does that`
+    !source.includes("voidBirNumber("),
+    `${file} must not write the register row itself — the void trigger does that`
+  );
+  assert.ok(
+    source.includes("assertBirVoidAllowed(ctx,"),
+    `${file} must enforce the role and reason rules`
   );
 
-  const voidRoute = source("app/api/v1/invoices/[id]/void/route.ts");
-  const voidFile = "app/api/v1/invoices/[id]/void/route.ts";
-  assert.ok(
-    voidRoute.includes("setBirActor(tx, actorFromRequest(request, ctx.userId))"),
-    `${voidFile} must set the session actor`
-  );
-  assert.ok(voidRoute.includes("voidBirNumber(tx,"), `${voidFile} must void the register row`);
-  assert.ok(
-    voidRoute.includes("assertBirVoidAllowed(ctx,"),
-    `${voidFile} must enforce the role and reason rules`
-  );
+  // The setting and the status change must be in the same transaction block: the
+  // reason is set before the UPDATE, and the UPDATE is inside db.transaction.
+  const reasonAt = source.indexOf("setBirVoidReason(tx, voidReason)");
+  const updateAt = source.indexOf('status: "void"');
+  const txAt = source.indexOf("await db.transaction(async (tx) =>");
+  assert.ok(txAt > -1 && txAt < reasonAt, "the reason must be set inside the transaction");
+  assert.ok(reasonAt < updateAt, "the reason must be set BEFORE the status change");
 });
