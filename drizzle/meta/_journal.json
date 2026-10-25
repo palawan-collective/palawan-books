@@ -43,6 +43,13 @@
       "when": 1792888984169,
       "tag": "0005_bir",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792890876821,
+      "tag": "0006_bir_numbering",
+      "breakpoints": true
     }
   ]
 }

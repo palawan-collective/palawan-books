@@ -48,6 +48,16 @@ interface InvoiceData {
   currencyCode: string;
   reference?: string | null;
   notes?: string | null;
+  /**
+   * BIR CAS: the registered series number from `bir_document_register`.
+   * Tri-state, and the distinction is deliberate:
+   *   undefined — the caller did not consult the register: print no BIR row.
+   *   null      — the caller looked and found none: "DRAFT — NO BIR NUMBER".
+   *   string    — the issued number: "BIR Invoice No: INV-2026-000001".
+   * Treating "not supplied" as "draft" would stamp a false DRAFT label on
+   * documents nobody checked, e.g. the emailed attachment rendered at send time.
+   */
+  birInvoiceNumber?: string | null;
 }
 
 function getTaxIdLabel(countryCode?: string | null): string {
@@ -417,6 +427,23 @@ export function generateInvoiceHtml(
   const amountPaid = invoice.amountPaid ?? 0;
   const amountDue = invoice.amountDue ?? invoice.total;
 
+  // BIR CAS: a Philippine invoice must show the series number it was issued
+  // under. See the tri-state note on InvoiceData.birInvoiceNumber — "not
+  // supplied" renders nothing rather than a misleading DRAFT label.
+  const birNumber = invoice.birInvoiceNumber;
+  const birNumberRow =
+    birNumber === undefined
+      ? ""
+      : birNumber === null
+        ? `<tr>
+      <td style="padding:2px 12px 2px 0;color:#b45309;font-weight:600;">BIR Invoice No</td>
+      <td style="padding:2px 0;color:#b45309;font-weight:600;">DRAFT — NO BIR NUMBER</td>
+    </tr>`
+        : `<tr>
+      <td style="padding:2px 12px 2px 0;font-weight:600;">BIR Invoice No</td>
+      <td style="padding:2px 0;font-weight:600;">${escapeHtml(birNumber)}</td>
+    </tr>`;
+
   const templateVars: Record<string, string> = {
     orgName: org.name,
     orgAddress: org.address || "",
@@ -518,6 +545,7 @@ export function generateInvoiceHtml(
       <td style="padding:2px 12px 2px 0;font-weight:600;">Invoice number</td>
       <td style="padding:2px 0;font-weight:600;">${invoice.invoiceNumber}</td>
     </tr>
+    ${birNumberRow}
     <tr>
       <td style="padding:2px 12px 2px 0;color:#6b7280;">Date of issue</td>
       <td style="padding:2px 0;">${invoice.issueDate}</td>

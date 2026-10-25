@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { invoice, documentTemplate, organization } from "@/lib/db/schema";
+import { invoice, documentTemplate, organization, birDocumentRegister } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getAuthContext } from "@/lib/api/auth-context";
 import { notDeleted } from "@/lib/db/soft-delete";
@@ -68,8 +68,20 @@ export async function GET(
 
     const contactAddress = recipient?.address ?? formatContactAddress(inv.contact?.addresses as Record<string, { line1?: string; line2?: string; city?: string; state?: string; postalCode?: string; country?: string }> | null);
 
+    // BIR CAS: look the invoice up in the document register. Passing `null`
+    // (checked, nothing issued) is what makes the document say
+    // "DRAFT — NO BIR NUMBER"; passing nothing at all would print no BIR row.
+    const birIssue = await db.query.birDocumentRegister.findFirst({
+      where: and(
+        eq(birDocumentRegister.invoiceId, id),
+        eq(birDocumentRegister.action, "ISSUED")
+      ),
+      columns: { birInvoiceNumber: true },
+    });
+
     const invoiceData = {
       invoiceNumber: inv.invoiceNumber,
+      birInvoiceNumber: birIssue?.birInvoiceNumber ?? null,
       issueDate: inv.issueDate,
       dueDate: inv.dueDate,
       status: inv.status,

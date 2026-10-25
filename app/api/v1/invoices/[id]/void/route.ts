@@ -9,6 +9,8 @@ import { notDeleted } from "@/lib/db/soft-delete";
 import { logAudit } from "@/lib/api/audit";
 import { assertNotLocked } from "@/lib/api/period-lock";
 import { getNextEntryNumber, createCogsJournalEntry } from "@/lib/api/journal-automation";
+import { setBirActor, actorFromRequest } from "@/lib/bir/audit/with-actor";
+import { voidBirNumber } from "@/lib/bir/numbering/register";
 
 export async function POST(
   request: Request,
@@ -61,7 +63,18 @@ export async function POST(
 
     const stockLines = wasPosted ? found.lines.filter((l) => l.inventoryItemId) : [];
 
+    // BIR requires a cancelled document to carry an explanation. The body is
+    // optional so existing callers keep working; a BIR-numbered invoice voided
+    // without one still records the cancellation, it just says so plainly rather
+    // than inventing a reason.
+    const rawBody = (await request.json().catch(() => ({}))) as { reason?: unknown };
+    const voidReason =
+      typeof rawBody.reason === "string" ? rawBody.reason.trim() : "";
+
     const [updated] = await db.transaction(async (tx) => {
+      // BIR: attribute the audit rows written by this transaction to the caller.
+      await setBirActor(tx, actorFromRequest(request, ctx.userId));
+
       // Reverse the original sale's GL impact (DR Revenue, DR Output VAT, CR AR)
       // by mirroring the original posted entry's lines with debit/credit swapped.
       if (wasPosted && found.journalEntryId) {
@@ -120,6 +133,17 @@ export async function POST(
           { reverse: true }
         );
       }
+
+      // BIR: record the cancellation in the document register, in the same
+      // transaction as the reversal and the status change. The invoice keeps its
+      // number — the series never reuses one — and the register gains a VOID row
+      // that supersedes the ISSUED one. No-op for a draft that never carried a
+      // number, in which case nothing is written.
+      await voidBirNumber(tx, {
+        organizationId: ctx.organizationId,
+        invoiceId: id,
+        reason: voidReason || "Voided without a stated reason",
+      });
 
       return tx
         .update(invoice)
