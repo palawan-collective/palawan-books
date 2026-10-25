@@ -29,6 +29,14 @@ export const contact = pgTable("contact", {
   email: text("email"),
   phone: text("phone"),
   taxNumber: text("tax_number"),
+  // BIR TIN, nine digits, stored bare ("123456789").
+  // Deliberately NOT `taxIdentifier` below: that one is the US W-9/1099
+  // identifier and feeds 1099 reporting, so sharing a column would let a
+  // Philippine customer's TIN leak into US backup-withholding logic.
+  tin: text("tin"),
+  // BIR branch code, five digits; "00000" is the head office. Every BIR
+  // document is printed with TIN and branch together.
+  branchCode: text("branch_code").default("00000"),
   type: contactTypeEnum("type").notNull().default("customer"),
   paymentTermsDays: integer("payment_terms_days").default(30),
   addresses: jsonb("addresses").$type<{

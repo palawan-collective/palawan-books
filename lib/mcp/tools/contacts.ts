@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { currencyCodeSchema } from "@/lib/currency/zod";
+import { tinSchema, branchCodeSchema } from "@/lib/bir/format";
 import { db } from "@/lib/db";
 import {
   contact,
@@ -172,6 +173,12 @@ export function registerContactTools(server: McpServer, ctx: AuthContext) {
         .string()
         .optional()
         .describe("Tax identification number"),
+      tin: tinSchema.describe(
+        "Philippine BIR TIN, exactly 9 digits. Separators like 123-456-789 are accepted and stripped."
+      ),
+      branchCode: branchCodeSchema.describe(
+        "BIR branch code, exactly 5 digits. Defaults to 00000 (head office)."
+      ),
       type: z
         .enum(["customer", "supplier", "both"])
         .optional()
@@ -224,6 +231,8 @@ export function registerContactTools(server: McpServer, ctx: AuthContext) {
             email: params.email ?? null,
             phone: params.phone ?? null,
             taxNumber: params.taxNumber ?? null,
+            tin: params.tin ?? null,
+            ...(params.branchCode !== undefined && { branchCode: params.branchCode }),
             type: params.type,
             paymentTermsDays: params.paymentTermsDays,
             notes: params.notes ?? null,
@@ -248,6 +257,8 @@ export function registerContactTools(server: McpServer, ctx: AuthContext) {
       email: z.string().optional().describe("New email"),
       phone: z.string().optional().describe("New phone"),
       taxNumber: z.string().optional().describe("New tax number"),
+      tin: tinSchema.describe("New Philippine BIR TIN (9 digits), null to clear"),
+      branchCode: branchCodeSchema.describe("New BIR branch code (5 digits)"),
       type: z
         .enum(["customer", "supplier", "both"])
         .optional()

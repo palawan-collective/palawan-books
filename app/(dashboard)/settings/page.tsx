@@ -47,6 +47,13 @@ interface OrgSettings {
   fiscalYearStartMonth: number;
   countryCode: string | null;
   taxId: string | null;
+  // BIR seller identity (Philippines). `registeredName` is the name on the
+  // Certificate of Registration and can differ from the trading name.
+  registeredName: string | null;
+  tin: string | null;
+  branchCode: string | null;
+  rdoCode: string | null;
+  vatRegistered: boolean;
   businessRegistrationNumber: string | null;
   legalEntityType: string | null;
   addressStreet: string | null;
@@ -76,6 +83,11 @@ export default function SettingsPage() {
     fiscalYearStartMonth: "1",
     countryCode: "",
     taxId: "",
+    registeredName: "",
+    tin: "",
+    branchCode: "00000",
+    rdoCode: "",
+    vatRegistered: false,
     businessRegistrationNumber: "",
     legalEntityType: "",
     addressStreet: "",
@@ -135,6 +147,11 @@ export default function SettingsPage() {
             fiscalYearStartMonth: String(o.fiscalYearStartMonth),
             countryCode: o.countryCode || "",
             taxId: o.taxId || "",
+            registeredName: o.registeredName || "",
+            tin: o.tin || "",
+            branchCode: o.branchCode || "00000",
+            rdoCode: o.rdoCode || "",
+            vatRegistered: o.vatRegistered ?? false,
             businessRegistrationNumber: o.businessRegistrationNumber || "",
             legalEntityType: o.legalEntityType || "",
             addressStreet: o.addressStreet || "",
@@ -183,6 +200,11 @@ export default function SettingsPage() {
           fiscalYearStartMonth: parseInt(form.fiscalYearStartMonth),
           countryCode: form.countryCode || null,
           taxId: form.taxId || null,
+          registeredName: form.registeredName || null,
+          tin: form.tin || null,
+          branchCode: form.branchCode || "00000",
+          rdoCode: form.rdoCode || null,
+          vatRegistered: form.vatRegistered,
           businessRegistrationNumber: form.businessRegistrationNumber || null,
           legalEntityType: form.legalEntityType || null,
           addressStreet: form.addressStreet || null,
@@ -330,6 +352,68 @@ export default function SettingsPage() {
               placeholder="e.g. 12345678"
             />
           </div>
+          {form.countryCode === "PH" && (
+            <>
+              <div className="space-y-1.5 sm:col-span-2">
+                <div className="text-xs font-medium">BIR registration</div>
+                <p className="text-[11px] text-muted-foreground">
+                  Copied from your Certificate of Registration (Form 2303). These print on every
+                  invoice as the seller&apos;s identity — BIR rejects a sales invoice without a TIN
+                  and branch code.
+                </p>
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label className="text-xs">Registered name</Label>
+                <Input
+                  value={form.registeredName}
+                  onChange={(e) => setForm({ ...form, registeredName: e.target.value })}
+                  placeholder="Name exactly as registered with BIR"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">TIN</Label>
+                <Input
+                  value={form.tin}
+                  onChange={(e) => setForm({ ...form, tin: e.target.value })}
+                  inputMode="numeric"
+                  placeholder="123-456-789"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Branch code</Label>
+                <Input
+                  value={form.branchCode}
+                  onChange={(e) => setForm({ ...form, branchCode: e.target.value })}
+                  inputMode="numeric"
+                  placeholder="00000"
+                />
+                <p className="text-[11px] text-muted-foreground">00000 = head office</p>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">RDO code</Label>
+                <Input
+                  value={form.rdoCode}
+                  onChange={(e) => setForm({ ...form, rdoCode: e.target.value })}
+                  inputMode="numeric"
+                  placeholder="e.g. 075"
+                />
+              </div>
+              <label className="flex items-start gap-3 self-end rounded-lg border bg-muted/30 px-3 py-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.vatRegistered}
+                  onChange={(e) => setForm({ ...form, vatRegistered: e.target.checked })}
+                  className="mt-0.5 size-4 accent-emerald-600"
+                />
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium">VAT-registered</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    Off for a non-VAT (percentage-tax) business.
+                  </span>
+                </span>
+              </label>
+            </>
+          )}
           <div className="space-y-1.5">
             <Label className="text-xs">Industry</Label>
             <Input

@@ -197,6 +197,8 @@ function ContactDrawer({ open, onClose }: { open: boolean; onClose: () => void }
           email: form.get("email") || null,
           phone: form.get("phone") || null,
           taxNumber: form.get("taxNumber") || null,
+          tin: form.get("tin") || null,
+          branchCode: form.get("branchCode") || null,
           type: form.get("type") || "customer",
           paymentTermsDays: parseInt(form.get("paymentTermsDays") as string) || 30,
           notes: form.get("notes") || null,
@@ -270,9 +272,26 @@ function ContactDrawer({ open, onClose }: { open: boolean; onClose: () => void }
                   <Input id="drawer-contact-terms" name="paymentTermsDays" type="number" min={0} defaultValue={30} />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="drawer-contact-tax">Tax Number</Label>
-                <Input id="drawer-contact-tax" name="taxNumber" placeholder="Tax ID / VAT number" />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="drawer-contact-tax">Tax Number</Label>
+                  <Input id="drawer-contact-tax" name="taxNumber" placeholder="Tax ID / VAT number" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="drawer-contact-tin">TIN</Label>
+                  <Input id="drawer-contact-tin" name="tin" inputMode="numeric" placeholder="123-456-789" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="drawer-contact-branch">Branch Code</Label>
+                  <Input
+                    id="drawer-contact-branch"
+                    name="branchCode"
+                    inputMode="numeric"
+                    defaultValue="00000"
+                    placeholder="00000"
+                  />
+                  <p className="text-[11px] text-muted-foreground">00000 = head office</p>
+                </div>
               </div>
             </div>
 

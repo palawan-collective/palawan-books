@@ -27,6 +27,7 @@ import {
   organization,
 } from "@/lib/db/schema";
 import { notDeleted } from "@/lib/db/soft-delete";
+import { formatTin } from "@/lib/bir/format";
 import { minorUnitsToDecimal } from "@/lib/money";
 
 /** Statuses that mean the document was issued (or cancelled after issuing). */
@@ -238,7 +239,12 @@ export async function buildBirArchive(
     amountDue: row.amountDue,
     reference: row.reference,
     customerName: row.contact?.name ?? null,
-    customerTin: row.contact?.taxNumber ?? null,
+    // BIR prints TIN and branch together, so a contact with a valid PH TIN is
+    // formatted "123-456-789-00000". Falls back to the generic tax number for
+    // contacts that only carry one (and for non-PH data), because an empty
+    // Customer TIN column is a filing defect.
+    customerTin:
+      formatTin(row.contact?.tin, row.contact?.branchCode) ?? row.contact?.taxNumber ?? null,
     lines: (row.lines ?? []).map((line) => ({
       description: line.description,
       quantity: line.quantity,

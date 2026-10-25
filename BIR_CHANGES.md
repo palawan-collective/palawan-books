@@ -261,4 +261,68 @@ later sub-steps.
 | `pnpm db:migrate` (dev DB) | Applied 0009 **after** fixing the journal `when`. Verified in Postgres: `enum_range(null::tax_rate_kind)` now returns 8 values including `zero_rated`; `organization` has `registered_name`, `tin`, `branch_code` (default `'00000'::text`), `rdo_code`, `vat_registered` (default false); `bill` has `supplier_invoice_number`. |
 | Self-healing | `tests/ph/seeding.test.ts` runs `syncSystemAccounts` and `ensureTaxRatesSeeded` twice on the same org: second run adds 0 accounts and creates 0 rates (4 skipped as "already exists"). |
 
+## Phase 2.3 — TIN & branch code, and the BIR seller identity
+
+A Philippine sales invoice is invalid without the seller's TIN and branch code, and
+the Sales Book is meaningless without the customer's. Both are now captured,
+validated and printed.
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `lib/bir/format.ts` | `tinSchema`, `branchCodeSchema`, `rdoCodeSchema`, `formatTin()`, `digitsOnly()`, plus the digit counts. Accepts `123-456-789`, stores `123456789`, prints `123-456-789-00000`. |
+| `drizzle/0010_bir_identifiers_tax_inclusive.sql` | Migration, 3 additive statements: `contact.tin`, `contact.branch_code` (default `'00000'`), `invoice.is_tax_inclusive` (default false, not null). No existing column or row is touched. |
+| `drizzle/meta/0010_snapshot.json` | Drizzle-kit snapshot for 0010. |
+
+`invoice.is_tax_inclusive` is created by this migration but is only given meaning in
+Phase 2.4. The column is harmless on its own (every existing invoice is `false`),
+and splitting it into a separate migration would leave one migration that adds two
+columns and another that adds the third for no reason.
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `lib/db/schema/contacts.ts` | `tin` and `branchCode` (default `'00000'`). Deliberately **not** `taxIdentifier`, which already exists for the US W-9/1099 identifier and feeds 1099 reporting — sharing it would leak a Philippine TIN into US backup-withholding logic. |
+| `lib/db/schema/invoicing.ts` | `isTaxInclusive` on `invoice` (Phase 2.4 column, declared here). |
+| `drizzle/meta/_journal.json` | Registers 0010, with `when` bumped to `1792980002000` — see the trap below. |
+| `app/api/v1/contacts/route.ts` | `createSchema` accepts `tin`/`branchCode` via the shared schemas. Validation lives in the API, not only the form, because MCP and scripts create contacts too. |
+| `app/api/v1/contacts/[id]/route.ts` | Same two fields in `updateSchema`; `undefined` passes through so a PATCH that omits them does not wipe them. |
+| `app/api/v1/organization/route.ts` | `updateSchema` accepts `registeredName`, `tin`, `branchCode`, `rdoCode`, `vatRegistered`. The PATCH handler already spreads `parsed` into the update set, so no handler change was needed. |
+| `lib/mcp/tools/contacts.ts` | `create_contact` and `update_contact` accept `tin`/`branchCode`, with the same validation as the HTTP routes. |
+| `components/dashboard/create-drawer.tsx` | `ContactDrawer`: TIN and Branch Code inputs beside Tax Number, sent in the POST. Branch defaults to `00000` with the head-office hint. |
+| `app/(dashboard)/settings/page.tsx` | Legal section gains a "BIR registration" block (registered name, TIN, branch code, RDO code, VAT-registered), rendered only when the country is `PH`. Full React form, not the backend-only fallback. |
+| `lib/bir/archive/export.ts` | Sales Book `Customer TIN` now prints `formatTin(contact.tin, contact.branchCode)`, falling back to the generic `taxNumber` for contacts that only carry one. Without this the new fields would be write-only. |
+| `BIR_CHANGES.md` | This entry. |
+
+### Behaviour changes worth knowing
+
+| Change | Why |
+|---|---|
+| TIN and branch code are **normalised to bare digits on write** and formatted on read. | `123-456-789` and `123456789` are the same taxpayer; storing both spellings is how one customer ends up with two Sales Book lines. |
+| Empty or missing branch code becomes **`00000`**, never null. | Every BIR document prints TIN and branch together. A null branch code is an incomplete document, not a branch-less one. |
+| A TIN that is not exactly 9 digits is a **400**, with the expected format in the message. | A 7-digit TIN in the Sales Book is a filing defect no later report can repair. |
+| `registeredName` is a separate field from `name`. | The Certificate of Registration name is what an examiner checks; the trading name can differ. |
+| The BIR block on the settings page appears only when the country is **PH**. | These fields are meaningless for other tax regimes and would be clutter — and on a non-PH org there is no branch code to default. |
+| **Migration-registration trap, hit a second time:** drizzle-kit stamped 0010 with `Date.now()`, which is *older* than 0008/0009's `when` values, so `pnpm db:migrate` printed "Migrations applied." and applied nothing. | `when` bumped to `1792980002000`. **Every future generated migration must be checked** — if its `when` is not greater than the previous entry's, the dev/prod DB silently skips it. A fresh database is unaffected, which is what makes this dangerous. |
+
+### Known gaps carried into Phase 3
+
+| Gap | Evidence |
+|---|---|
+| No contact **edit** UI exists upstream (the contact detail page is empty; only create and delete work), so TIN/branch can be set at creation and changed via API or MCP, but not from the UI. | `app/(dashboard)/contacts/[id]/page.tsx` is 0 bytes. Not introduced here; fixing it is a UI feature, not a BIR one. |
+| The printed invoice/PDF does not yet show the seller's TIN and branch code, nor the customer's. | Snapshot/PDF rendering is Phase 3 (reports and printed forms). |
+| `organization.tin` is validated as 9 digits but nothing requires it to be present before an invoice is issued. | Needs a document-issuance guard; belongs with the Phase 3 print/report work so the error appears where the user is. |
+
+### Verification (Phase 2.3)
+
+| Gate | Result |
+|---|---|
+| `pnpm test` | 111 tests — 110 pass, 1 skipped (MinIO), **0 fail** (the 5 new tests are 2.4 and land in the next commit; the suite was run once with both). |
+| `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors. |
+| `pnpm lint` | 167 problems, 0 errors — identical to the pre-2.3 baseline. |
+| `pnpm db:migrate` (dev DB) | Applied 0010 **after** fixing the journal `when`. Verified in Postgres: `contact.tin` (nullable), `contact.branch_code` default `'00000'::text`, `invoice.is_tax_inclusive` default `false` NOT NULL. |
+
+
 

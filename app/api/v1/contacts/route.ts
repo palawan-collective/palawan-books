@@ -11,12 +11,18 @@ import { checkResourceLimit, checkMultiCurrency } from "@/lib/api/check-limit";
 import { logAudit } from "@/lib/api/audit";
 import { z } from "zod";
 import { currencyCodeSchema } from "@/lib/currency/zod";
+import { tinSchema, branchCodeSchema } from "@/lib/bir/format";
 
 const createSchema = z.object({
   name: z.string().min(1),
   email: z.string().email().nullable().optional(),
   phone: z.string().nullable().optional(),
   taxNumber: z.string().nullable().optional(),
+  // BIR identifiers. Validated here rather than in the form only, because MCP
+  // and scripts create contacts too, and a 7-digit TIN in the Sales Book is a
+  // filing defect that no later report can repair.
+  tin: tinSchema,
+  branchCode: branchCodeSchema,
   type: z.enum(["customer", "supplier", "both"]).default("customer"),
   paymentTermsDays: z.number().int().min(0).default(30),
   addresses: z.any().optional(),

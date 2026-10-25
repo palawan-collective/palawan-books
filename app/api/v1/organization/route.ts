@@ -17,6 +17,7 @@ import { createElement } from "react";
 import { OrgCreatedEmail } from "@/lib/email/templates/org-created";
 import { sendPlatformEmail } from "@/lib/email/resend-client";
 import { seedDefaultAccounts } from "@/lib/db/default-accounts";
+import { tinSchema, branchCodeSchema, rdoCodeSchema } from "@/lib/bir/format";
 import { ensureTaxRatesSeeded } from "@/lib/api/tax-profiles";
 import { toAppUrl } from "@/lib/public-url";
 
@@ -30,6 +31,13 @@ const updateSchema = z
     fiscalYearStartMonth: z.number().min(1).max(12).optional(),
     countryCode: z.string().max(2).nullable().optional(),
     taxId: z.string().nullable().optional(),
+    // BIR seller identity. `registeredName` is the name on the Certificate of
+    // Registration, which is NOT necessarily the trading name in `name`.
+    registeredName: z.string().nullable().optional(),
+    tin: tinSchema,
+    branchCode: branchCodeSchema,
+    rdoCode: rdoCodeSchema,
+    vatRegistered: z.boolean().optional(),
     businessRegistrationNumber: z.string().nullable().optional(),
     legalEntityType: z.string().nullable().optional(),
     addressStreet: z.string().nullable().optional(),

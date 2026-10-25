@@ -7,6 +7,7 @@ import {
   date,
   pgEnum,
   jsonb,
+  boolean,
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { organization, users } from "./auth";
@@ -94,6 +95,12 @@ export const invoice = pgTable("invoice", {
   subtotal: integer("subtotal").notNull().default(0),
   taxTotal: integer("tax_total").notNull().default(0),
   total: integer("total").notNull().default(0),
+  // When true the line prices the user entered already include tax, so `subtotal`
+  // is the NET amount back-computed from the gross and `total` equals the prices
+  // typed. Stored on the document because it is not derivable afterwards: a
+  // 250,000-cent invoice at 12% looks identical whether its prices were gross or
+  // net.
+  isTaxInclusive: boolean("is_tax_inclusive").notNull().default(false),
   amountPaid: integer("amount_paid").notNull().default(0),
   amountDue: integer("amount_due").notNull().default(0),
   currencyCode: text("currency_code").notNull().default("USD"),

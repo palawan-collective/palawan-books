@@ -9,12 +9,15 @@ import { logAudit, diffChanges } from "@/lib/api/audit";
 import { notDeleted, softDelete } from "@/lib/db/soft-delete";
 import { z } from "zod";
 import { currencyCodeSchema } from "@/lib/currency/zod";
+import { tinSchema, branchCodeSchema } from "@/lib/bir/format";
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
   email: z.string().email().nullable().optional(),
   phone: z.string().nullable().optional(),
   taxNumber: z.string().nullable().optional(),
+  tin: tinSchema,
+  branchCode: branchCodeSchema,
   type: z.enum(["customer", "supplier", "both"]).optional(),
   paymentTermsDays: z.number().int().min(0).optional(),
   addresses: z.any().optional(),
