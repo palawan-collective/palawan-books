@@ -6,6 +6,10 @@ export interface SenderSnapshot {
   name: string;
   address: string | null;
   taxId: string | null;
+  // BIR seller identity. Optional because snapshots taken before this field
+  // existed do not carry it; the PDF route falls back to the live org row.
+  tin?: string | null;
+  branchCode?: string | null;
   registrationNumber: string | null;
   phone: string | null;
   email: string | null;
@@ -17,6 +21,8 @@ export interface RecipientSnapshot {
   email: string | null;
   address: string | null;
   taxNumber: string | null;
+  tin?: string | null;
+  branchCode?: string | null;
 }
 
 export function formatContactAddress(
@@ -43,6 +49,8 @@ export async function buildSenderSnapshot(organizationId: string): Promise<Sende
     name: org?.name || "Company",
     address: address || null,
     taxId: org?.taxId || null,
+    tin: org?.tin || null,
+    branchCode: org?.branchCode || null,
     registrationNumber: org?.businessRegistrationNumber || null,
     phone: org?.contactPhone || null,
     email: org?.contactEmail || null,
@@ -55,6 +63,8 @@ export function buildRecipientSnapshot(contact: {
   email?: string | null;
   addresses?: unknown;
   taxNumber?: string | null;
+  tin?: string | null;
+  branchCode?: string | null;
 }): RecipientSnapshot {
   const contactAddress = formatContactAddress(
     contact.addresses as Record<string, { line1?: string; line2?: string; city?: string; state?: string; postalCode?: string; country?: string }> | null
@@ -65,5 +75,7 @@ export function buildRecipientSnapshot(contact: {
     email: contact.email || null,
     address: contactAddress,
     taxNumber: contact.taxNumber || null,
+    tin: contact.tin || null,
+    branchCode: contact.branchCode || null,
   };
 }

@@ -1,4 +1,5 @@
 import { formatMoney } from "@/lib/money";
+import { formatTin } from "@/lib/bir/format";
 
 interface TemplateSettings {
   logoUrl?: string | null;
@@ -16,6 +17,10 @@ interface OrgInfo {
   name: string;
   address?: string | null;
   taxId?: string | null;
+  // BIR seller identity. `tin` is nine digits; `branchCode` is five and
+  // "00000" means head office. Printed as "TIN: 123-456-789-00000".
+  tin?: string | null;
+  branchCode?: string | null;
   registrationNumber?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -58,6 +63,14 @@ interface InvoiceData {
    * documents nobody checked, e.g. the emailed attachment rendered at send time.
    */
   birInvoiceNumber?: string | null;
+  // Buyer BIR identity, printed as "TIN: 123-456-789-00000" when present.
+  contactTin?: string | null;
+  contactBranchCode?: string | null;
+  /**
+   * The line prices already include tax, so `total` is what the customer pays
+   * and the tax is a slice of it. Printed as "VAT Inclusive" beneath the total.
+   */
+  isTaxInclusive?: boolean;
 }
 
 function getTaxIdLabel(countryCode?: string | null): string {
@@ -427,6 +440,17 @@ export function generateInvoiceHtml(
   const amountPaid = invoice.amountPaid ?? 0;
   const amountDue = invoice.amountDue ?? invoice.total;
 
+  // A Philippine invoice identifies both parties by TIN + branch code. When a
+  // valid TIN is on file it wins and the label becomes "TIN"; otherwise the
+  // country-appropriate label and the free-text tax number are used, so
+  // documents outside PH are unchanged.
+  const sellerTin = formatTin(org.tin, org.branchCode);
+  const buyerTin = formatTin(invoice.contactTin, invoice.contactBranchCode);
+  const sellerTaxId = sellerTin ?? org.taxId ?? null;
+  const buyerTaxId = buyerTin ?? invoice.contactTaxNumber ?? null;
+  const sellerTaxLabel = sellerTin ? "TIN" : taxIdLabel;
+  const buyerTaxLabel = buyerTin ? "TIN" : taxIdLabel;
+
   // BIR CAS: a Philippine invoice must show the series number it was issued
   // under. See the tri-state note on InvoiceData.birInvoiceNumber — "not
   // supplied" renders nothing rather than a misleading DRAFT label.
@@ -458,6 +482,8 @@ export function generateInvoiceHtml(
     contactEmail: invoice.contactEmail || "",
     contactAddress: invoice.contactAddress || "",
     contactTaxNumber: invoice.contactTaxNumber || "",
+    orgTin: sellerTaxId || "",
+    contactTin: buyerTaxId || "",
     reference: invoice.reference || "",
     subtotal: formatMoney(invoice.subtotal, invoice.currencyCode),
     taxTotal: formatMoney(invoice.taxTotal, invoice.currencyCode),
@@ -489,6 +515,15 @@ export function generateInvoiceHtml(
       ? `<tr>
           <td colspan="3" style="text-align:right;padding:3px 6px 3px 0;color:#6b7280;font-size:12px;border-top:0.5px solid #e5e7eb;">Tax</td>
           <td style="text-align:right;padding:3px 0;font-size:12px;border-top:0.5px solid #e5e7eb;">${formatMoney(invoice.taxTotal, invoice.currencyCode)}</td>
+        </tr>`
+      : "";
+
+  // BIR: the buyer must be able to tell whether the amount shown already
+  // contains VAT. Stated under the total, where the total is read.
+  const vatInclusiveRow =
+    invoice.isTaxInclusive && invoice.taxTotal > 0
+      ? `<tr>
+          <td colspan="4" style="text-align:right;padding:2px 0;font-size:10px;color:#6b7280;">VAT Inclusive (VAT ${formatMoney(invoice.taxTotal, invoice.currencyCode)})</td>
         </tr>`
       : "";
 
@@ -567,7 +602,7 @@ export function generateInvoiceHtml(
       ${org.address ? `<p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${escapeHtml(org.address)}</p>` : ""}
       ${org.email ? `<p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${escapeHtml(org.email)}</p>` : ""}
       ${org.phone ? `<p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${escapeHtml(org.phone)}</p>` : ""}
-      ${org.taxId ? `<p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${taxIdLabel}: ${escapeHtml(org.taxId)}</p>` : ""}
+      ${sellerTaxId ? `<p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${sellerTaxLabel}: ${escapeHtml(sellerTaxId)}</p>` : ""}
       ${org.registrationNumber ? `<p style="font-size:12px;color:#6b7280;margin:0;">Reg: ${escapeHtml(org.registrationNumber)}</p>` : ""}
     </div>
     <div style="width:200px;">
@@ -575,7 +610,7 @@ export function generateInvoiceHtml(
       <p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${escapeHtml(invoice.contactName)}</p>
       ${invoice.contactAddress ? `<p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${escapeHtml(invoice.contactAddress)}</p>` : ""}
       ${invoice.contactEmail ? `<p style="font-size:12px;color:#6b7280;margin:0 0 1px;">${escapeHtml(invoice.contactEmail)}</p>` : ""}
-      ${invoice.contactTaxNumber ? `<p style="font-size:12px;color:#6b7280;margin:0;">${taxIdLabel}: ${escapeHtml(invoice.contactTaxNumber)}</p>` : ""}
+      ${buyerTaxId ? `<p style="font-size:12px;color:#6b7280;margin:0;">${buyerTaxLabel}: ${escapeHtml(buyerTaxId)}</p>` : ""}
     </div>
   </div>
 
@@ -603,6 +638,7 @@ export function generateInvoiceHtml(
         <td colspan="3" style="text-align:right;padding:3px 6px 3px 0;color:#6b7280;font-size:12px;border-top:0.5px solid #e5e7eb;">Total</td>
         <td style="text-align:right;padding:3px 0;font-size:12px;border-top:0.5px solid #e5e7eb;">${formatMoney(invoice.total, invoice.currencyCode)}</td>
       </tr>
+      ${vatInclusiveRow}
       ${paidRow}
       <tr>
         <td colspan="3" style="text-align:right;padding:3px 6px 3px 0;font-weight:600;font-size:12px;border-top:0.5px solid #e5e7eb;">Amount due</td>

@@ -10,11 +10,16 @@ import {
   Path,
   Link,
 } from "@react-pdf/renderer";
+import { formatTin } from "@/lib/bir/format";
 
 export interface OrgInfo {
   name: string;
   address?: string | null;
   taxId?: string | null;
+  // BIR seller identity. `tin` is nine digits; `branchCode` is five and
+  // "00000" means head office. Rendered as "TIN: 123-456-789-00000".
+  tin?: string | null;
+  branchCode?: string | null;
   registrationNumber?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -27,6 +32,9 @@ export interface ContactInfo {
   email?: string | null;
   address?: string | null;
   taxNumber?: string | null;
+  // Buyer BIR identity, same shape as the seller's.
+  tin?: string | null;
+  branchCode?: string | null;
 }
 
 export interface PdfLineItem {
@@ -55,6 +63,13 @@ export interface PdfInvoiceData {
   subtotal: number;
   taxTotal: number;
   total: number;
+  /**
+   * The line prices already include tax, so `total` is the price the customer
+   * pays and the tax is a slice of it. Printed as "VAT Inclusive" under the
+   * total: on a Philippine invoice the buyer is entitled to see whether the
+   * amount shown already contains VAT.
+   */
+  isTaxInclusive?: boolean;
   amountPaid?: number;
   amountDue?: number;
   currencyCode: string;
@@ -147,6 +162,7 @@ const s = StyleSheet.create({
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2, borderTopWidth: 0.5, borderTopColor: lightGray },
   totalLabel: { fontSize: 9, color: gray },
   totalValue: { fontSize: 9, color: dark },
+  vatInclusive: { fontSize: 7.5, color: gray, textAlign: "right", marginTop: 2 },
   amountDueRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3, borderTopWidth: 0.5, borderTopColor: lightGray },
   amountDueLabel: { fontSize: 9, fontFamily: "Helvetica-Bold", color: dark },
   amountDueValue: { fontSize: 9, fontFamily: "Helvetica-Bold", color: dark },
@@ -188,6 +204,17 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
   const amountDue = inv.amountDue ?? inv.total;
   const amountPaid = inv.amountPaid ?? 0;
   const hasDiscount = inv.lines.some((l) => l.discountPercent && l.discountPercent > 0);
+
+  // A Philippine invoice identifies both parties by TIN + branch. When a valid
+  // TIN is on file it wins and the label becomes "TIN"; otherwise the generic
+  // country label and the free-text tax number are used, so non-PH documents
+  // are unchanged.
+  const sellerTin = formatTin(org.tin, org.branchCode);
+  const buyerTin = formatTin(contact.tin, contact.branchCode);
+  const sellerTaxId = sellerTin ?? org.taxId ?? null;
+  const buyerTaxId = buyerTin ?? contact.taxNumber ?? null;
+  const sellerTaxLabel = sellerTin ? "TIN" : taxLabel;
+  const buyerTaxLabel = buyerTin ? "TIN" : taxLabel;
 
   // The second-date row and the headline/footer summary are invoice-shaped by
   // default ("Date due" / "{amount} due {date}"). Other document types override
@@ -274,7 +301,7 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
             {org.address && <Text style={s.partyDetail}>{org.address}</Text>}
             {org.email && <Text style={s.partyDetail}>{org.email}</Text>}
             {org.phone && <Text style={s.partyDetail}>{org.phone}</Text>}
-            {org.taxId && <Text style={s.partyDetail}>{taxLabel}: {org.taxId}</Text>}
+            {sellerTaxId && <Text style={s.partyDetail}>{sellerTaxLabel}: {sellerTaxId}</Text>}
             {org.registrationNumber && <Text style={s.partyDetail}>Reg: {org.registrationNumber}</Text>}
           </View>
           <View style={s.buyerCol}>
@@ -282,7 +309,7 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
             <Text style={s.partyDetail}>{contact.name}</Text>
             {contact.address && <Text style={s.partyDetail}>{contact.address}</Text>}
             {contact.email && <Text style={s.partyDetail}>{contact.email}</Text>}
-            {contact.taxNumber && <Text style={s.partyDetail}>{taxLabel}: {contact.taxNumber}</Text>}
+            {buyerTaxId && <Text style={s.partyDetail}>{buyerTaxLabel}: {buyerTaxId}</Text>}
           </View>
         </View>
 
@@ -330,6 +357,11 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
               <Text style={s.totalLabel}>Total</Text>
               <Text style={s.totalValue}>{fmtMoney(inv.total, inv.currencyCode)}</Text>
             </View>
+            {inv.isTaxInclusive && inv.taxTotal > 0 && (
+              <Text style={s.vatInclusive}>
+                VAT Inclusive (VAT {fmtMoney(inv.taxTotal, inv.currencyCode)})
+              </Text>
+            )}
             {amountPaid > 0 && (
               <View style={s.totalRow}>
                 <Text style={s.totalLabel}>Amount paid</Text>

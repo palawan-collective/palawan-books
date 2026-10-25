@@ -393,6 +393,50 @@ about the tax figure.
 | `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors. |
 | `pnpm lint` | 167 problems, 0 errors — identical to the pre-2.4 baseline. |
 
+## Phase 3.1 — The printed invoice
+
+A Philippine sales invoice is not a valid document without the seller's TIN and
+branch code, the buyer's TIN and branch code, and the BIR-issued number — and the
+buyer must be able to see whether VAT is already inside the total.
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `lib/documents/pdf-generator.ts` | `OrgInfo` gains `tin`/`branchCode`; `InvoiceData` gains `contactTin`/`contactBranchCode`/`isTaxInclusive`. Both party blocks print `TIN: 123-456-789-00000` when a valid TIN is on file and fall back to the country-appropriate label + free-text tax number otherwise. A "VAT Inclusive (VAT ₱267.86)" line is printed beneath the total for inclusive invoices. Template variables `{{orgTin}}`/`{{contactTin}}` added for custom headers/footers. |
+| `lib/documents/pdf-renderer.tsx` | The same three fields on the react-pdf path, plus a `vatInclusive` style. Without this the HTML and the PDF would disagree about what is on the document. |
+| `lib/documents/snapshots.ts` | `SenderSnapshot`/`RecipientSnapshot` carry `tin`/`branchCode`, so a finalised invoice freezes the identity it was issued with. Optional: snapshots taken before this change have no TIN. |
+| `app/api/v1/invoices/[id]/pdf/route.ts` | Passes the seller's TIN/branch (from the snapshot, falling back to the live org row for pre-existing snapshots), the buyer's TIN/branch (snapshot → live contact), and `isTaxInclusive`. |
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `tests/documents/pdf-bir-fields.test.ts` | 8 tests: seller TIN+branch, buyer TIN+branch, BIR number, "VAT Inclusive" present/absent, non-PH documents unchanged, partial TIN not printed, and a smoke test that the react-pdf path still returns a real `%PDF` buffer. |
+
+### Behaviour changes worth knowing
+
+| Change | Why |
+|---|---|
+| A TIN that is not exactly 9 digits is **ignored** and the generic tax number is printed instead. | Printing `TIN: 12345` on a legal document is worse than printing nothing: it looks like an identifier and is not one. |
+| A finalised invoice created **before** 2.3 has no TIN in its sender snapshot, so the PDF falls back to the live org row for that one field. | Omitting the seller's TIN would make every already-issued invoice invalid; the alternative (reissuing them) is not possible. Everything else on the document stays frozen as issued. |
+| The VAT line is only printed when both `isTaxInclusive` and `taxTotal > 0`. | A zero-VAT invoice (exempt or non-VAT seller) that says "VAT Inclusive ... VAT ₱0.00" is noise, and a tax-exclusive invoice must never carry the label. |
+
+### Known gaps carried forward
+
+| Gap | Evidence |
+|---|---|
+| The PDF's text layer is compressed, so the test asserts the HTML content and only smoke-tests the PDF buffer. A field omitted from `pdf-renderer.tsx` alone would not be caught by a string assertion. | Mitigated by keeping the two renderers in lockstep and asserting the shared data model in the route; a visual check is still needed before go-live. |
+| Credit notes, quotes and purchase orders do not print TIN/branch. | Only `generateInvoiceHtml` was changed; BIR requires it on the sales invoice, and credit notes are Phase 3+ follow-up. |
+
+### Verification (Phase 3.1)
+
+| Gate | Result |
+|---|---|
+| `node --test tests/documents/pdf-bir-fields.test.ts` | 8 tests, 8 pass, 0 fail. |
+| `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors. |
+
+
 
 
 

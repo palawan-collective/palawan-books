@@ -45,13 +45,22 @@ export async function GET(
     const sender = inv.senderSnapshot as SenderSnapshot | null;
     const recipient = inv.recipientSnapshot as RecipientSnapshot | null;
 
+    const org = await db.query.organization.findFirst({
+      where: eq(organization.id, ctx.organizationId),
+    });
+
     let orgInfo;
     if (sender) {
-      orgInfo = sender;
+      // Snapshots frozen before BIR identifiers were captured carry no TIN. A
+      // Philippine invoice without the seller's TIN and branch code is a filing
+      // defect, so those two fields fall back to the live org row; everything
+      // else stays frozen as issued.
+      orgInfo = {
+        ...sender,
+        tin: sender.tin ?? org?.tin ?? null,
+        branchCode: sender.branchCode ?? org?.branchCode ?? null,
+      };
     } else {
-      const org = await db.query.organization.findFirst({
-        where: eq(organization.id, ctx.organizationId),
-      });
       const orgAddress = [org?.addressStreet, org?.addressCity, org?.addressState, org?.addressPostalCode, org?.addressCountry]
         .filter(Boolean)
         .join(", ");
@@ -59,6 +68,8 @@ export async function GET(
         name: org?.name || "Company",
         address: orgAddress || null,
         taxId: org?.taxId || null,
+        tin: org?.tin || null,
+        branchCode: org?.branchCode || null,
         registrationNumber: org?.businessRegistrationNumber || null,
         phone: org?.contactPhone || null,
         email: org?.contactEmail || null,
@@ -89,6 +100,9 @@ export async function GET(
       contactEmail: recipient?.email ?? inv.contact?.email ?? null,
       contactAddress,
       contactTaxNumber: recipient?.taxNumber ?? inv.contact?.taxNumber ?? null,
+      contactTin: recipient?.tin ?? inv.contact?.tin ?? null,
+      contactBranchCode: recipient?.branchCode ?? inv.contact?.branchCode ?? null,
+      isTaxInclusive: inv.isTaxInclusive,
       lines: inv.lines.map((l) => ({
         description: l.description,
         quantity: l.quantity,
@@ -122,6 +136,7 @@ export async function GET(
           subtotal: inv.subtotal,
           taxTotal: inv.taxTotal,
           total: inv.total,
+          isTaxInclusive: inv.isTaxInclusive,
           amountPaid: inv.amountPaid,
           amountDue: inv.amountDue,
           currencyCode: inv.currencyCode,
@@ -134,6 +149,8 @@ export async function GET(
           email: invoiceData.contactEmail,
           address: contactAddress,
           taxNumber: invoiceData.contactTaxNumber,
+          tin: invoiceData.contactTin,
+          branchCode: invoiceData.contactBranchCode,
         },
         templateSettings
       );
