@@ -5,273 +5,288 @@ import {
   Callout,
   type LegalSection,
 } from "@/components/legal/legal-page-layout";
+import { APP_NAME, SUPPORT_EMAIL } from "@/config/brand";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description:
-    "How dubbl (Mindroot Ltd) collects, uses, and protects your personal data under the UK GDPR.",
+  description: `How ${APP_NAME} collects, uses and protects personal data under the Philippine Data Privacy Act of 2012 (RA 10173).`,
 };
+
+/**
+ * Generic Philippine privacy notice.
+ *
+ * Written against RA 10173 (Data Privacy Act of 2012), its IRR, and NPC
+ * Circular 16-01 rather than the UK GDPR text it replaced: the obligations that
+ * matter here are the ones the National Privacy Commission enforces.
+ *
+ * Deliberately placeholder: it names the operator generically and points at the
+ * service agreement for the registered business details, because inventing a
+ * company registration number or a DPO name would be worse than saying where to
+ * find them. Replace the operator block before public launch.
+ */
 
 const sections: LegalSection[] = [
   {
-    id: "data-controller",
-    title: "Data Controller",
+    id: "who-we-are",
+    title: "Who We Are",
     content: (
       <>
         <p>
-          The data controller for personal data processed through dubbl.dev is:
+          {APP_NAME} is a bookkeeping and invoicing service for Philippine
+          businesses. The operator of {APP_NAME} is the{" "}
+          <strong>personal information controller</strong> for the data described
+          in this policy: it decides what personal data is collected and why.
         </p>
         <p>
-          <strong>Mindroot Ltd</strong>
-          <br />
-          Company No. 16543299, registered in England and Wales
-          <br />
-          71-75 Shelton Street, London, England, WC2H 9JQ
-          <br />
-          ICO Registration: ZB958997
+          Our registered business name, business address and Data Protection
+          Officer are set out in your service agreement and on the invoice issued
+          to you, and are available on request at{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
         </p>
         <p>
-          For data protection enquiries, contact us at{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a>.
+          This policy applies to the hosted {APP_NAME} service. If you self-host
+          the software, you are the personal information controller for your own
+          instance and are responsible for your own privacy notice.
         </p>
       </>
     ),
   },
   {
-    id: "information-we-collect",
-    title: "Information We Collect",
+    id: "data-we-collect",
+    title: "Personal Data We Collect",
     content: (
       <>
-        <p>We collect the following categories of personal data:</p>
+        <p>
+          We collect only what the service needs to work. In practice that
+          means:
+        </p>
         <ul>
           <li>
-            <strong>Account data</strong> ·name, email address, and
-            authentication credentials when you create an account.
+            <strong>Account data</strong> · name, email address, password or
+            single-sign-on identity, and organization membership.
           </li>
           <li>
-            <strong>Usage data</strong> ·pages visited, features used, session
-            duration, device type, browser, and IP address.
+            <strong>Business and BIR data</strong> · registered business name,
+            TIN, branch code, RDO and PSIC codes, tax type, registered address,
+            and the BIR Form 2303 (Certificate of Registration) you upload.
           </li>
           <li>
-            <strong>Payment data</strong> ·processed securely by Stripe. We
-            store only the last four digits of your card, billing address, and
-            transaction history. We never have access to your full card number.
+            <strong>Transaction data</strong> · invoices, bills, contacts,
+            payments and the accounting entries produced from them — which may
+            include personal data about your own customers and suppliers.
           </li>
           <li>
-            <strong>Communication data</strong> ·messages you send us via
-            email or in-app support.
+            <strong>Usage and technical data</strong> · pages visited, features
+            used, device and browser type, and IP address, kept in application
+            and audit logs.
           </li>
           <li>
-            <strong>Cookies &amp; similar technologies</strong> ·see Section 10
-            for details.
+            <strong>Support correspondence</strong> · messages you send us.
+          </li>
+          <li>
+            <strong>Payment data</strong> · handled by our payment processor. We
+            store a subscription reference and billing address, not full card
+            details.
           </li>
         </ul>
       </>
     ),
   },
   {
-    id: "purposes-of-processing",
-    title: "Purposes of Processing",
+    id: "why-we-process",
+    title: "Why We Process It",
     content: (
       <>
-        <p>We process your personal data for the following purposes:</p>
+        <p>We process personal data for these purposes:</p>
         <ul>
+          <li>Creating and administering your account.</li>
           <li>
-            <strong>Service delivery</strong> ·providing, maintaining, and
-            improving the dubbl platform.
+            Producing the books, invoices and BIR reports you ask the system to
+            produce.
           </li>
+          <li>Processing subscription payments.</li>
           <li>
-            <strong>Payments</strong> ·processing subscriptions and invoices
-            via Stripe.
+            Keeping the security, integrity and audit trail of the service,
+            including the records Philippine tax law requires us to keep.
           </li>
-          <li>
-            <strong>Communication</strong> ·responding to support requests,
-            sending service updates, and notifying you of material changes.
-          </li>
-          <li>
-            <strong>Improvement</strong> ·understanding how the service is used
-            to improve features and user experience.
-          </li>
-          <li>
-            <strong>Security</strong> ·detecting, preventing, and responding to
-            fraud, abuse, and security incidents.
-          </li>
-          <li>
-            <strong>Legal compliance</strong> ·meeting our obligations under
-            applicable law, including tax and accounting requirements.
-          </li>
-        </ul>
-      </>
-    ),
-  },
-  {
-    id: "lawful-bases",
-    title: "Lawful Bases",
-    content: (
-      <>
-        <p>
-          We rely on the following lawful bases under the UK GDPR for processing
-          your data:
-        </p>
-        <ul>
-          <li>
-            <strong>Contract (Art 6(1)(b))</strong> ·processing necessary to
-            perform our contract with you, including providing the service and
-            managing your account.
-          </li>
-          <li>
-            <strong>Legitimate interests (Art 6(1)(f))</strong> ·improving our
-            service, ensuring security, and preventing fraud, balanced against
-            your rights and freedoms.
-          </li>
-          <li>
-            <strong>Consent (Art 6(1)(a))</strong> ·where you opt in to
-            optional features such as marketing emails. You may withdraw consent
-            at any time.
-          </li>
-          <li>
-            <strong>Legal obligation (Art 6(1)(c))</strong> ·where we are
-            required to process data by law, such as tax reporting.
-          </li>
-        </ul>
-      </>
-    ),
-  },
-  {
-    id: "data-sharing",
-    title: "Data Sharing",
-    content: (
-      <>
-        <p>We share personal data only with the following categories of recipients:</p>
-        <ul>
-          <li>
-            <strong>Hosting providers</strong> ·infrastructure and cloud
-            services that store and process data on our behalf.
-          </li>
-          <li>
-            <strong>Stripe</strong> ·payment processing. Stripe acts as an
-            independent controller for payment data.
-          </li>
-          <li>
-            <strong>Analytics providers</strong> ·to understand usage patterns
-            and improve the service.
-          </li>
+          <li>Responding to support requests and service notices.</li>
+          <li>Improving the product using aggregated, non-identifying data.</li>
         </ul>
         <p>
-          <strong>
-            We do not sell your personal data to third parties, and we never
-            will.
-          </strong>
+          Our legal bases under Section 12 and Section 13 of RA 10173 are:{" "}
+          <strong>performance of a contract</strong> with you;{" "}
+          <strong>compliance with a legal obligation</strong> (tax, accounting
+          and anti-fraud requirements); <strong>your consent</strong> where we
+          ask for it; and our <strong>legitimate interests</strong> in operating
+          and securing the service, balanced against your rights.
         </p>
       </>
     ),
   },
   {
-    id: "international-transfers",
-    title: "International Transfers",
+    id: "sharing",
+    title: "Sharing and Disclosure",
     content: (
       <>
         <p>
-          Some of our service providers may process data outside the United
-          Kingdom. Where transfers occur, we ensure appropriate safeguards are
-          in place, including:
+          We share personal data only with service providers that help us run{" "}
+          {APP_NAME}, and only as needed:
         </p>
         <ul>
           <li>
-            Transfers to countries with UK adequacy regulations (including the
-            EEA).
+            <strong>Hosting and storage</strong> · servers, databases and object
+            storage that hold your data.
           </li>
           <li>
-            Standard Contractual Clauses (SCCs) and/or the International Data
-            Transfer Agreement (IDTA) approved by the ICO.
+            <strong>Payment processing</strong> · subscription billing. The
+            payment processor handles card data under its own obligations.
+          </li>
+          <li>
+            <strong>Email delivery</strong> · transactional mail such as invoices
+            you send and password resets.
           </li>
         </ul>
+        <p>
+          These providers process data on our instructions or as independent
+          controllers, and are bound by their own agreements with us.
+        </p>
+        <p>
+          We may also disclose data where Philippine law requires it — for
+          example in response to a lawful order from the Bureau of Internal
+          Revenue, a court, or the National Privacy Commission.
+        </p>
+        <p>
+          <strong>We do not sell personal data.</strong>
+        </p>
       </>
     ),
   },
   {
-    id: "data-retention",
-    title: "Data Retention",
+    id: "retention",
+    title: "Retention",
     content: (
       <>
-        <p>We retain personal data only as long as necessary:</p>
+        <p>
+          Account data is kept while your account is active, then for the period
+          needed to close out the relationship.
+        </p>
+        <p>
+          Accounting records, invoices and BIR documents are kept for as long as
+          Philippine tax law requires them to be preserved, which can be up to
+          ten years from the relevant taxable year. Deleting your account does
+          not shorten a statutory retention period.
+        </p>
+        <p>
+          Audit and security logs are kept for a limited period and then deleted
+          or anonymised.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "security",
+    title: "How We Protect It",
+    content: (
+      <>
+        <p>We apply organisational, physical and technical safeguards, including:</p>
         <ul>
+          <li>Encryption in transit for all connections to the service.</li>
+          <li>Access controls so staff see only what their role requires.</li>
           <li>
-            <strong>Account data</strong> ·retained while your account is
-            active, plus 30 days after deletion to allow recovery.
+            Access logging on financial documents, because an accounting system
+            without an audit trail cannot be trusted.
           </li>
-          <li>
-            <strong>Usage data</strong> ·retained for up to 26 months, then
-            anonymised or deleted.
-          </li>
-          <li>
-            <strong>Payment records</strong> ·retained for 7 years to comply
-            with UK tax and accounting obligations.
-          </li>
+          <li>Regular review of dependencies and access rights.</li>
         </ul>
+        <p>
+          No system is perfectly secure. If you believe your data has been
+          compromised, tell us immediately at{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+        </p>
       </>
     ),
   },
   {
     id: "your-rights",
-    title: "Your Rights",
+    title: "Your Rights as a Data Subject",
     content: (
       <>
         <p>
-          Under the UK GDPR, you have the following rights regarding your
-          personal data:
+          Under RA 10173 you have the right to:
         </p>
-        <Callout icon={Shield} title="Your Data Rights">
+        <Callout icon={Shield} title="Your rights">
           <ul>
-            <li>Right of access ·obtain a copy of your data</li>
-            <li>Right to rectification ·correct inaccurate data</li>
-            <li>Right to erasure ·request deletion of your data</li>
-            <li>Right to restrict processing</li>
-            <li>Right to data portability ·receive data in a portable format</li>
-            <li>Right to object ·object to processing based on legitimate interests</li>
-            <li>Rights related to automated decision-making and profiling</li>
-            <li>Right to withdraw consent at any time</li>
+            <li>
+              <strong>Be informed</strong> · know whether personal data about you
+              is being processed, and why.
+            </li>
+            <li>
+              <strong>Object</strong> · object to processing based on consent or
+              legitimate interests.
+            </li>
+            <li>
+              <strong>Access</strong> · obtain a copy of your personal data.
+            </li>
+            <li>
+              <strong>Rectify</strong> · have inaccurate or incomplete data
+              corrected.
+            </li>
+            <li>
+              <strong>Erase or block</strong> · request removal where processing
+              is unlawful, or where retention is no longer necessary.
+            </li>
+            <li>
+              <strong>Data portability</strong> · receive your data in a
+              structured, commonly used format.
+            </li>
+            <li>
+              <strong>Damages</strong> · claim compensation for damage sustained
+              from a violation of your rights.
+            </li>
+            <li>
+              <strong>Complain</strong> · lodge a complaint with the National
+              Privacy Commission.
+            </li>
           </ul>
         </Callout>
         <p>
-          To exercise any of these rights, contact us at{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a>. We will respond
-          within 30 days. If we need to extend this period, we will notify you
-          with reasons.
+          To exercise any of these rights, write to{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. We will respond
+          within fifteen (15) working days as required by the NPC, and tell you if
+          a longer period is genuinely needed.
+        </p>
+        <p>
+          Some rights are limited: we cannot delete records that tax law requires
+          us to preserve, and we cannot correct a TIN that belongs to someone
+          else&apos;s registered business.
         </p>
       </>
     ),
   },
   {
-    id: "right-to-complain",
-    title: "Right to Complain",
+    id: "complaints",
+    title: "Complaints",
     content: (
       <>
         <p>
-          If you are unhappy with how we handle your data, you have the right to
-          lodge a complaint with the Information Commissioner&apos;s Office (ICO):
+          If our answer does not resolve your concern, you may complain to the
+          National Privacy Commission:
         </p>
         <p>
-          Information Commissioner&apos;s Office
+          National Privacy Commission
           <br />
-          Wycliffe House, Water Lane, Wilmslow, Cheshire, SK9 5AF
+          3rd Floor, Delegation Building, PICC Complex
           <br />
-          Telephone: 0303 123 1113
+          Roxas Boulevard, Pasay City 1307, Philippines
+          <br />
+          Email: <a href="mailto:complaints@privacy.gov.ph">complaints@privacy.gov.ph</a>
           <br />
           Website:{" "}
-          <a
-            href="https://ico.org.uk"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            ico.org.uk
+          <a href="https://privacy.gov.ph" target="_blank" rel="noopener noreferrer">
+            privacy.gov.ph
           </a>
         </p>
-        <p>
-          We encourage you to contact us first at{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a> so we can try to
-          resolve your concern directly.
-        </p>
+        <p>We would rather hear from you first, so please write to us as well.</p>
       </>
     ),
   },
@@ -280,83 +295,28 @@ const sections: LegalSection[] = [
     title: "Cookies",
     content: (
       <>
-        <p>We use the following types of cookies:</p>
-        <ul>
-          <li>
-            <strong>Strictly necessary cookies</strong> ·essential for the
-            service to function (e.g. session authentication). These do not
-            require consent.
-          </li>
-          <li>
-            <strong>Functional cookies</strong> ·remember your preferences such
-            as theme and language settings.
-          </li>
-          <li>
-            <strong>Analytics cookies</strong> ·help us understand how the
-            service is used. Under PECR and the Data Use and Access Act 2025
-            analytics exemption, certain first-party analytics cookies may be
-            set without prior consent where they are used solely for statistical
-            purposes.
-          </li>
-        </ul>
         <p>
-          You can manage cookie preferences through your browser settings. Note
-          that disabling certain cookies may affect service functionality.
+          We use cookies and similar storage for three things: keeping you signed
+          in (strictly necessary), remembering interface preferences, and
+          counting page views so we know what is used. We do not use advertising
+          or cross-site tracking cookies.
+        </p>
+        <p>
+          You can block cookies in your browser. Blocking the strictly necessary
+          ones will stop you signing in.
         </p>
       </>
     ),
   },
   {
-    id: "self-hosted-instances",
-    title: "Self-Hosted Instances",
+    id: "children",
+    title: "Children",
     content: (
       <>
         <p>
-          This privacy policy applies exclusively to the hosted service at{" "}
-          <strong>dubbl.dev</strong>. If you self-host dubbl using our
-          open-source code, you are responsible for your own data processing,
-          privacy policy, and compliance with applicable data protection laws.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: "childrens-data",
-    title: "Children's Data",
-    content: (
-      <>
-        <p>
-          dubbl is not directed at individuals under the age of 16. We do not
-          knowingly collect personal data from children. If you believe we have
-          inadvertently collected data from a child, please contact us at{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a> and we will
-          promptly delete it.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: "security",
-    title: "Security",
-    content: (
-      <>
-        <p>
-          We implement appropriate technical and organisational measures to
-          protect your personal data, including:
-        </p>
-        <ul>
-          <li>TLS encryption for all data in transit.</li>
-          <li>Encryption at rest for stored data.</li>
-          <li>
-            Access controls ensuring only authorised personnel can access
-            personal data.
-          </li>
-          <li>Regular security reviews and monitoring.</li>
-        </ul>
-        <p>
-          No system is 100% secure. If you discover a security vulnerability,
-          please report it to{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a>.
+          {APP_NAME} is a business tool and is not intended for anyone under 18.
+          We do not knowingly collect personal data from children. If you think a
+          child has given us personal data, write to us and we will delete it.
         </p>
       </>
     ),
@@ -367,14 +327,22 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          We may update this privacy policy from time to time. For material
-          changes, we will notify you by email at least 30 days before the
-          changes take effect. Continued use of the service after the effective
-          date constitutes acceptance of the updated policy.
+          We may update this policy when the service or the law changes. Material
+          changes will be announced in the app or by email at least fifteen (15)
+          days before they take effect. The date below is always the version in
+          force.
         </p>
+      </>
+    ),
+  },
+  {
+    id: "contact",
+    title: "Contact",
+    content: (
+      <>
         <p>
-          We encourage you to review this page periodically for the latest
-          information on our data practices.
+          Questions about this policy, or a data subject request, go to{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
         </p>
       </>
     ),
@@ -386,8 +354,8 @@ export default function PrivacyPage() {
     <LegalPageLayout
       badge="Legal"
       title="Privacy Policy"
-      subtitle="How we collect, use, and protect your personal data at dubbl."
-      lastUpdated="2 March 2026"
+      subtitle={`How ${APP_NAME} collects, uses and protects personal data, in accordance with the Philippine Data Privacy Act of 2012 (RA 10173).`}
+      lastUpdated="26 October 2026"
       sections={sections}
     />
   );

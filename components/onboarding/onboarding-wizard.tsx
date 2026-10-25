@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, type RefObject } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { GrainGradient } from "@paper-design/shaders-react";
@@ -9,36 +9,60 @@ import { Input } from "@/components/ui/input";
 import { APP_NAME } from "@/config/brand";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   ArrowRight,
   ArrowLeft,
   Check,
-  Search,
   Building2,
-  Globe,
-  Briefcase,
-  Factory,
-  Megaphone,
-  ClipboardCheck,
-  ArrowUpRight,
+  MapPin,
+  Receipt,
+  Upload,
+  X,
   Info,
+  ShieldCheck,
 } from "lucide-react";
 import {
   COUNTRIES,
   getBusinessTypesForCountry,
-  type Country,
-  type BusinessType,
 } from "@/lib/data/business-types";
-import { INDUSTRIES, type Industry } from "@/lib/data/industries";
-import { REFERRAL_SOURCES, type ReferralSource } from "@/lib/data/referral-sources";
+import { INDUSTRIES } from "@/lib/data/industries";
+import { REFERRAL_SOURCES } from "@/lib/data/referral-sources";
+import { BIR_TAX_TYPES, type BirTaxType } from "@/lib/bir/compliance";
+import { digitsOnly } from "@/lib/bir/format";
+
+/**
+ * Three-step BIR onboarding.
+ *
+ * The order follows the taxpayer's own paperwork rather than the app's data
+ * model: who is registered (step 1), how they are taxed (step 2), where they are
+ * registered (step 3). Everything BIR inspects on a sales invoice lives in these
+ * three screens, so there is no path through onboarding that produces an
+ * organization which cannot legally issue one.
+ *
+ * The Philippines is the default country, not a hard requirement: the chart of
+ * accounts, currency and tax rates are all seeded from the country, and a PH
+ * organization gets peso books and PH rates without touching a dropdown.
+ */
 
 const STEPS = [
-  { label: "Organization", icon: Building2 },
-  { label: "Country", icon: Globe },
-  { label: "Business Type", icon: Briefcase },
-  { label: "Industry", icon: Factory },
-  { label: "Referral", icon: Megaphone },
-  { label: "Review", icon: ClipboardCheck },
+  { label: "Business", icon: Building2 },
+  { label: "Tax", icon: Receipt },
+  { label: "Address", icon: MapPin },
 ];
+
+const TAX_TYPE_LABELS: Record<BirTaxType, string> = {
+  VAT: "VAT-registered",
+  Percentage: "Percentage tax (non-VAT)",
+  Exempt: "Exempt",
+};
+
+const DEFAULT_COUNTRY = "PH";
 
 interface OrgData {
   id: string;
@@ -47,6 +71,19 @@ interface OrgData {
   countryCode: string | null;
   businessType: string | null;
   industrySector: string | null;
+  referralSource: string | null;
+  registeredName: string | null;
+  tin: string | null;
+  branchCode: string | null;
+  rdoCode: string | null;
+  psicCode: string | null;
+  taxType: string | null;
+  addressStreet: string | null;
+  addressBarangay: string | null;
+  addressCity: string | null;
+  addressState: string | null;
+  addressPostalCode: string | null;
+  addressCountry: string | null;
 }
 
 export function OnboardingWizard() {
@@ -58,11 +95,23 @@ export function OnboardingWizard() {
   // Form state
   const [orgId, setOrgId] = useState("");
   const [orgName, setOrgName] = useState("");
-  const [countryCode, setCountryCode] = useState("");
+  const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY);
   const [businessType, setBusinessType] = useState("");
+  const [tin, setTin] = useState("");
+  const [branchCode, setBranchCode] = useState("00000");
+  const [rdoCode, setRdoCode] = useState("");
+  const [psicCode, setPsicCode] = useState("");
+  const [taxType, setTaxType] = useState<BirTaxType | "">("");
   const [industry, setIndustry] = useState("");
   const [referralSource, setReferralSource] = useState("");
   const [referralOther, setReferralOther] = useState("");
+  const [corFile, setCorFile] = useState<File | null>(null);
+  const [addressStreet, setAddressStreet] = useState("");
+  const [addressBarangay, setAddressBarangay] = useState("");
+  const [addressCity, setAddressCity] = useState("");
+  const [addressState, setAddressState] = useState("");
+  const [addressPostalCode, setAddressPostalCode] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Escape hatch: user has other completed orgs
   const [hasOtherOrgs, setHasOtherOrgs] = useState(false);
@@ -97,10 +146,23 @@ export function OnboardingWizard() {
             const org = data.organization as OrgData | undefined;
             if (org) {
               setOrgId(org.id);
-              setOrgName(org.name);
+              // The BIR-registered name wins over the trading name: it is what
+              // the certificate says and what must print on an invoice.
+              setOrgName(org.registeredName || org.name || "");
               if (org.countryCode) setCountryCode(org.countryCode);
               if (org.businessType) setBusinessType(org.businessType);
               if (org.industrySector) setIndustry(org.industrySector);
+              if (org.referralSource) setReferralSource(org.referralSource);
+              if (org.tin) setTin(org.tin);
+              if (org.branchCode) setBranchCode(org.branchCode);
+              if (org.rdoCode) setRdoCode(org.rdoCode);
+              if (org.psicCode) setPsicCode(org.psicCode);
+              if (org.taxType) setTaxType(org.taxType as BirTaxType);
+              if (org.addressStreet) setAddressStreet(org.addressStreet);
+              if (org.addressBarangay) setAddressBarangay(org.addressBarangay);
+              if (org.addressCity) setAddressCity(org.addressCity);
+              if (org.addressState) setAddressState(org.addressState);
+              if (org.addressPostalCode) setAddressPostalCode(org.addressPostalCode);
             }
           })
           .catch(() => {})
@@ -118,10 +180,6 @@ export function OnboardingWizard() {
       .replace(/^-|-$/g, "");
   }
 
-  function handleNameChange(value: string) {
-    setOrgName(value);
-  }
-
   function goNext() {
     setDirection(1);
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
@@ -132,24 +190,30 @@ export function OnboardingWizard() {
     setStep((s) => Math.max(s - 1, 0));
   }
 
+  const tinDigits = digitsOnly(tin);
+  const branchDigits = digitsOnly(branchCode);
+
   function canProceed(): boolean {
     switch (step) {
       case 0:
-        return orgName.trim().length > 0;
+        return (
+          orgName.trim().length > 0 &&
+          countryCode.length > 0 &&
+          businessType.length > 0 &&
+          tinDigits.length === 9 &&
+          branchDigits.length === 5
+        );
       case 1:
-        return countryCode.length > 0;
+        return taxType !== "";
       case 2:
-        return businessType.length > 0;
-      case 3: // optional
-      case 4: // optional
-        return true;
+        return (
+          addressStreet.trim().length > 0 &&
+          addressBarangay.trim().length > 0 &&
+          addressCity.trim().length > 0
+        );
       default:
         return true;
     }
-  }
-
-  function isOptionalStep(): boolean {
-    return step === 3 || step === 4;
   }
 
   async function handleComplete() {
@@ -157,12 +221,21 @@ export function OnboardingWizard() {
     try {
       let currentOrgId = orgId;
 
-      // If no org exists yet, create one first
+      const selectedCountry = COUNTRIES.find((c) => c.code === countryCode);
+
+      // If no org exists yet, create one first. The country goes in at creation
+      // so the chart of accounts and standard tax rates are seeded before the
+      // first transaction, not whenever onboarding happens to finish.
       if (!currentOrgId) {
         const createRes = await fetch("/api/v1/organization", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: orgName, slug: generateSlug(orgName) }),
+          body: JSON.stringify({
+            name: orgName.trim(),
+            slug: generateSlug(orgName.trim()),
+            countryCode,
+            defaultCurrency: selectedCountry?.defaultCurrency ?? "PHP",
+          }),
         });
 
         if (!createRes.ok) {
@@ -175,7 +248,6 @@ export function OnboardingWizard() {
         localStorage.setItem("activeOrgId", currentOrgId);
       }
 
-      const selectedCountry = COUNTRIES.find((c) => c.code === countryCode);
       const finalReferral =
         referralSource === "other" && referralOther.trim()
           ? `other: ${referralOther.trim()}`
@@ -192,19 +264,54 @@ export function OnboardingWizard() {
         method: "PATCH",
         headers: patchHeaders,
         body: JSON.stringify({
-          name: orgName,
+          name: orgName.trim(),
+          // The BIR-registered name and the trading name are the same thing at
+          // onboarding; they can diverge later in settings.
+          registeredName: orgName.trim(),
           country: selectedCountry?.name ?? null,
           countryCode: countryCode || null,
-          defaultCurrency: selectedCountry?.defaultCurrency ?? "USD",
+          defaultCurrency: selectedCountry?.defaultCurrency ?? "PHP",
           businessType: businessType || null,
+          tin: tinDigits || null,
+          branchCode: branchDigits || "00000",
+          rdoCode: rdoCode.trim() || null,
+          psicCode: psicCode.trim() || null,
+          taxType: taxType || null,
           industrySector: industry || null,
           referralSource: finalReferral || null,
+          addressStreet: addressStreet.trim() || null,
+          addressBarangay: addressBarangay.trim() || null,
+          addressCity: addressCity.trim() || null,
+          addressState: addressState.trim() || null,
+          addressPostalCode: addressPostalCode.trim() || null,
+          addressCountry: countryCode || null,
+          onboardingCompleted: true,
         }),
       });
 
       if (!res.ok) {
         const data = await res.json();
         throw new Error(data.error || "Failed to update organization");
+      }
+
+      // Upload the Certificate of Registration last: it needs the org to exist,
+      // and a failed upload must not throw away the details just saved. The org
+      // stays unverified until an admin confirms it in settings.
+      if (corFile) {
+        const formData = new FormData();
+        formData.append("file", corFile);
+        const uploadRes = await fetch("/api/v1/organization/bir-2303", {
+          method: "POST",
+          headers: { "x-organization-id": currentOrgId },
+          body: formData,
+        });
+        if (!uploadRes.ok) {
+          const data = await uploadRes.json().catch(() => ({}));
+          toast.error(
+            data.error ||
+              "Your details were saved, but the BIR Form 2303 upload failed. Upload it in Settings."
+          );
+        }
       }
 
       window.location.href = "/dashboard";
@@ -232,11 +339,11 @@ export function OnboardingWizard() {
           }}
           className="mb-4 flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
-          <ArrowUpRight className="size-3.5" />
-          Back to Dashboard
+          <ArrowLeft className="size-3.5" />
+          Back to {APP_NAME}
         </button>
       )}
-      {/* Step content */}
+
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xl shadow-black/5 dark:shadow-black/40">
         {/* Grain gradient banner */}
         <div className="relative overflow-hidden">
@@ -290,46 +397,54 @@ export function OnboardingWizard() {
               transition={{ duration: 0.25, ease: "easeInOut" }}
             >
               {step === 0 && (
-                <StepOrgName
+                <StepBusiness
                   name={orgName}
-                  onNameChange={handleNameChange}
-                />
-              )}
-              {step === 1 && (
-                <StepCountry
-                  selected={countryCode}
-                  onSelect={(code) => {
+                  onNameChange={setOrgName}
+                  countryCode={countryCode}
+                  onCountryChange={(code) => {
                     setCountryCode(code);
                     setBusinessType("");
                   }}
+                  businessType={businessType}
+                  onBusinessTypeChange={setBusinessType}
+                  tin={tin}
+                  onTinChange={setTin}
+                  branchCode={branchCode}
+                  onBranchCodeChange={setBranchCode}
+                />
+              )}
+              {step === 1 && (
+                <StepTax
+                  rdoCode={rdoCode}
+                  onRdoCodeChange={setRdoCode}
+                  psicCode={psicCode}
+                  onPsicCodeChange={setPsicCode}
+                  taxType={taxType}
+                  onTaxTypeChange={setTaxType}
+                  industry={industry}
+                  onIndustryChange={setIndustry}
+                  referralSource={referralSource}
+                  onReferralSourceChange={setReferralSource}
+                  referralOther={referralOther}
+                  onReferralOtherChange={setReferralOther}
+                  corFile={corFile}
+                  onCorFileChange={setCorFile}
+                  fileInputRef={fileInputRef}
                 />
               )}
               {step === 2 && (
-                <StepBusinessType
+                <StepAddress
+                  street={addressStreet}
+                  onStreetChange={setAddressStreet}
+                  barangay={addressBarangay}
+                  onBarangayChange={setAddressBarangay}
+                  city={addressCity}
+                  onCityChange={setAddressCity}
+                  state={addressState}
+                  onStateChange={setAddressState}
+                  postalCode={addressPostalCode}
+                  onPostalCodeChange={setAddressPostalCode}
                   countryCode={countryCode}
-                  selected={businessType}
-                  onSelect={setBusinessType}
-                />
-              )}
-              {step === 3 && (
-                <StepIndustry selected={industry} onSelect={setIndustry} />
-              )}
-              {step === 4 && (
-                <StepReferral
-                  selected={referralSource}
-                  other={referralOther}
-                  onSelect={setReferralSource}
-                  onOtherChange={setReferralOther}
-                />
-              )}
-              {step === 5 && (
-                <StepReview
-                  orgName={orgName}
-                  countryCode={countryCode}
-                  businessType={businessType}
-                  industry={industry}
-                  referralSource={referralSource}
-                  referralOther={referralOther}
                 />
               )}
             </motion.div>
@@ -349,11 +464,6 @@ export function OnboardingWizard() {
           </Button>
 
           <div className="flex items-center gap-2">
-            {isOptionalStep() && (
-              <Button variant="ghost" onClick={goNext} className="text-muted-foreground">
-                Skip
-              </Button>
-            )}
             {step < STEPS.length - 1 ? (
               <Button
                 onClick={goNext}
@@ -380,315 +490,468 @@ export function OnboardingWizard() {
   );
 }
 
-// ── Step 1: Organization Name ──
+// ── Step 1: Business identity ──
 
-function StepOrgName({
+function StepBusiness({
   name,
   onNameChange,
+  countryCode,
+  onCountryChange,
+  businessType,
+  onBusinessTypeChange,
+  tin,
+  onTinChange,
+  branchCode,
+  onBranchCodeChange,
 }: {
   name: string;
   onNameChange: (v: string) => void;
+  countryCode: string;
+  onCountryChange: (v: string) => void;
+  businessType: string;
+  onBusinessTypeChange: (v: string) => void;
+  tin: string;
+  onTinChange: (v: string) => void;
+  branchCode: string;
+  onBranchCodeChange: (v: string) => void;
 }) {
+  const types = useMemo(
+    () => getBusinessTypesForCountry(countryCode),
+    [countryCode]
+  );
+  const tinDigits = digitsOnly(tin);
+  const branchDigits = digitsOnly(branchCode);
+
   return (
     <div>
       <h2 className="text-xl font-bold tracking-tight text-foreground">
-        Name your organization
+        Your registered business
       </h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        This is how your organization will appear across {APP_NAME}.
+        Copy these exactly from your BIR Certificate of Registration (Form 2303).
       </p>
-      <div className="mt-6">
+      <div className="mt-6 space-y-4">
         <div className="space-y-2">
           <Label htmlFor="org-name" className="text-xs font-medium">
-            Organization Name
+            Registered Business Name (per BIR 2303)
           </Label>
           <Input
             id="org-name"
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
-            placeholder="My Company"
+            placeholder="e.g. Palawan Trading Co."
             autoFocus
             className="h-11 rounded-lg"
           />
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-xs font-medium">Country</Label>
+          <Select value={countryCode} onValueChange={onCountryChange}>
+            <SelectTrigger className="h-11 w-full rounded-lg">
+              <SelectValue placeholder="Select country" />
+            </SelectTrigger>
+            <SelectContent>
+              {COUNTRIES.map((c) => (
+                <SelectItem key={c.code} value={c.code}>
+                  {c.flag} {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-[11px] text-muted-foreground">
+            Sets your currency, chart of accounts and tax rates.
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label className="text-xs font-medium">Business type</Label>
+          <Select value={businessType} onValueChange={onBusinessTypeChange}>
+            <SelectTrigger className="h-11 w-full rounded-lg">
+              <SelectValue placeholder="Select business type" />
+            </SelectTrigger>
+            <SelectContent>
+              {types.map((t) => (
+                <SelectItem key={t.code} value={t.code}>
+                  {t.localName}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
+          <div className="space-y-2">
+            <Label htmlFor="org-tin" className="text-xs font-medium">
+              TIN
+            </Label>
+            <Input
+              id="org-tin"
+              value={tin}
+              onChange={(e) => onTinChange(e.target.value)}
+              inputMode="numeric"
+              placeholder="123-456-789"
+              className="h-11 rounded-lg"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {tinDigits.length === 0
+                ? "9 digits, printed on every sales invoice."
+                : tinDigits.length === 9
+                  ? "Looks right."
+                  : `${tinDigits.length} of 9 digits.`}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="org-branch" className="text-xs font-medium">
+              Branch code
+            </Label>
+            <Input
+              id="org-branch"
+              value={branchCode}
+              onChange={(e) => onBranchCodeChange(e.target.value)}
+              inputMode="numeric"
+              placeholder="00000"
+              className="h-11 rounded-lg"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              {branchDigits.length === 5 ? "00000 = head office" : "5 digits"}
+            </p>
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-// ── Step 2: Country ──
+// ── Step 2: Tax profile and registration document ──
 
-function StepCountry({
-  selected,
-  onSelect,
+function StepTax({
+  rdoCode,
+  onRdoCodeChange,
+  psicCode,
+  onPsicCodeChange,
+  taxType,
+  onTaxTypeChange,
+  industry,
+  onIndustryChange,
+  referralSource,
+  onReferralSourceChange,
+  referralOther,
+  onReferralOtherChange,
+  corFile,
+  onCorFileChange,
+  fileInputRef,
 }: {
-  selected: string;
-  onSelect: (code: string) => void;
+  rdoCode: string;
+  onRdoCodeChange: (v: string) => void;
+  psicCode: string;
+  onPsicCodeChange: (v: string) => void;
+  taxType: BirTaxType | "";
+  onTaxTypeChange: (v: BirTaxType) => void;
+  industry: string;
+  onIndustryChange: (v: string) => void;
+  referralSource: string;
+  onReferralSourceChange: (v: string) => void;
+  referralOther: string;
+  onReferralOtherChange: (v: string) => void;
+  corFile: File | null;
+  onCorFileChange: (file: File | null) => void;
+  fileInputRef: RefObject<HTMLInputElement | null>;
 }) {
-  const [search, setSearch] = useState("");
-
-  const filtered = useMemo(() => {
-    if (!search.trim()) return COUNTRIES;
-    const q = search.toLowerCase();
-    return COUNTRIES.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)
-    );
-  }, [search]);
-
   return (
     <div>
       <h2 className="text-xl font-bold tracking-tight text-foreground">
-        Where is your business based?
+        How are you registered with BIR?
       </h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        This sets your default currency and available business types.
+        Your tax type decides whether sales invoices carry VAT.
       </p>
-      <div className="relative mt-5">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search countries..."
-          className="h-10 rounded-lg pl-9"
-          autoFocus
-        />
-      </div>
-      <div className="mt-3 max-h-[280px] space-y-1 overflow-y-auto rounded-lg">
-        {filtered.map((c) => (
-          <button
-            key={c.code}
-            onClick={() => onSelect(c.code)}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
-              selected === c.code
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                : "hover:bg-muted/60"
-            }`}
-          >
-            <span className="text-lg">{c.flag}</span>
-            <span className="font-medium">{c.name}</span>
-            <span className="ml-auto text-xs text-muted-foreground">
-              {c.defaultCurrency}
-            </span>
-          </button>
-        ))}
-        {filtered.length === 0 && (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            No countries found
+      <div className="mt-6 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label className="text-xs font-medium">Tax type</Label>
+            <Select
+              value={taxType || undefined}
+              onValueChange={(v) => onTaxTypeChange(v as BirTaxType)}
+            >
+              <SelectTrigger className="h-11 w-full rounded-lg">
+                <SelectValue placeholder="Select tax type" />
+              </SelectTrigger>
+              <SelectContent>
+                {BIR_TAX_TYPES.map((t) => (
+                  <SelectItem key={t} value={t}>
+                    {TAX_TYPE_LABELS[t]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="org-rdo" className="text-xs font-medium">
+              RDO code
+            </Label>
+            <Input
+              id="org-rdo"
+              value={rdoCode}
+              onChange={(e) => onRdoCodeChange(e.target.value)}
+              inputMode="numeric"
+              placeholder="e.g. 075"
+              className="h-11 rounded-lg"
+            />
+            <p className="text-[11px] text-muted-foreground">
+              Revenue District Office, on your 2303.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="org-psic" className="text-xs font-medium">
+            PSIC code
+          </Label>
+          <Input
+            id="org-psic"
+            value={psicCode}
+            onChange={(e) => onPsicCodeChange(e.target.value)}
+            placeholder="e.g. 56101"
+            className="h-11 rounded-lg"
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Philippine Standard Industrial Classification code.
           </p>
+        </div>
+
+        {/* BIR Form 2303 upload */}
+        <div className="space-y-2">
+          <Label className="text-xs font-medium">BIR Form 2303 (COR)</Label>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,image/png,image/jpeg"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0] ?? null;
+              onCorFileChange(file);
+            }}
+          />
+          {corFile ? (
+            <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{corFile.name}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {(corFile.size / 1024).toFixed(0)} KB
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="gap-1 text-muted-foreground"
+                onClick={() => {
+                  onCorFileChange(null);
+                  if (fileInputRef.current) fileInputRef.current.value = "";
+                }}
+              >
+                <X className="size-3.5" />
+                Remove
+              </Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 w-full justify-start gap-2 border-dashed"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload className="size-4" />
+              Upload PDF or image
+            </Button>
+          )}
+          <div className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2.5 dark:bg-amber-950/30">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p className="text-[11px] text-amber-700 dark:text-amber-300">
+              Optional now, required before you can finalize an invoice. You can
+              upload it later in Settings, but invoices stay locked until it is
+              uploaded and verified.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label className="text-xs font-medium">Industry</Label>
+            <Select
+              value={industry || undefined}
+              onValueChange={onIndustryChange}
+            >
+              <SelectTrigger className="h-11 w-full rounded-lg">
+                <SelectValue placeholder="Optional" />
+              </SelectTrigger>
+              <SelectContent>
+                {INDUSTRIES.map((ind) => (
+                  <SelectItem key={ind.code} value={ind.code}>
+                    {ind.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs font-medium">How did you hear about us?</Label>
+            <Select
+              value={referralSource || undefined}
+              onValueChange={onReferralSourceChange}
+            >
+              <SelectTrigger className="h-11 w-full rounded-lg">
+                <SelectValue placeholder="Optional" />
+              </SelectTrigger>
+              <SelectContent>
+                {REFERRAL_SOURCES.map((src) => (
+                  <SelectItem key={src.code} value={src.code}>
+                    {src.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {referralSource === "other" && (
+          <div className="space-y-2">
+            <Label htmlFor="referral-other" className="text-xs font-medium">
+              Please specify
+            </Label>
+            <Input
+              id="referral-other"
+              value={referralOther}
+              onChange={(e) => onReferralOtherChange(e.target.value)}
+              placeholder="Tell us more..."
+              className="h-10 rounded-lg"
+            />
+          </div>
         )}
       </div>
     </div>
   );
 }
 
-// ── Step 3: Business Type ──
+// ── Step 3: Registered address ──
 
-function StepBusinessType({
+function StepAddress({
+  street,
+  onStreetChange,
+  barangay,
+  onBarangayChange,
+  city,
+  onCityChange,
+  state,
+  onStateChange,
+  postalCode,
+  onPostalCodeChange,
   countryCode,
-  selected,
-  onSelect,
 }: {
+  street: string;
+  onStreetChange: (v: string) => void;
+  barangay: string;
+  onBarangayChange: (v: string) => void;
+  city: string;
+  onCityChange: (v: string) => void;
+  state: string;
+  onStateChange: (v: string) => void;
+  postalCode: string;
+  onPostalCodeChange: (v: string) => void;
   countryCode: string;
-  selected: string;
-  onSelect: (code: string) => void;
 }) {
-  const types = useMemo(
-    () => getBusinessTypesForCountry(countryCode),
-    [countryCode]
-  );
-
-  const country = COUNTRIES.find((c) => c.code === countryCode);
+  const isPhilippines = countryCode === "PH";
 
   return (
     <div>
       <h2 className="text-xl font-bold tracking-tight text-foreground">
-        What type of business?
+        Where are you registered?
       </h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        Business entity types available in {country?.name ?? "your country"}.
+        This address prints on your invoices. It must match your 2303.
       </p>
-      <div className="mt-5 max-h-[320px] space-y-1 overflow-y-auto rounded-lg">
-        {types.map((t) => (
-          <button
-            key={t.code}
-            onClick={() => onSelect(t.code)}
-            className={`flex w-full flex-col rounded-lg px-3 py-2.5 text-left transition-colors ${
-              selected === t.code
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                : "hover:bg-muted/60"
-            }`}
-          >
-            <span className="text-sm font-medium">{t.localName}</span>
-            {t.localName !== t.englishName && (
-              <span className="text-xs text-muted-foreground">
-                {t.englishName}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Step 4: Industry ──
-
-function StepIndustry({
-  selected,
-  onSelect,
-}: {
-  selected: string;
-  onSelect: (code: string) => void;
-}) {
-  return (
-    <div>
-      <h2 className="text-xl font-bold tracking-tight text-foreground">
-        What industry are you in?
-      </h2>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        This helps us tailor your experience. Optional.
-      </p>
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        {INDUSTRIES.map((ind) => (
-          <button
-            key={ind.code}
-            onClick={() => onSelect(selected === ind.code ? "" : ind.code)}
-            className={`rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-              selected === ind.code
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                : "hover:bg-muted/60"
-            }`}
-          >
-            {ind.name}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Step 5: Referral ──
-
-function StepReferral({
-  selected,
-  other,
-  onSelect,
-  onOtherChange,
-}: {
-  selected: string;
-  other: string;
-  onSelect: (code: string) => void;
-  onOtherChange: (v: string) => void;
-}) {
-  return (
-    <div>
-      <h2 className="text-xl font-bold tracking-tight text-foreground">
-        How did you hear about us?
-      </h2>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        This helps us grow. Optional.
-      </p>
-      <div className="mt-5 grid grid-cols-2 gap-2">
-        {REFERRAL_SOURCES.map((src) => (
-          <button
-            key={src.code}
-            onClick={() => onSelect(selected === src.code ? "" : src.code)}
-            className={`rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
-              selected === src.code
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                : "hover:bg-muted/60"
-            }`}
-          >
-            {src.name}
-          </button>
-        ))}
-      </div>
-      {selected === "other" && (
-        <div className="mt-4 space-y-2">
-          <Label htmlFor="referral-other" className="text-xs font-medium">
-            Please specify
+      <div className="mt-6 space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="address-street" className="text-xs font-medium">
+            Address line 1
           </Label>
           <Input
-            id="referral-other"
-            value={other}
-            onChange={(e) => onOtherChange(e.target.value)}
-            placeholder="Tell us more..."
-            className="h-10 rounded-lg"
+            id="address-street"
+            value={street}
+            onChange={(e) => onStreetChange(e.target.value)}
+            placeholder="Unit / building / street"
             autoFocus
+            className="h-11 rounded-lg"
           />
         </div>
-      )}
-    </div>
-  );
-}
 
-// ── Step 6: Review ──
+        <div className="space-y-2">
+          <Label htmlFor="address-barangay" className="text-xs font-medium">
+            Barangay{isPhilippines ? "" : " (optional)"}
+          </Label>
+          <Input
+            id="address-barangay"
+            value={barangay}
+            onChange={(e) => onBarangayChange(e.target.value)}
+            placeholder="e.g. Barangay San Pedro"
+            className="h-11 rounded-lg"
+          />
+          {isPhilippines && (
+            <p className="text-[11px] text-muted-foreground">
+              Required on a BIR registered address.
+            </p>
+          )}
+        </div>
 
-function StepReview({
-  orgName,
-  countryCode,
-  businessType,
-  industry,
-  referralSource,
-  referralOther,
-}: {
-  orgName: string;
-  countryCode: string;
-  businessType: string;
-  industry: string;
-  referralSource: string;
-  referralOther: string;
-}) {
-  const country = COUNTRIES.find((c) => c.code === countryCode);
-  const types = getBusinessTypesForCountry(countryCode);
-  const bt = types.find((t) => t.code === businessType);
-  const ind = INDUSTRIES.find((i) => i.code === industry);
-  const ref = REFERRAL_SOURCES.find((r) => r.code === referralSource);
-
-  const items: { label: string; value: string }[] = [
-    { label: "Organization", value: orgName },
-    {
-      label: "Country",
-      value: country ? `${country.flag} ${country.name}` : "-",
-    },
-    { label: "Currency", value: country?.defaultCurrency ?? "-" },
-    { label: "Business Type", value: bt?.localName ?? "-" },
-    { label: "Industry", value: ind?.name ?? "-" },
-    {
-      label: "Referral",
-      value:
-        referralSource === "other" && referralOther
-          ? referralOther
-          : ref?.name ?? "-",
-    },
-  ];
-
-  return (
-    <div>
-      <h2 className="text-xl font-bold tracking-tight text-foreground">
-        You&apos;re all set
-      </h2>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        Review your details before getting started.
-      </p>
-      <div className="mt-6 space-y-3">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className="flex items-center justify-between rounded-lg bg-muted/40 px-4 py-3"
-          >
-            <span className="text-sm text-muted-foreground">{item.label}</span>
-            <span className="text-sm font-medium text-foreground">
-              {item.value}
-            </span>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="address-city" className="text-xs font-medium">
+              City / Municipality
+            </Label>
+            <Input
+              id="address-city"
+              value={city}
+              onChange={(e) => onCityChange(e.target.value)}
+              placeholder="e.g. Puerto Princesa"
+              className="h-11 rounded-lg"
+            />
           </div>
-        ))}
-      </div>
-      <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-amber-50 px-3.5 py-3 dark:bg-amber-950/30">
-        <Info className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
-        <p className="text-xs text-amber-700 dark:text-amber-300">
-          A default chart of accounts for your country will be created. We recommend reviewing it with your accountant to ensure it meets local regulatory requirements.
-        </p>
+          <div className="space-y-2">
+            <Label htmlFor="address-state" className="text-xs font-medium">
+              Province / State
+            </Label>
+            <Input
+              id="address-state"
+              value={state}
+              onChange={(e) => onStateChange(e.target.value)}
+              placeholder="e.g. Palawan"
+              className="h-11 rounded-lg"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="address-postal" className="text-xs font-medium">
+            Postal code
+          </Label>
+          <Input
+            id="address-postal"
+            value={postalCode}
+            onChange={(e) => onPostalCodeChange(e.target.value)}
+            placeholder="e.g. 5300"
+            className="h-11 rounded-lg"
+          />
+        </div>
+
+        <div className="flex items-start gap-2.5 rounded-lg bg-muted/40 px-3.5 py-3">
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          <p className="text-[11px] text-muted-foreground">
+            After setup you can finalize and print invoices only once your BIR
+            Form 2303 is uploaded and verified. Until then you can still create
+            drafts.
+          </p>
+        </div>
       </div>
     </div>
   );

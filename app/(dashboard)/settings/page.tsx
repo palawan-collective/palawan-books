@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { Check, ChevronsUpDown, Lock } from "lucide-react";
 import { useDocumentTitle } from "@/lib/hooks/use-document-title";
@@ -37,6 +37,13 @@ import {
   getCountryByCode,
 } from "@/lib/data/business-types";
 import { Section } from "@/components/dashboard/section";
+import { BIR_TAX_TYPES, type BirTaxType } from "@/lib/bir/compliance";
+
+const TAX_TYPE_LABELS: Record<BirTaxType, string> = {
+  VAT: "VAT-registered",
+  Percentage: "Percentage tax (non-VAT)",
+  Exempt: "Exempt",
+};
 
 interface OrgSettings {
   id: string;
@@ -53,10 +60,17 @@ interface OrgSettings {
   tin: string | null;
   branchCode: string | null;
   rdoCode: string | null;
+  psicCode: string | null;
+  taxType: string | null;
   vatRegistered: boolean;
+  // BIR registration document + verification state. `bir2303Url` is an object
+  // key, not a public URL: the document is served through a signed link.
+  bir2303Url: string | null;
+  isBirVerified: boolean;
   businessRegistrationNumber: string | null;
   legalEntityType: string | null;
   addressStreet: string | null;
+  addressBarangay: string | null;
   addressCity: string | null;
   addressState: string | null;
   addressPostalCode: string | null;
@@ -87,10 +101,12 @@ export default function SettingsPage() {
     tin: "",
     branchCode: "00000",
     rdoCode: "",
-    vatRegistered: false,
+    psicCode: "",
+    taxType: "" as string,
     businessRegistrationNumber: "",
     legalEntityType: "",
     addressStreet: "",
+    addressBarangay: "",
     addressCity: "",
     addressState: "",
     addressPostalCode: "",
@@ -107,6 +123,13 @@ export default function SettingsPage() {
   const [lockSaving, setLockSaving] = useState(false);
   const [peppolId, setPeppolId] = useState("");
   const [peppolScheme, setPeppolScheme] = useState("");
+  // BIR Form 2303 state, kept apart from `form` because it is saved through its
+  // own endpoints rather than the general PATCH.
+  const [bir2303Url, setBir2303Url] = useState<string | null>(null);
+  const [isBirVerified, setIsBirVerified] = useState(false);
+  const [birUploading, setBirUploading] = useState(false);
+  const [birVerifying, setBirVerifying] = useState(false);
+  const birFileInputRef = useRef<HTMLInputElement>(null);
 
   useDocumentTitle("Settings · General");
 
@@ -139,6 +162,8 @@ export default function SettingsPage() {
           setOrg(o);
           setPeppolId(o.peppolId || "");
           setPeppolScheme(o.peppolScheme || "");
+          setBir2303Url(o.bir2303Url || null);
+          setIsBirVerified(o.isBirVerified ?? false);
           setForm({
             name: o.name,
             country: o.country ?? "",
@@ -151,10 +176,12 @@ export default function SettingsPage() {
             tin: o.tin || "",
             branchCode: o.branchCode || "00000",
             rdoCode: o.rdoCode || "",
-            vatRegistered: o.vatRegistered ?? false,
+            psicCode: o.psicCode || "",
+            taxType: o.taxType || "",
             businessRegistrationNumber: o.businessRegistrationNumber || "",
             legalEntityType: o.legalEntityType || "",
             addressStreet: o.addressStreet || "",
+            addressBarangay: o.addressBarangay || "",
             addressCity: o.addressCity || "",
             addressState: o.addressState || "",
             addressPostalCode: o.addressPostalCode || "",
@@ -204,10 +231,13 @@ export default function SettingsPage() {
           tin: form.tin || null,
           branchCode: form.branchCode || "00000",
           rdoCode: form.rdoCode || null,
-          vatRegistered: form.vatRegistered,
+          psicCode: form.psicCode || null,
+          // Authoritative tax classification; the API derives `vatRegistered`.
+          taxType: form.taxType || null,
           businessRegistrationNumber: form.businessRegistrationNumber || null,
           legalEntityType: form.legalEntityType || null,
           addressStreet: form.addressStreet || null,
+          addressBarangay: form.addressBarangay || null,
           addressCity: form.addressCity || null,
           addressState: form.addressState || null,
           addressPostalCode: form.addressPostalCode || null,
@@ -227,6 +257,52 @@ export default function SettingsPage() {
       toast.error(err instanceof Error ? err.message : "Failed to save");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function uploadBir2303(file: File) {
+    const orgId = localStorage.getItem("activeOrgId");
+    if (!orgId) return;
+    setBirUploading(true);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const res = await fetch("/api/v1/organization/bir-2303", {
+        method: "POST",
+        headers: { "x-organization-id": orgId },
+        body,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+      setBir2303Url(data.organization.bir2303Url);
+      // A new document invalidates any earlier verification.
+      setIsBirVerified(false);
+      toast.success("BIR Form 2303 uploaded — verify it to unlock invoicing");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setBirUploading(false);
+      if (birFileInputRef.current) birFileInputRef.current.value = "";
+    }
+  }
+
+  async function verifyBir() {
+    const orgId = localStorage.getItem("activeOrgId");
+    if (!orgId) return;
+    setBirVerifying(true);
+    try {
+      const res = await fetch("/api/v1/organization/bir-2303/verify", {
+        method: "POST",
+        headers: { "x-organization-id": orgId },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Verification failed");
+      setIsBirVerified(true);
+      toast.success("BIR registration verified — invoicing unlocked");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Verification failed");
+    } finally {
+      setBirVerifying(false);
     }
   }
 
@@ -352,7 +428,7 @@ export default function SettingsPage() {
               placeholder="e.g. 12345678"
             />
           </div>
-          {form.countryCode === "PH" && (
+          {(form.countryCode === "PH" || !isBirVerified) && (
             <>
               <div className="space-y-1.5 sm:col-span-2">
                 <div className="text-xs font-medium">BIR registration</div>
@@ -398,20 +474,120 @@ export default function SettingsPage() {
                   placeholder="e.g. 075"
                 />
               </div>
-              <label className="flex items-start gap-3 self-end rounded-lg border bg-muted/30 px-3 py-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.vatRegistered}
-                  onChange={(e) => setForm({ ...form, vatRegistered: e.target.checked })}
-                  className="mt-0.5 size-4 accent-emerald-600"
+              <div className="space-y-1.5">
+                <Label className="text-xs">PSIC code</Label>
+                <Input
+                  value={form.psicCode}
+                  onChange={(e) => setForm({ ...form, psicCode: e.target.value })}
+                  placeholder="e.g. 56101"
                 />
-                <span className="space-y-0.5">
-                  <span className="block text-sm font-medium">VAT-registered</span>
-                  <span className="block text-[11px] text-muted-foreground">
-                    Off for a non-VAT (percentage-tax) business.
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label className="text-xs">Tax type</Label>
+                <Select
+                  value={form.taxType || undefined}
+                  onValueChange={(v) => setForm({ ...form, taxType: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select tax type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BIR_TAX_TYPES.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {TAX_TYPE_LABELS[t]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground">
+                  From your 2303. Only a VAT-registered business charges VAT on
+                  invoices.
+                </p>
+              </div>
+
+              {/* BIR Form 2303 · the document that unlocks invoicing */}
+              <div className="space-y-3 rounded-lg border bg-muted/20 p-3 sm:col-span-2">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-medium">BIR Form 2303 (COR)</div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Certificate of Registration. Invoices cannot be finalized,
+                      printed or reported until this is uploaded and verified.
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      isBirVerified
+                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400"
+                        : "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400"
+                    }`}
+                  >
+                    {isBirVerified ? "Verified" : "Unverified"}
                   </span>
-                </span>
-              </label>
+                </div>
+
+                <input
+                  ref={birFileInputRef}
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void uploadBir2303(file);
+                  }}
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {bir2303Url ? (
+                    <>
+                      <a
+                        href="/api/v1/organization/bir-2303"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-medium text-emerald-700 underline underline-offset-2 dark:text-emerald-400"
+                      >
+                        View uploaded document
+                      </a>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={birUploading}
+                        onClick={() => birFileInputRef.current?.click()}
+                      >
+                        {birUploading ? "Uploading..." : "Replace"}
+                      </Button>
+                      {!isBirVerified && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={birVerifying}
+                          className="bg-emerald-600 hover:bg-emerald-500"
+                          onClick={() => void verifyBir()}
+                        >
+                          {birVerifying ? "Verifying..." : "Verify"}
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={birUploading}
+                      onClick={() => birFileInputRef.current?.click()}
+                    >
+                      {birUploading ? "Uploading..." : "Upload BIR Form 2303"}
+                    </Button>
+                  )}
+                </div>
+                {!isBirVerified && (
+                  <p className="text-[11px] text-red-700 dark:text-red-400">
+                    Finalize, PDF and BIR reports are locked until this is
+                    verified.
+                  </p>
+                )}
+              </div>
             </>
           )}
           <div className="space-y-1.5">
@@ -442,6 +618,21 @@ export default function SettingsPage() {
               placeholder="123 Main Street"
             />
           </div>
+          {form.countryCode === "PH" && (
+            <div className="space-y-1.5">
+              <Label className="text-xs">Barangay</Label>
+              <Input
+                value={form.addressBarangay}
+                onChange={(e) =>
+                  setForm({ ...form, addressBarangay: e.target.value })
+                }
+                placeholder="e.g. Barangay San Pedro"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Required on a BIR registered address.
+              </p>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label className="text-xs">City</Label>

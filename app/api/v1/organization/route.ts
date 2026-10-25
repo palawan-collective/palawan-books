@@ -18,6 +18,7 @@ import { OrgCreatedEmail } from "@/lib/email/templates/org-created";
 import { sendPlatformEmail } from "@/lib/email/resend-client";
 import { seedDefaultAccounts } from "@/lib/db/default-accounts";
 import { tinSchema, branchCodeSchema, rdoCodeSchema } from "@/lib/bir/format";
+import { BIR_TAX_TYPES, isBirTaxType } from "@/lib/bir/compliance";
 import { ensureTaxRatesSeeded } from "@/lib/api/tax-profiles";
 import { toAppUrl } from "@/lib/public-url";
 
@@ -37,10 +38,20 @@ const updateSchema = z
     tin: tinSchema,
     branchCode: branchCodeSchema,
     rdoCode: rdoCodeSchema,
+    // BIR taxpayer classification. Authoritative over `vatRegistered`, which is
+    // derived from it; see the derivation in PATCH.
+    taxType: z
+      .union([z.string(), z.null()])
+      .optional()
+      .refine((value) => value === undefined || value === null || isBirTaxType(value), {
+        message: `Tax type must be one of: ${BIR_TAX_TYPES.join(", ")}`,
+      }),
+    psicCode: z.string().trim().max(20).nullable().optional(),
     vatRegistered: z.boolean().optional(),
     businessRegistrationNumber: z.string().nullable().optional(),
     legalEntityType: z.string().nullable().optional(),
     addressStreet: z.string().nullable().optional(),
+    addressBarangay: z.string().trim().max(120).nullable().optional(),
     addressCity: z.string().nullable().optional(),
     addressState: z.string().nullable().optional(),
     addressPostalCode: z.string().nullable().optional(),
@@ -324,15 +335,31 @@ export async function PATCH(request: Request) {
 
     // Map the client-friendly `onboardingCompleted` flag onto the real
     // `onboardingCompletedAt` timestamp column (now() to complete, null to re-open).
-    const { onboardingCompleted, ...rest } = parsed;
+    const { onboardingCompleted, taxType, vatRegistered, ...rest } = parsed;
     const onboardingPatch =
       onboardingCompleted === undefined
         ? {}
         : { onboardingCompletedAt: onboardingCompleted ? new Date() : null };
 
+    // `taxType` is the BIR source of truth and `vatRegistered` is derived from
+    // it, so the two can never disagree. A caller that only knows the old
+    // boolean still works: turning VAT on means 'VAT', and turning it off
+    // clears a stale 'VAT' rather than inventing an 'Exempt' classification
+    // the taxpayer never declared.
+    const taxPatch: Record<string, unknown> = {};
+    if (taxType !== undefined) {
+      taxPatch.taxType = taxType;
+      taxPatch.vatRegistered = taxType === "VAT";
+    } else if (vatRegistered !== undefined) {
+      taxPatch.vatRegistered = vatRegistered;
+      if (!vatRegistered && existing?.taxType === "VAT") {
+        taxPatch.taxType = null;
+      }
+    }
+
     const [updated] = await db
       .update(organization)
-      .set({ ...rest, ...onboardingPatch, updatedAt: new Date() })
+      .set({ ...rest, ...taxPatch, ...onboardingPatch, updatedAt: new Date() })
       .where(eq(organization.id, ctx.organizationId))
       .returning();
 

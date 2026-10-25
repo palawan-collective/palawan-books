@@ -5,6 +5,7 @@ import { eq, and } from "drizzle-orm";
 import { getAuthContext } from "@/lib/api/auth-context";
 import { notDeleted } from "@/lib/db/soft-delete";
 import { notFound, handleError } from "@/lib/api/response";
+import { assertBirCompliant } from "@/lib/bir/compliance-guard";
 import { generateInvoiceHtml } from "@/lib/documents/pdf-generator";
 import type { SenderSnapshot, RecipientSnapshot } from "@/lib/documents/snapshots";
 import { formatContactAddress } from "@/lib/documents/snapshots";
@@ -18,6 +19,11 @@ export async function GET(
     const ctx = await getAuthContext(request);
     const url = new URL(request.url);
     const format = url.searchParams.get("format");
+
+    // BIR lockdown: no document leaves the system (PDF or the printable HTML
+    // fallback) while the organization is unverified — a sales invoice printed
+    // before registration is exactly the document BIR treats as unregistered.
+    await assertBirCompliant(ctx.organizationId);
 
     const inv = await db.query.invoice.findFirst({
       where: and(

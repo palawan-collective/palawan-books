@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthContext } from "@/lib/api/auth-context";
 import { requireRole } from "@/lib/api/require-role";
 import { handleError, validationError } from "@/lib/api/response";
+import { assertBirCompliant } from "@/lib/bir/compliance-guard";
 import {
   BIR_REPORT_TYPES,
   BirReportParamError,
@@ -28,6 +29,11 @@ export async function GET(
   try {
     const ctx = await getAuthContext(request);
     requireRole(ctx, "view:data");
+
+    // BIR lockdown: the books behind these returns are only valid for a
+    // registered taxpayer, and an unverified org must not export something that
+    // looks fileable.
+    await assertBirCompliant(ctx.organizationId);
 
     const { type } = await params;
     if (!isBirReportType(type)) {

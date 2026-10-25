@@ -569,7 +569,7 @@ a string, an import or a colour.
 
 | Left alone | Why |
 |---|---|
-| `app/(landing)/privacy/page.tsx`, `app/(landing)/terms/page.tsx` (27 occurrences) | These are the **upstream vendor's** legal documents. They name Mindroot Ltd as data controller and `team@dubbl.dev` as the contact. Find-and-replacing the name would turn another company's privacy policy into a false statement about ours. They must be replaced with documents written for Palawan Books (or removed from the nav) before this is shown in public. **Decision needed from David.** |
+| `app/(landing)/privacy/page.tsx`, `app/(landing)/terms/page.tsx` (27 occurrences) | These are the **upstream vendor's** legal documents. They name Mindroot Ltd as data controller and `team@dubbl.dev` as the contact. Find-and-replacing the name would turn another company's privacy policy into a false statement about ours. They must be replaced with documents written for Palawan Books (or removed from the nav) before this is shown in public. **Decision needed from David.** — *Resolved in Phase 4.5: both pages replaced with generic RA 10173 documents; see below.* |
 | `X-Dubbl-Event`, `X-Dubbl-Delivery-Id`, `X-Dubbl-Signature` (`lib/webhooks/deliver.ts`) | Out of scope by instruction, and renaming a webhook header breaks every existing subscriber. |
 | `dubblEntityType` / `dubblEntityId` (`lib/integrations/stripe/sync.ts`, `lib/db/schema/integrations.ts`) | These are Stripe **metadata keys** and database columns. Renaming them would orphan mappings already written by live subscriptions. |
 | `dev@dubbl.local`, `demo@dubbl.dev` (`app/api/auth/dev-login/route.ts`, `lib/db/seed.ts`) | Seed identities, not branding. Changing them breaks existing local logins and the demo data. |
@@ -600,3 +600,136 @@ a string, an import or a colour.
 
 
 
+
+---
+
+# Phase 4 - Foolproof BIR Onboarding and Legal Pages
+
+Goal: a user can no longer skip their BIR details and issue an invoice that is
+illegal in the Philippines. Registration is proven by an uploaded BIR Form 2303
+(Certificate of Registration) plus an explicit verification, and without both the
+system refuses to finalize, print or report - but still lets the bookkeeper
+prepare drafts.
+
+## 4.1 Schema - `0011_bir_verification.sql`
+
+| Column | Type | Why |
+|---|---|---|
+| `organization.tax_type` | `text`, nullable | `VAT` \| `Percentage` \| `Exempt`, from the 2303. Null means "not stated", which is deliberately not the same as `Exempt`. |
+| `organization.bir_2303_url` | `text`, nullable | Object-storage key of the uploaded Certificate of Registration. Not a public URL: the document is served through a short-lived signed link. |
+| `organization.is_bir_verified` | `boolean`, not null, default `false` | An admin has confirmed the uploaded certificate matches the taxpayer details on file. |
+| `organization.psic_code` | `text`, nullable | PSIC code, required by the onboarding spec, expected on filings. |
+| `organization.address_barangay` | `text`, nullable | Barangay is part of a BIR registered address and exists in no other country's address model. |
+
+**Numbering deviation, deliberate:** the request said "Migration 0012". The
+journal's highest index is 10 (`0010_bir_identifiers_tax_inclusive`), so `0011`
+is the next free number and a file named `0012` would have skipped a slot for no
+reason. The migration is `0011_bir_verification` with journal idx 11.
+
+`vat_registered` is kept - other code and older snapshots read it - but
+`tax_type` is authoritative. `PATCH /api/v1/organization` derives the boolean
+from the tax type, so the two can never disagree: setting `taxType` sets
+`vatRegistered = (taxType === 'VAT')`, and a caller that only knows the old
+boolean still works (turning VAT off clears a stale `'VAT'` rather than inventing
+an `'Exempt'` classification the taxpayer never declared).
+
+## 4.2 Compliance gate and lockdown
+
+| File | Change |
+|---|---|
+| `lib/bir/compliance.ts` (new) | Dependency-free: `isBirCompliant(org)` is true only when a TIN, an uploaded 2303 and `isBirVerified === true` are all present; plus `birComplianceBlockers()` for UI copy and the exact 403 message. |
+| `lib/bir/compliance-guard.ts` (new) | Server half: `loadBirCompliance()` and `assertBirCompliant(orgId)`, which throws `AuthError(message, 403)` - the same error path every other route already handles. Split from the pure module so the dashboard banner can import the rule without pulling next-auth into the browser bundle. |
+| `app/api/v1/invoices/[id]/send/route.ts` | 403 before any invoice work: `"BIR Verification Pending. Upload your BIR Form 2303 in Settings."` Drafts are unaffected. |
+| `app/api/v1/invoices/[id]/pdf/route.ts` | 403 for both the PDF *and* the printable HTML fallback - a sales invoice printed before registration is the document BIR treats as unregistered. |
+| `app/api/v1/bir/reports/[type]/route.ts` | 403 for all four reports, before parameter parsing. |
+
+`isBirVerified` must be strictly `true`: a null (row written before the column
+existed, or a client omitting the field) is unverified, never verified.
+
+## 4.3 BIR 2303 upload and verification endpoints
+
+| File | Purpose |
+|---|---|
+| `app/api/v1/organization/bir-2303/route.ts` (new) | `POST` multipart (PDF/PNG/JPEG, 10 MB max) stores the file server-side and records the key; `GET` redirects to a 5-minute signed URL; `DELETE` removes it. Re-uploading always clears `isBirVerified`, because a verification was an assertion about the *previous* document. |
+| `app/api/v1/organization/bir-2303/verify/route.ts` (new) | `POST` sets `isBirVerified = true`. Refuses unless a valid 9-digit TIN and an uploaded document exist, so a "verified" org can never fail the compliance check for want of a TIN. Owner/admin only (`manage:billing`), audit-logged. |
+| `lib/s3.ts` | Added `putObject()`. The existing presigned flow lets the browser write straight to storage; this upload cannot use it, because the organization row must not record a document key before the bytes exist and their type and size have been checked. |
+
+Verification is the administrator's own attestation for now, not a BIR API call:
+there is no public verification endpoint, and inventing one would produce false
+confidence.
+
+## 4.4 Onboarding rebuilt into three steps
+
+The spec described three existing screens with a "GST ID" field and a billing
+address step. **Neither existed.** The wizard was six steps (Organization,
+Country, Business Type, Industry, Referral, Review), had no tax-ID fields at all
+and never asked for an address. The three requested steps were therefore built,
+and the data the old wizard collected was kept rather than dropped.
+
+| Step | Fields | Notes |
+|---|---|---|
+| 1. Business | Registered Business Name (per BIR 2303), country (defaults to PH), business type, **TIN** (9 digits, validated live), **branch code** (5 digits, default `00000`) | Name is written to both `name` and `registeredName`. Country stays, because the chart of accounts, currency and standard tax rates are seeded from it. |
+| 2. Tax | **Tax type** dropdown (VAT / Percentage / Exempt), **RDO code**, **PSIC code**, **BIR Form 2303 upload**, industry, referral | The VAT toggle is gone; the dropdown is the single source of truth. Upload is optional here and required later: invoices stay locked until the document is uploaded *and* verified. |
+| 3. Address | Address line 1, **Barangay** (required for PH), city/municipality, province/state, postal code | Barangay sits directly under Address Line 1 as specified. |
+
+The wizard creates the organization with its country so the PH chart and VAT
+rates are seeded at creation, then PATCHes the details, then uploads the 2303
+(last, so a failed upload cannot lose the details just saved) and lands on
+`/dashboard` - still unverified, with the banner explaining why.
+
+## 4.5 Settings, banner and legal pages
+
+| File | Change |
+|---|---|
+| `app/(dashboard)/settings/page.tsx` | The VAT checkbox became a **Tax type** dropdown; added **PSIC code**, **Barangay**, and a **BIR Form 2303** panel with upload / replace / view / **Verify**, a Verified \| Unverified badge, and a line stating exactly what stays locked. |
+| `app/(dashboard)/settings/organization/page.tsx` (new) | Redirect to `/settings`. BIR wording points at `/settings/organization`, but the org form has always lived at `/settings`; a second copy would drift immediately. |
+| `components/dashboard/bir-pending-banner.tsx` (new) | Red, dismissable-looking but persistent banner in the dashboard shell while unverified: drafts allowed, finalize/print/reports locked, link to settings. Informational only - the API gate is the real lock. |
+| `app/(dashboard)/layout.tsx` | Renders the banner above page content. |
+| `app/(landing)/privacy/page.tsx` | Replaced wholesale with a generic **RA 10173** (Data Privacy Act of 2012) notice: NPC, lawful bases under ss.12-13, the eight data-subject rights, statutory retention, NPC complaint route. Operator identified generically, with registered details deferred to the service agreement rather than invented. |
+| `app/(landing)/terms/page.tsx` | Replaced wholesale with generic Philippine terms: BIR responsibilities (documents are prepared from customer-entered data, cannot be verified with BIR, do not guarantee acceptance), acceptable use, retention, Philippine governing law. |
+
+All 27 Mindroot / `team@dubbl.dev` occurrences are gone from both legal pages;
+the contact address now comes from `SUPPORT_EMAIL` in `config/brand.ts`.
+
+## 4.6 Tests - `tests/bir/compliance.test.ts` (new, 9 tests)
+
+Route-level, not helper-level: the requests go through a real API key and the
+real handlers, because the failure that matters is "somebody forgot the guard in
+one of the three routes".
+
+| Test | Asserts |
+|---|---|
+| new org defaults | `is_bir_verified` is `false` on insert and the org is not compliant |
+| three-condition matrix | TIN alone, doc alone, verified alone, whitespace TIN and all three |
+| blocker list | names the missing upload and the missing verification |
+| finalize while unverified | `403` with the exact message |
+| guard error shape | `AuthError` with `status: 403` |
+| reports while unverified | `403` with the exact message |
+| upload alone | writing `bir_2303_url` still returns `403` |
+| verify | verify endpoint returns `200`, column flips, and finalize then returns `200` |
+| reports after verify | `200` with a `sales-book` payload |
+
+The multipart upload itself is not exercised (it needs S3/MinIO; the existing
+storage-dependent test is skipped for the same reason). The upload is simulated
+by writing the object key the route would have written, which is the only thing
+the gate reads.
+
+## 4.7 Known gaps and decisions to review
+
+| Item | Detail |
+|---|---|
+| Lockdown applies to **every** organization, not only PH ones | This is the literal request and matches a PH-only product, but a US/UK organization would also have to enter a TIN and upload a 2303 before it could finalize. Gating on `countryCode === 'PH'` is a one-line change in `assertBirCompliant` if non-PH tenants return. |
+| "Verify" is self-attestation | An owner can verify their own upload. Fine while onboarding is manual; it is not evidence that BIR issued the certificate. A review queue or an external check would be the next step. |
+| 2303 upload is optional in onboarding | Deliberate: an S3 outage must not make onboarding impossible. The consequence is a live "pending" state, which the banner and the 403 cover. |
+| Upload requires object storage | If `S3_*` is unset the upload returns 500 "Could not store the document"; the org can still onboard and stay pending. |
+| No browser pass | Onboarding, settings and the banner were verified by `tsc`, lint and the test suite only. The wizard is a full visual rewrite and deserves one manual run before release. |
+| BIR 2303 is customer personal data | Name, TIN and address of the taxpayer. It is stored in object storage and served only through a signed, 5-minute link, but it should be named in the data-retention policy once the operator details are filled in. |
+## 4.8 Verification (Phase 4)
+
+| Gate | Result |
+|---|---|
+| `npx tsc --noEmit` | Clean. |
+| `pnpm lint` | 162 problems, 0 errors - four fewer warnings than the 3.4 baseline (unused imports removed with the wizard rewrite). |
+| `pnpm test` | 137 tests, 136 pass, 1 skipped (MinIO), 0 fail. The 9 new compliance tests are the 128 -> 137 delta. |
+| `node --import tsx --test tests/bir/compliance.test.ts` | 9/9 pass: 403 while unverified for finalize *and* reports, upload alone still 403, verify then finalize returns 200 and reports return 200. |
+| `pnpm db:migrate` against the local dev database | "Migrations applied" - `0011` creates the five columns and leaves existing organizations on `is_bir_verified = false`, i.e. every current tenant is locked until it uploads and verifies, as intended. |

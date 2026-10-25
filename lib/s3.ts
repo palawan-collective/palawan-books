@@ -27,6 +27,30 @@ export async function getUploadUrl(key: string, contentType: string) {
   return getSignedUrl(s3, command, { expiresIn: 3600 });
 }
 
+/**
+ * Push bytes to object storage from the server.
+ *
+ * `getUploadUrl` is the normal path for user files: the browser uploads
+ * straight to storage and the bytes never pass through the app. The BIR Form
+ * 2303 upload cannot use it, because the organization row must not record a
+ * document key before the document exists and the server has checked its type
+ * and size.
+ */
+export async function putObject(
+  key: string,
+  body: Buffer | Uint8Array,
+  contentType: string
+) {
+  await s3.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      ContentType: contentType,
+      Body: body,
+    })
+  );
+}
+
 export async function getDownloadUrl(key: string, expiresIn = 300) {
   const command = new GetObjectCommand({
     Bucket: bucket,

@@ -128,6 +128,10 @@ export const organization = pgTable("organization", {
   businessRegistrationNumber: text("business_registration_number"),
   legalEntityType: text("legal_entity_type"),
   addressStreet: text("address_street"),
+  // Barangay: the smallest Philippine administrative division. Required on a BIR
+  // registered address and absent from every other country's address model, so
+  // it is its own column rather than stuffed into `addressStreet`.
+  addressBarangay: text("address_barangay"),
   addressCity: text("address_city"),
   addressState: text("address_state"),
   addressPostalCode: text("address_postal_code"),
@@ -176,7 +180,27 @@ export const organization = pgTable("organization", {
   rdoCode: text("rdo_code"),
   // Whether the org is VAT-registered. Drives whether output VAT should exist at
   // all; a non-VAT (percentage-tax) taxpayer has none.
+  //
+  // Derived from `taxType` ('VAT' -> true). It is kept because non-BIR code and
+  // older snapshots read it, but `taxType` is the source of truth and the
+  // organization PATCH keeps the two in step.
   vatRegistered: boolean("vat_registered").notNull().default(false),
+  // BIR taxpayer classification from the Certificate of Registration:
+  // 'VAT' | 'Percentage' | 'Exempt'. Null means "not stated yet", which is not
+  // the same as 'Exempt' — a taxpayer who never declared a classification has
+  // not declared exemption.
+  taxType: text("tax_type"),
+  // PSIC code (Philippine Standard Industrial Classification), printed on the
+  // 2303 and expected on BIR filings.
+  psicCode: text("psic_code"),
+  // Key of the uploaded BIR Form 2303 (Certificate of Registration) in object
+  // storage. Not a public URL: the document is fetched through a signed link.
+  // Presence alone does not unlock BIR documents — see `isBirVerified`.
+  bir2303Url: text("bir_2303_url"),
+  // Set when an admin has confirmed the uploaded 2303 matches the taxpayer
+  // details on file. Until then the org may draft invoices but cannot finalize,
+  // print, or run BIR reports (see lib/bir/compliance.ts).
+  isBirVerified: boolean("is_bir_verified").notNull().default(false),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { mode: "date" }),

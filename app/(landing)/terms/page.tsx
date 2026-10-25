@@ -1,166 +1,173 @@
 import type { Metadata } from "next";
-import { Scale, Clock, BookOpen } from "lucide-react";
+import { FileCheck2, Calculator, ShieldAlert } from "lucide-react";
 import {
   LegalPageLayout,
   Callout,
   type LegalSection,
 } from "@/components/legal/legal-page-layout";
+import { APP_NAME, SUPPORT_EMAIL } from "@/config/brand";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description:
-    "Terms governing your use of the dubbl hosted service, operated by Mindroot Ltd.",
+  description: `Terms governing use of ${APP_NAME}, a bookkeeping and BIR-compliant invoicing service for Philippine businesses.`,
 };
+
+/**
+ * Generic Philippine terms of service.
+ *
+ * The BIR section is the part that matters: the software prepares documents from
+ * data the customer enters, and it cannot guarantee that BIR accepts a return
+ * or that a taxpayer's registration was accurate. Saying so plainly is both
+ * honest and the only defensible position.
+ *
+ * Placeholder like the privacy policy: the operator block points at the service
+ * agreement rather than inventing a company registration number.
+ */
 
 const sections: LegalSection[] = [
   {
-    id: "company-details",
-    title: "Company Details",
+    id: "agreement",
+    title: "This Agreement",
     content: (
       <>
         <p>
-          The dubbl hosted service at dubbl.dev is operated by:
+          These terms govern your use of {APP_NAME}, a hosted bookkeeping,
+          invoicing and BIR reporting service for Philippine businesses. By
+          creating an account you agree to them. If you are accepting on behalf of
+          a business, you confirm you are authorised to do so.
         </p>
         <p>
-          <strong>Mindroot Ltd</strong>
-          <br />
-          Company No. 16543299, registered in England and Wales
-          <br />
-          Registered office: 71-75 Shelton Street, London, England, WC2H 9JQ
-          <br />
-          Contact: <a href="mailto:team@dubbl.dev">team@dubbl.dev</a>
-        </p>
-        <p>
-          This information is provided in compliance with the Electronic Commerce
-          (EC Directive) Regulations 2002.
+          The business that operates {APP_NAME} is identified in your service
+          agreement and on the invoices issued to you. Where these terms and a
+          signed service agreement disagree, the signed agreement wins.
         </p>
       </>
     ),
   },
   {
-    id: "service-description",
-    title: "Service Description",
+    id: "the-service",
+    title: "The Service",
     content: (
       <>
         <p>
-          dubbl is a double-entry bookkeeping platform available as both a hosted
-          SaaS at dubbl.dev and an open-source project that can be self-hosted.
-          These Terms govern your use of the <strong>hosted service</strong>{" "}
-          only.
+          {APP_NAME} records the transactions you enter, keeps the resulting
+          books, prints sales invoices and official documents using the details
+          you provide, and exports BIR reports such as the Sales Book, Purchase
+          Book, 2550Q working paper and trial balance.
         </p>
         <p>
-          The service allows you to record financial transactions, manage
-          accounts, generate reports, and integrate with third-party tools via
-          our API.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: "account-terms",
-    title: "Account Terms",
-    content: (
-      <>
-        <p>To use the service, you must:</p>
-        <ul>
-          <li>Be at least 16 years of age.</li>
-          <li>Provide accurate and complete registration information.</li>
-          <li>
-            Keep your account credentials secure. You are responsible for all
-            activity under your account.
-          </li>
-        </ul>
-        <p>
-          You must notify us immediately at{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a> if you suspect
-          unauthorised access to your account.
+          We provide software, not accounting, tax or legal advice. We are not
+          your accountant, your auditor or your tax agent, and using the service
+          does not create a professional relationship of that kind.
         </p>
       </>
     ),
   },
   {
-    id: "subscription-payment",
-    title: "Subscription & Payment",
+    id: "bir-responsibilities",
+    title: "BIR Registration and Filing",
     content: (
       <>
-        <p>
-          dubbl offers a free tier and paid subscription plans. Details of
-          current plans and pricing are available on our website.
-        </p>
-        <ul>
-          <li>
-            Paid subscriptions are billed in advance on a monthly or annual
-            basis, depending on your chosen plan.
-          </li>
-          <li>
-            Payments are processed securely by <strong>Stripe</strong>. By
-            subscribing, you also agree to{" "}
-            <a
-              href="https://stripe.com/legal"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Stripe&apos;s terms of service
-            </a>
-            .
-          </li>
-          <li>
-            We will give at least <strong>30 days&apos; notice</strong> before any
-            price increases take effect on your account.
-          </li>
-        </ul>
-      </>
-    ),
-  },
-  {
-    id: "open-source-vs-hosted",
-    title: "Open Source vs Hosted Service",
-    content: (
-      <>
-        <Callout icon={BookOpen} title="Open Source Distinction">
+        <Callout icon={FileCheck2} title="What the software can and cannot do">
           <p>
-            The dubbl source code is licensed under the{" "}
-            <strong>Apache License 2.0</strong>. You are free to self-host,
-            modify, and distribute the code under that licence.
-          </p>
-          <p>
-            These Terms of Service apply <strong>only</strong> to the hosted
-            service at dubbl.dev. Self-hosted instances are governed solely by
-            the Apache 2.0 licence.
+            {APP_NAME} prepares documents from the taxpayer details you enter and
+            from the BIR Form 2303 you upload. It cannot verify with the Bureau of
+            Internal Revenue that those details are correct, and it cannot file
+            anything on your behalf.
           </p>
         </Callout>
+        <p>You are responsible for:</p>
+        <ul>
+          <li>
+            entering your registered business name, TIN, branch code, RDO code,
+            PSIC code, tax type and address exactly as they appear on your
+            Certificate of Registration;
+          </li>
+          <li>
+            uploading and verifying a genuine, current BIR Form 2303 before
+            finalizing or printing invoices;
+          </li>
+          <li>
+            reviewing every invoice, book and return before you issue or file it;
+          </li>
+          <li>
+            meeting your own deadlines, keeping your own backups, and complying
+            with the National Internal Revenue Code and BIR issuances;
+          </li>
+          <li>
+            informing us promptly if your registration changes — a new branch,
+            a change of tax type, or cancellation of registration.
+          </li>
+        </ul>
+        <p>
+          A document produced while your registration details were wrong, or
+          before you were registered, remains your responsibility.{" "}
+          <strong>
+            We do not warrant that any report or invoice will be accepted by the
+            BIR.
+          </strong>
+        </p>
       </>
     ),
   },
   {
-    id: "cancellation-cooling-off",
-    title: "Cancellation & Cooling-Off",
+    id: "accounts",
+    title: "Accounts and Security",
     content: (
       <>
-        <Callout icon={Clock} title="14-Day Cooling-Off Period">
-          <p>
-            Under the Consumer Contracts (Information, Cancellation and
-            Additional Charges) Regulations 2013, UK consumers have the right
-            to cancel within <strong>14 days</strong> of subscribing to a paid
-            plan, without giving any reason.
-          </p>
-        </Callout>
-        <p>If you cancel during the cooling-off period:</p>
-        <ul>
-          <li>
-            You may be charged proportionally for the service used up to the
-            point of cancellation, if you requested the service begin during the
-            cooling-off period.
-          </li>
-          <li>
-            Any refund due will be processed within 14 days of your
-            cancellation.
-          </li>
-        </ul>
         <p>
-          After the cooling-off period, you may cancel at any time. Cancellation
-          takes effect at the end of the current billing period. No partial
-          refunds are provided for unused time.
+          You are responsible for the accuracy of your account information, for
+          keeping your credentials confidential, and for everything done under
+          your account. Tell us immediately if you believe an account has been
+          compromised.
+        </p>
+        <p>
+          Access to financial documents is controlled by roles inside your
+          organization. You decide who holds which role; we do not override those
+          decisions except where the law requires it.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "fees",
+    title: "Fees and Payment",
+    content: (
+      <>
+        <p>
+          Paid plans, prices and billing periods are those shown at the time you
+          subscribe or as agreed in your service agreement. Fees are exclusive of
+          applicable Philippine taxes unless stated otherwise.
+        </p>
+        <p>
+          Payments are processed by our payment provider. We do not store full
+          card details. Late or failed payments may suspend access to paid
+          features after notice.
+        </p>
+        <p>
+          Refunds are governed by your service agreement and by applicable
+          Philippine consumer law.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "your-data",
+    title: "Your Data and Content",
+    content: (
+      <>
+        <p>
+          You own the business records, documents and files you put into{" "}
+          {APP_NAME}. You grant us the limited licence needed to host, process,
+          back up and display them so we can provide the service.
+        </p>
+        <p>
+          Our handling of personal data is described in the Privacy Policy, which
+          forms part of these terms.
+        </p>
+        <p>
+          You are responsible for having a lawful basis to process the personal
+          data of your own customers and suppliers that you enter into the system.
         </p>
       </>
     ),
@@ -170,169 +177,89 @@ const sections: LegalSection[] = [
     title: "Acceptable Use",
     content: (
       <>
-        <p>You agree not to use the service to:</p>
+        <p>You must not use the service to:</p>
         <ul>
           <li>
-            Engage in any unlawful activity or process data in violation of
-            applicable laws.
+            issue invoices or documents for a business that is not registered, or
+            that misstate a taxpayer identity;
+          </li>
+          <li>falsify books, records or tax reports;</li>
+          <li>
+            upload a BIR Form 2303, or any document, that you are not entitled to
+            use;
           </li>
           <li>
-            Attempt to gain unauthorised access to the service, other
-            accounts, or connected systems.
+            attempt to access another organization&apos;s data, or interfere with
+            the security or availability of the service;
           </li>
-          <li>
-            Deliberately overload, disrupt, or interfere with the service
-            infrastructure.
-          </li>
-          <li>
-            Transmit malware, viruses, or other harmful code.
-          </li>
+          <li>break any law, including the National Internal Revenue Code.</li>
         </ul>
         <p>
-          We reserve the right to suspend or terminate accounts that violate
-          these terms.
+          We may suspend or close an account we reasonably believe is being used
+          in breach of this section, and will report where the law requires it.
         </p>
       </>
     ),
   },
   {
-    id: "intellectual-property",
-    title: "Intellectual Property",
-    content: (
-      <>
-        <ul>
-          <li>
-            The dubbl <strong>source code</strong> is licensed under the Apache
-            License 2.0.
-          </li>
-          <li>
-            The dubbl <strong>brand</strong>, logos, service design, and hosted
-            infrastructure are owned by Mindroot Ltd and are not covered by the
-            open-source licence.
-          </li>
-          <li>
-            <strong>Your data</strong> ·you retain full ownership of all
-            bookkeeping data you enter into the service. We claim no
-            intellectual property rights over your content.
-          </li>
-        </ul>
-      </>
-    ),
-  },
-  {
-    id: "data-protection",
-    title: "Data Protection",
+    id: "availability",
+    title: "Availability and Changes",
     content: (
       <>
         <p>
-          Our processing of your personal data is governed by our{" "}
-          <a href="/privacy">Privacy Policy</a>.
+          We work to keep the service available and to maintain the records
+          correctly, but the service is provided on an &quot;as is&quot; and
+          &quot;as available&quot; basis to the extent permitted by Philippine
+          law. Planned maintenance is announced where practical.
         </p>
         <p>
-          For bookkeeping data you enter into the service, dubbl acts as a{" "}
-          <strong>data processor</strong> on your behalf. You remain the data
-          controller for that data. If you require a formal Data Processing
-          Agreement (DPA), please contact us at{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a>.
+          Features may change. We will not remove functionality you rely on for
+          statutory record-keeping without notice and without giving you a way to
+          export your data.
         </p>
       </>
     ),
   },
   {
-    id: "limitation-of-liability",
+    id: "liability",
     title: "Limitation of Liability",
     content: (
       <>
-        <p>
-          To the maximum extent permitted by law, Mindroot Ltd&apos;s total
-          aggregate liability arising from or related to your use of the service
-          is limited to the <strong>fees you paid in the 12 months</strong>{" "}
-          preceding the claim.
-        </p>
-        <Callout icon={Scale} title="Your Statutory Rights Are Not Affected">
-          <p>Nothing in these Terms excludes or limits liability for:</p>
-          <ul>
-            <li>Death or personal injury caused by negligence.</li>
-            <li>Fraud or fraudulent misrepresentation.</li>
-            <li>
-              Any liability that cannot be excluded under the Consumer Rights
-              Act 2015 or other mandatory consumer protection law.
-            </li>
-          </ul>
+        <Callout icon={ShieldAlert} title="Read this part">
+          <p>
+            To the extent permitted by law, we are not liable for indirect or
+            consequential loss, loss of profit, or loss arising from data you
+            entered incorrectly, from documents you issued before your
+            registration was in order, or from penalties assessed by the BIR for
+            filings you made or failed to make.
+          </p>
         </Callout>
         <p>
-          We are not liable for indirect, incidental, special, consequential,
-          or punitive damages, including loss of profits, data, or business
-          opportunity.
+          Where liability cannot be excluded, our total liability arising out of
+          or relating to the service is limited to the fees you paid us in the
+          twelve months before the event giving rise to the claim.
         </p>
-      </>
-    ),
-  },
-  {
-    id: "digital-content-quality",
-    title: "Digital Content Quality",
-    content: (
-      <>
         <p>
-          Under Chapter 3 of the <strong>Consumer Rights Act 2015</strong>,
-          digital content supplied through the service must be:
-        </p>
-        <ul>
-          <li>Of satisfactory quality.</li>
-          <li>Fit for a particular purpose.</li>
-          <li>As described.</li>
-        </ul>
-        <p>
-          If the digital content is faulty or does not meet these standards, you
-          may be entitled to a repair, replacement, or price reduction. Contact
-          us at <a href="mailto:team@dubbl.dev">team@dubbl.dev</a> to report
-          any issues.
+          Nothing in these terms limits liability for fraud, wilful misconduct, or
+          any liability that Philippine law does not allow to be limited.
         </p>
       </>
     ),
   },
   {
     id: "termination",
-    title: "Termination",
-    content: (
-      <>
-        <ul>
-          <li>
-            <strong>By you</strong> ·you may close your account at any time
-            from your account settings.
-          </li>
-          <li>
-            <strong>By us, for breach</strong> ·we may suspend or terminate
-            your account immediately if you materially breach these Terms.
-          </li>
-          <li>
-            <strong>By us, without cause</strong> ·we may terminate your
-            account with at least <strong>30 days&apos; written notice</strong>.
-          </li>
-        </ul>
-        <p>
-          Upon termination, you will have a <strong>30-day window</strong> to
-          export your data. After this period, we will delete your data in
-          accordance with our Privacy Policy.
-        </p>
-      </>
-    ),
-  },
-  {
-    id: "dispute-resolution",
-    title: "Dispute Resolution",
+    title: "Termination and Export",
     content: (
       <>
         <p>
-          If a dispute arises, we encourage you to contact us first at{" "}
-          <a href="mailto:team@dubbl.dev">team@dubbl.dev</a> so we can attempt
-          to resolve the matter informally.
+          You may stop using the service at any time. We may suspend or terminate
+          access for material breach, for non-payment after notice, or where we
+          are required to by law.
         </p>
         <p>
-          If informal resolution is unsuccessful, either party may propose
-          mediation before pursuing court proceedings. If the dispute cannot be
-          resolved through mediation, it may be brought before the courts as
-          set out in Section 14.
+          On termination you can export your data for a reasonable period. Records
+          that Philippine tax law requires to be preserved will be retained for
+          the required period, as described in the Privacy Policy.
         </p>
       </>
     ),
@@ -343,63 +270,41 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          These Terms are governed by the laws of <strong>England and Wales</strong>.
-          Any disputes shall be subject to the exclusive jurisdiction of the
-          courts of England and Wales.
-        </p>
-        <p>
-          If you are a consumer resident in the UK or EU, nothing in these Terms
-          affects your rights under the mandatory consumer protection laws of
-          your country of residence.
+          These terms are governed by the laws of the Republic of the Philippines.
+          Disputes are subject to the exclusive jurisdiction of the courts of the
+          place where the operator is registered, unless a signed service
+          agreement provides otherwise.
         </p>
       </>
     ),
   },
   {
     id: "changes-to-terms",
-    title: "Changes to Terms",
+    title: "Changes to These Terms",
     content: (
       <>
         <p>
-          We may update these Terms from time to time. For material changes, we
-          will notify you by email at least <strong>30 days</strong> before the
-          changes take effect.
-        </p>
-        <p>
-          Continued use of the service after the effective date constitutes
-          acceptance of the updated Terms. If you do not agree with the changes,
-          you may close your account before they take effect.
+          We may update these terms as the service or the law changes. Material
+          changes will be announced in the app or by email at least fifteen (15)
+          days before they take effect. Continuing to use the service after that
+          date means you accept the updated terms.
         </p>
       </>
     ),
   },
   {
-    id: "severability",
-    title: "Severability & General",
+    id: "contact",
+    title: "Contact",
     content: (
       <>
-        <ul>
-          <li>
-            <strong>Severability</strong> ·if any provision of these Terms is
-            found to be unenforceable, the remaining provisions continue in full
-            force and effect.
-          </li>
-          <li>
-            <strong>No waiver</strong> ·failure to enforce any provision does
-            not constitute a waiver of that provision.
-          </li>
-          <li>
-            <strong>Entire agreement</strong> ·these Terms, together with our
-            Privacy Policy, constitute the entire agreement between you and
-            Mindroot Ltd regarding the hosted service.
-          </li>
-          <li>
-            <strong>No assignment</strong> ·you may not assign or transfer
-            your rights under these Terms without our prior written consent.
-            We may assign our rights and obligations in connection with a
-            merger, acquisition, or sale of assets.
-          </li>
-        </ul>
+        <p>
+          Questions about these terms go to{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
+        </p>
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Calculator className="size-4" />
+          Software for bookkeeping, not a substitute for your accountant.
+        </p>
       </>
     ),
   },
@@ -410,8 +315,8 @@ export default function TermsPage() {
     <LegalPageLayout
       badge="Legal"
       title="Terms of Service"
-      subtitle="The terms governing your use of the dubbl hosted service."
-      lastUpdated="2 March 2026"
+      subtitle={`The terms that apply when you use ${APP_NAME} for your Philippine business.`}
+      lastUpdated="26 October 2026"
       sections={sections}
     />
   );

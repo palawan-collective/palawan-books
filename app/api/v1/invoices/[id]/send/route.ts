@@ -10,6 +10,7 @@ import { logAudit } from "@/lib/api/audit";
 import { createInvoiceJournalEntry, createCogsJournalEntry, assertBaseRateAvailable } from "@/lib/api/journal-automation";
 import { setBirActor, actorFromRequest } from "@/lib/bir/audit/with-actor";
 import { requireBirRole } from "@/lib/bir/roles";
+import { assertBirCompliant } from "@/lib/bir/compliance-guard";
 import { birDocumentRegister } from "@/lib/db/schema";
 import { buildSenderSnapshot, buildRecipientSnapshot } from "@/lib/documents/snapshots";
 import { sendDocumentEmail } from "@/lib/email/document-sender";
@@ -51,6 +52,11 @@ export async function POST(
     // never issue one. (dubbl's approve:invoices already implies this today —
     // this states the BIR rule in BIR terms.)
     requireBirRole(ctx, "Bookkeeper");
+
+    // BIR lockdown: an organization whose Certificate of Registration has not
+    // been uploaded and verified may prepare drafts but must not finalize one.
+    // Checked before the invoice lookup so nothing downstream can half-run.
+    await assertBirCompliant(ctx.organizationId);
 
     const found = await db.query.invoice.findFirst({
       where: and(
