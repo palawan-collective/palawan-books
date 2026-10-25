@@ -324,5 +324,75 @@ columns and another that adds the third for no reason.
 | `pnpm lint` | 167 problems, 0 errors — identical to the pre-2.3 baseline. |
 | `pnpm db:migrate` (dev DB) | Applied 0010 **after** fixing the journal `when`. Verified in Postgres: `contact.tin` (nullable), `contact.branch_code` default `'00000'::text`, `invoice.is_tax_inclusive` default `false` NOT NULL. |
 
+## Phase 2.4 — Tax-inclusive pricing
+
+"₱2,500 a night, VAT included" is how a hostel actually quotes. The invoice total
+must be that price, with 12% VAT carved out of it — not 12% added on top.
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `lib/api/tax-calculator.ts` | `calcTaxInclusive(gross, rate)` → `{ net, tax }`, and `computeLineAmounts(entered, rate, isTaxInclusive)`, which the invoice route uses per line. `tax = round(gross * rate / (10000 + rate))`, `net = gross - tax`. |
+| `app/api/v1/invoices/route.ts` | `createSchema.isTaxInclusive` (default false); the per-line loop now calls `computeLineAmounts()` instead of `calcTax()`; the flag is stored on the invoice. `subtotal` becomes the net total and `total` stays the sum of the prices typed. |
+| `components/dashboard/line-items-editor.tsx` | Optional `taxInclusive` prop. The preview applies the same split as the server (net as residual), labels the subtotal "Net of tax", and notes that the total is what the customer pays. |
+| `components/dashboard/create-drawer.tsx` | `InvoiceDrawer`: "Prices include tax" checkbox above the lines, sent as `isTaxInclusive` and driving the editor preview. |
+| `tests/helpers/app-db.ts` | Exports `createInvoiceJournalEntry`, `splitGrossTax`, `calcTaxInclusive`, `computeLineAmounts` so a test can post a real journal entry. |
+| `BIR_CHANGES.md` | This entry. |
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `tests/ph/tax-inclusive-invoice.test.ts` | Five tests: the ₱2,500 / 12% split (223,214 + 26,786); the `net + tax === gross` invariant across six rates and ~3,650 prices; inclusive vs exclusive producing different documents from the same number; agreement with `splitGrossTax()`; and a full posting proving the GL balances. |
+
+### The rounding constraint, and why there is no remainder to distribute
+
+The brief asked for a rounding remainder to be pushed onto the largest line or the
+tax line. That is unnecessary here because **tax is rounded and net is the
+residual**:
+
+```
+tax = round(gross * rate / (10000 + rate))
+net = gross - tax
+```
+
+`net + tax === gross` holds by construction for every input, so a remainder cannot
+arise. Distributing one would be distributing zero. The invariant is asserted over
+rates 1 bp … 100% and thousands of prices, not just the example.
+
+Deliberately **not** done: single-pass division (`net = round(gross / 1.12)` then
+`tax = gross - net`) is equally balanced but rounds the tax, not the net, so the
+VAT collected would differ by a centavo from the VAT the return reports. BIR cares
+about the tax figure.
+
+### Behaviour changes worth knowing
+
+| Change | Why |
+|---|---|
+| An inclusive invoice's `subtotal` is **net of tax**, and `total` equals the prices typed. | Revenue is what was earned; the tax is a liability. Storing the gross in `subtotal` would overstate revenue and double-count VAT in every report. |
+| The flag is stored on the invoice, not inferred. | A 250,000-cent invoice at 12% looks identical whether its prices were gross or net. Without the flag, no later report or edit can tell which it was. |
+| The UI preview duplicates the server's arithmetic. | A preview that disagrees with what gets saved is worse than no preview. `line-items-editor.tsx` uses the same formula, in integer centavos. |
+| `calcTaxInclusive()` duplicates the formula in `splitGrossTax()` rather than calling it. | `splitGrossTax` lives in ledger posting code and also allocates a recoverable share for purchases; refactoring it was out of scope and would have touched posting logic. The duplication is pinned by a test that asserts the two agree at every rate and price sampled — if either drifts, that test fails. |
+| Tax-exclusive invoicing is unchanged. | `computeLineAmounts(amount, rate, false)` is exactly `calcTax(amount, rate)`. The existing 106 tests still pass. |
+
+### Known gaps carried into Phase 3
+
+| Gap | Evidence |
+|---|---|
+| MCP `create_invoice` still computes tax-exclusive only and does not accept an inclusive flag. | `lib/mcp/tools/invoices.ts`. The agent path can create the document but not with inclusive pricing; the HTTP route can. |
+| The invoice `[id]` PATCH route does not expose `isTaxInclusive`, so the flag cannot be flipped after creation. | Only `POST /api/v1/invoices` writes it. |
+| The printed invoice does not yet state "VAT inclusive" or break out the VAT for the guest. | Printed-form work is Phase 3. BIR requires the VAT amount to be shown on the face of a VAT invoice, so this is mandatory before go-live, not cosmetic. |
+
+### Verification (Phase 2.4)
+
+| Gate | Result |
+|---|---|
+| `pnpm test` | 111 tests — 110 pass, 1 skipped (MinIO), **0 fail**. The 5 new tests are `tests/ph/tax-inclusive-invoice.test.ts`; the posting test inserts the invoice and line, then calls the real `createInvoiceJournalEntry`. |
+| The GL proof | DR AR 1200 = 250,000; CR revenue 4000 = 223,214; CR output VAT 2200 = 26,786; sum(debits) = sum(credits) = 250,000. |
+| `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors. |
+| `pnpm lint` | 167 problems, 0 errors — identical to the pre-2.4 baseline. |
+
+
 
 

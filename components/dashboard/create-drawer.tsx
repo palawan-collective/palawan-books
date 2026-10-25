@@ -548,6 +548,9 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
   // sent straight away (created awaiting approval; the invoice's own page
   // carries the approve / reject lifecycle actions).
   const [forApproval, setForApproval] = useState(false);
+  // Hostel-style pricing: "₱2,500 a night, VAT included". When on, the unit
+  // prices typed are gross and the server back-computes net + tax.
+  const [isTaxInclusive, setIsTaxInclusive] = useState(false);
   const [lines, setLines] = useState<LineItem[]>([
     { description: "", quantity: "1", unitPrice: "", accountId: "", taxRateId: "" },
   ]);
@@ -556,7 +559,7 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
     if (!open) {
       setContactId(""); setReference(""); setNotes("");
       setIsDepositRetainer(false); setInvoiceType("deposit"); setDepositPercent("");
-      setForApproval(false);
+      setForApproval(false); setIsTaxInclusive(false);
       setIssueDate(new Date().toISOString().split("T")[0]);
       const d = new Date(); d.setDate(d.getDate() + 30);
       setDueDate(d.toISOString().split("T")[0]);
@@ -589,6 +592,7 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
           invoiceType: isDepositRetainer ? invoiceType : "standard",
           depositPercent: isDepositRetainer ? depositBasisPoints : null,
           ...(forApproval ? { submitForApproval: true } : {}),
+          ...(isTaxInclusive ? { isTaxInclusive: true } : {}),
           lines: lines.map((l) => ({
             description: l.description,
             quantity: parseFloat(l.quantity) || 1,
@@ -714,7 +718,28 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
 
             <div className="space-y-4">
               <SectionLabel>Line Items</SectionLabel>
-              <LineItemsEditor lines={lines} onChange={setLines} accountTypeFilter={["revenue"]} taxContext="sales" />
+              <label className="flex items-start gap-3 rounded-lg border bg-muted/30 px-3 py-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isTaxInclusive}
+                  onChange={(e) => setIsTaxInclusive(e.target.checked)}
+                  className="mt-0.5 size-4 accent-emerald-600"
+                />
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium">Prices include tax</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    Enter the price the customer pays. Net and tax are worked out from it, so the
+                    invoice total equals the prices typed.
+                  </span>
+                </span>
+              </label>
+              <LineItemsEditor
+                lines={lines}
+                onChange={setLines}
+                accountTypeFilter={["revenue"]}
+                taxContext="sales"
+                taxInclusive={isTaxInclusive}
+              />
             </div>
 
             <div className="h-px bg-border" />

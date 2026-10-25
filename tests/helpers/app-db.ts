@@ -50,6 +50,8 @@ const [
   systemAccountsModule,
   defaultAccountsModule,
   taxProfilesModule,
+  journalAutomationModule,
+  taxCalculatorModule,
 ] = await Promise.all([
   import("../../lib/db"),
   import("../../lib/bir/audit/with-actor"),
@@ -65,6 +67,8 @@ const [
   import("../../lib/db/system-accounts"),
   import("../../lib/db/default-accounts"),
   import("../../lib/api/tax-profiles"),
+  import("../../lib/api/journal-automation"),
+  import("../../lib/api/tax-calculator"),
 ]);
 
 /** The application's drizzle instance, bound to the test database. */
@@ -97,6 +101,12 @@ export const {
   applyTaxProfile,
   ensureTaxRatesSeeded,
 } = taxProfilesModule;
+
+/** Invoice posting, used to prove a tax-inclusive invoice's GL entry balances. */
+export const { createInvoiceJournalEntry, splitGrossTax } = journalAutomationModule;
+
+/** The same inclusive split the invoice route applies to each line. */
+export const { calcTaxInclusive, computeLineAmounts } = taxCalculatorModule;
 
 /**
  * Close the application pool.

@@ -38,6 +38,9 @@ interface LineItemsEditorProps {
   accountTypeFilter?: string[];
   // Intent of the document, so we can surface purchase-side reclaim hints.
   taxContext?: "sales" | "purchase";
+  // The prices typed already include tax, so the summary shows the net as the
+  // remainder and the total as the prices typed.
+  taxInclusive?: boolean;
 }
 
 // Format a basis-point rate as a percentage (2000 -> "20", 1750 -> "17.5").
@@ -59,7 +62,7 @@ function reclaimHint(rate: TaxRateOption): string | null {
   return "reclaimable";
 }
 
-export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext }: LineItemsEditorProps) {
+export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext, taxInclusive }: LineItemsEditorProps) {
   const [taxRates, setTaxRates] = useState<TaxRateOption[]>([]);
 
   // Fetch the org's tax rates once (org via x-organization-id, mirroring the
@@ -104,12 +107,23 @@ export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext
     if (!line.taxRateId) return 0;
     const rate = taxRates.find((t) => t.id === line.taxRateId);
     if (!rate || rate.rate <= 0) return 0;
+    if (taxInclusive) {
+      // Gross in, net + tax out, with net as the residual — the same arithmetic
+      // the route applies (lib/api/tax-calculator.ts calcTaxInclusive), so the
+      // preview cannot disagree with what gets saved.
+      const gross = Math.round(lineAmount(line) * 100);
+      const tax = Math.round((gross * rate.rate) / (10000 + rate.rate));
+      return tax / 100;
+    }
     return Math.round((lineAmount(line) * 100 * rate.rate) / 10000) / 100;
   }
 
-  const subtotal = lines.reduce((sum, l) => sum + lineAmount(l), 0);
+  // When prices include tax, the typed amount already contains it, so the net is
+  // what is left once tax is taken out — not the typed amount itself.
+  const grossTyped = lines.reduce((sum, l) => sum + lineAmount(l), 0);
   const taxTotal = lines.reduce((sum, l) => sum + lineTax(l), 0);
-  const total = subtotal + taxTotal;
+  const subtotal = taxInclusive ? grossTyped - taxTotal : grossTyped;
+  const total = taxInclusive ? grossTyped : grossTyped + taxTotal;
 
   return (
     <div className="space-y-3">
@@ -207,7 +221,9 @@ export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext
           </Button>
           <div className="space-y-0.5 text-right text-sm font-mono tabular-nums">
             <div className="flex justify-between gap-6">
-              <span className="text-muted-foreground">Subtotal</span>
+              <span className="text-muted-foreground">
+                {taxInclusive ? "Net of tax" : "Subtotal"}
+              </span>
               <span>{subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between gap-6">
@@ -218,6 +234,11 @@ export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext
               <span>Total</span>
               <span>{total.toFixed(2)}</span>
             </div>
+            {taxInclusive && (
+              <div className="pt-0.5 text-[11px] font-sans text-muted-foreground">
+                Prices include tax — the total is the amount the customer pays.
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -12,7 +12,7 @@ import { decimalToMinorUnits } from "@/lib/money";
 import { assertNotLocked } from "@/lib/api/period-lock";
 import { logAudit } from "@/lib/api/audit";
 import { checkMonthlyLimit, checkMultiCurrency } from "@/lib/api/check-limit";
-import { preloadTaxRates, calcTax } from "@/lib/api/tax-calculator";
+import { preloadTaxRates, computeLineAmounts } from "@/lib/api/tax-calculator";
 import { z } from "zod";
 import { currencyCodeSchema } from "@/lib/currency/zod";
 import { resolveDocumentCurrency } from "@/lib/currency/resolve-currency";
@@ -62,6 +62,10 @@ const createSchema = z.object({
   // When true, create the invoice in 'pending_approval' rather than 'draft' so it
   // enters the approval workflow immediately (and is not posted/sent).
   submitForApproval: z.boolean().optional().default(false),
+  // The line prices below already include tax (hostel-style "₱2,500 a night,
+  // VAT included"). The server back-computes net and tax; the customer pays the
+  // price typed, and `total` is that price, not price + 12% on top of it.
+  isTaxInclusive: z.boolean().optional().default(false),
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -220,16 +224,22 @@ export async function POST(request: Request) {
       })
     );
 
-    // Calculate totals
+    // Calculate totals. When the invoice is tax-inclusive the typed price is the
+    // gross, so each line's net is back-computed and `subtotal` is the net total;
+    // `total` still equals the sum of the typed prices.
     let subtotal = 0;
     const processedLines = parsed.lines.map((l, i) => {
       const unitPriceCents = unitPricesCents[i];
       const grossAmount = Math.round(l.quantity * unitPriceCents);
       const discountAmount = l.discountPercent ? Math.round(grossAmount * l.discountPercent / 10000) : 0;
-      const amount = grossAmount - discountAmount;
-      subtotal += amount;
+      const enteredAmount = grossAmount - discountAmount;
       const taxRateId = l.taxRateId || null;
-      const taxAmount = taxRateId ? calcTax(amount, ratesMap.get(taxRateId) ?? 0) : 0;
+      const { amount, taxAmount } = computeLineAmounts(
+        enteredAmount,
+        taxRateId ? ratesMap.get(taxRateId) ?? 0 : 0,
+        parsed.isTaxInclusive
+      );
+      subtotal += amount;
       return {
         description: l.description,
         quantity: Math.round(l.quantity * 100),
@@ -332,6 +342,7 @@ export async function POST(request: Request) {
         subtotal,
         taxTotal,
         total,
+        isTaxInclusive: parsed.isTaxInclusive,
         amountPaid: 0,
         amountDue: total,
         currencyCode,
