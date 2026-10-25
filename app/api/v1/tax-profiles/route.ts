@@ -15,7 +15,7 @@ import { z } from "zod";
  * GET /api/v1/tax-profiles
  *   ?country=GB  → returns that single country's profile
  *   (no param)   → returns the full catalogue plus the profile that best fits
- *                  the org (resolved from ?country, else org.taxRegime/country).
+ *                  the org (resolved from ?country, else the org's own country).
  */
 export async function GET(request: Request) {
   try {

@@ -197,3 +197,68 @@ modified. BIR functionality is additive and lives beside the core.
 | `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors (`app/docs/[[...slug]]/page.tsx`, `lib/source.ts`). No BIR errors. |
 | `pnpm lint` | 167 problems, 0 errors — identical to the pre-1.4 baseline. |
 | `pnpm db:migrate` (dev DB) | 9 migrations applied. Verified in `pg_trigger`: `CREATE TRIGGER bir_void_invoice_number_on_void AFTER UPDATE ON public.invoice FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) AND (new.status = 'void'::invoice_status))) EXECUTE FUNCTION bir_void_number_on_void()`. |
+
+## Phase 2.1 / 2.2 — PH chart of accounts, PH tax profile, seeding on create
+
+Scope for this commit was deliberately narrow: schema, chart template, tax profile,
+and the seeding fix. **No reports, no TIN UI, no tax-inclusive pricing** — those are
+later sub-steps.
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `drizzle/0009_bir_ph_localization.sql` | Migration, 7 statements: adds `zero_rated` to `tax_rate_kind` (`BEFORE 'exempt'`), adds `organization.registered_name`, `tin`, `branch_code` (default `'00000'`), `rdo_code`, `vat_registered` (default false), and `bill.supplier_invoice_number`. All additive; no existing column, constraint or row is touched. |
+| `drizzle/meta/0009_snapshot.json` | Drizzle-kit snapshot for 0009. |
+| `lib/db/chart-templates/ph.ts` | Philippine hostel / guesthouse / small resort chart, ~90 accounts. Header documents the codes that must not move (1500, 2200, 2240, 1300, 5000, 1250, 2410) and the two that are deliberately avoided (1510, 2230). |
+| `tests/ph/seeding.test.ts` | Proves a PH org gets the PH chart and 12% VAT (not GB 20%), that both syncs are idempotent, and that a country with no profile resolves to nothing instead of another country's tax. |
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `lib/db/schema/bookkeeping.ts` | `zero_rated` added to `taxRateKindEnum`. Zero-rated is not "standard at 0%": it preserves input VAT recovery and the 2550Q reports it on a different line from exempt. |
+| `lib/db/schema/bills.ts` | New nullable `supplier_invoice_number`. `bill_number` is our own series and can never stand in for the supplier's printed number, which a BIR Purchase Book must reproduce verbatim. |
+| `lib/db/schema/auth.ts` | Five BIR identity fields on `organization` (`registeredName`, `tin`, `branchCode`, `rdoCode`, `vatRegistered`). `registeredName` is separate from `name` because the Certificate of Registration name is what an examiner checks. |
+| `lib/db/chart-templates/index.ts` | Registers `PH` → `PH_ACCOUNTS`. |
+| `lib/api/tax-profiles.ts` | Adds the `PH` profile (12% standard, zero-rated, exempt, no-VAT; 2550Q return boxes), adds `zero_rated` to the `ProfileRate.kind` union, removes `REGIME_DEFAULT_COUNTRY` and rewrites `resolveProfileForOrg()`. |
+| `app/api/v1/organization/route.ts` | `createSchema` accepts optional `countryCode` and `defaultCurrency`; the org row stores them; `seedDefaultAccounts()` and `ensureTaxRatesSeeded()` run right after the insert, best-effort. |
+| `app/api/v1/tax-rates/route.ts`, `lib/mcp/tools/tax.ts` | `zero_rated` added to the rate-kind enums and to the agent-facing `kind` description, so it can be chosen manually, not only via the PH profile. |
+| `lib/mcp/tools/tax-profiles.ts` | Country lists now include `PH`; the auto-resolve wording no longer mentions `taxRegime`. |
+| `app/api/v1/tax-profiles/route.ts` | Doc comment only: resolution is by country, not by regime. |
+| `tests/helpers/app-db.ts` | Exports `getAccountsForCountry`, `syncSystemAccounts`, `seedDefaultAccounts`, `listTaxProfiles`, `getTaxProfileByCountry`, `resolveProfileForOrg`, `applyTaxProfile`, `ensureTaxRatesSeeded`. |
+
+### Behaviour changes worth knowing
+
+| Change | Why |
+|---|---|
+| **The GB fallback is gone.** A country with no tax profile now resolves to `null`; nothing is seeded, and `POST /api/v1/tax-profiles` returns a validation error asking for a country. | `REGIME_DEFAULT_COUNTRY` mapped `taxRegime: "vat"` to GB, so a Philippine org without a PH profile silently got 20% British VAT on every invoice — a plausible, wrong number with no error anywhere. "No tax" is visible and fixable; a foreign country's tax is neither. |
+| An **explicitly passed** country is authoritative: `resolveProfileForOrg(org, "ZZ")` returns null even when the org's own country resolves. | Falling through to the org's country would answer a different question than the one asked. |
+| `postDefaultAccounts`/tax seeding on create is **best-effort** (logged, not fatal). | The org row is already committed when seeding runs, so throwing would report failure for something that succeeded. Both syncs are idempotent and self-heal on their read paths (`GET /accounts`, `GET /tax-rates`). |
+| Wallets (`1120 GCash`, `1130 Maya`) are `subType: "bank"`, and `1140 OTA & Payment Gateway Clearing` is `current`. | The cash-flow report counts only `bank` subtypes; in El Nido a wallet balance is working cash. They still cannot be reconciled — that needs a `bank_account` row. |
+| A PH org created without `defaultCurrency` is given **PHP**, and the org row is set to match. | A Philippine tenant booking in USD would have peso BIR books that do not add up. Only PH is mapped — guessing a currency for other countries would be inventing business data. |
+| **Migration-registration landmine found and fixed:** the generated 0009 journal entry carried a `when` older than 0008's, and Drizzle's migrator only applies migrations newer than the last applied one. `pnpm db:migrate` printed "Migrations applied." while doing nothing. | `drizzle/meta/_journal.json` `when` for 0009 bumped to 1792980001000. A fresh database was unaffected (journal order), which is why this only shows up on an already-migrated dev/prod DB. |
+
+### Known gaps carried into 2.3 / Phase 3
+
+| Gap | Evidence |
+|---|---|
+| `zero_rated` has no dedicated posting branch, so it behaves as a 0% standard rate. Arithmetically identical (no output tax leg), but 2550Q line 13 still needs to classify it from the rate kind at report-build time. | `lib/api/journal-automation.ts:1142` — only `exempt` / `no_vat` / non-applicable `reverse_charge` skip tax postings. |
+| The PH profile's `returnBoxes` are **labels, not calculations**, and the 2550Q line numbers must be re-verified against the current BIR form when the report is built. Nothing renders them yet. | `lib/api/tax-profiles.ts` PH profile comment. |
+| No UI exists for the five new organization BIR fields (`tin`, `registeredName`, `branchCode`, `rdoCode`, `vatRegistered`). That is 2.3. | Columns exist and are nullable/defaulted; nothing writes them. |
+| The dev database contained **zero organizations**, so "change the sanvicph/demo org to `countryCode = 'PH'`" had no rows to change. The self-healing behaviour is proven by test instead; a PH org created through the API stores `countryCode` and is seeded at creation. | `select count(*) from organization` → 0. |
+| `bill.supplier_invoice_number` is not yet surfaced on the bill create/edit form or in duplicate-bill detection. | Column only. |
+| **Pre-existing dubbl bug, not introduced here.** Other modules create their control accounts by code, and two of those codes clash with the chart: the fixed-asset revaluation/impairment fallback creates "Property, Plant & Equipment" at **1500** (Input VAT in both the generic and PH charts), so revaluing an asset with no asset account configured would post to Input VAT; the CWIP route uses **1700** (Accumulated Depreciation), and one disposal path uses **1600** (Land). | `lib/mcp/tools/fixed-assets.ts:1066,1287,1463`; `app/api/v1/fixed-assets/[id]/cwip-cost/route.ts:129`. **Not fixed** — it is dubbl ledger behaviour and changing the fallback codes needs approval. |
+| The PH template was scanned against every hardcoded account code in `lib/` and `app/` to find such clashes. Codes this template occupies that another module also addresses are now either the *same* account (1500, 2200, 2240, 1300, 5000, 1250, 2410, 3100, 2150, 1100, 5900, 5930, 5940, 5990, 6500, 4300, 5920) or deliberately documented (4000, which Stripe posts revenue to). Arbitrary clashes were moved: 2160 → 2170 (landed costs clearing), 5130 → 5145 (subcontractor expense), 5010/5020 → 5030/5040 (inventory shrinkage / write-down), 5510 → 5530/5540 (impairment loss). | Scan script: temp-only, not committed. Re-run before adding accounts to the PH template. |
+
+### Verification (Phase 2.1 / 2.2)
+
+| Gate | Result |
+|---|---|
+| `pnpm test` | 106 tests — 105 pass, 1 skipped (MinIO), **0 fail**. Baseline was 100/99/1; the 6 new tests are `tests/ph/seeding.test.ts`. |
+| `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors (`app/docs/[[...slug]]/page.tsx`, `lib/source.ts`). |
+| `pnpm lint` | 167 problems, 0 errors — identical to the pre-2.1 baseline. |
+| `pnpm db:migrate` (dev DB) | Applied 0009 **after** fixing the journal `when`. Verified in Postgres: `enum_range(null::tax_rate_kind)` now returns 8 values including `zero_rated`; `organization` has `registered_name`, `tin`, `branch_code` (default `'00000'::text`), `rdo_code`, `vat_registered` (default false); `bill` has `supplier_invoice_number`. |
+| Self-healing | `tests/ph/seeding.test.ts` runs `syncSystemAccounts` and `ensureTaxRatesSeeded` twice on the same org: second run adds 0 accounts and creates 0 rates (4 skipped as "already exists"). |
+
+

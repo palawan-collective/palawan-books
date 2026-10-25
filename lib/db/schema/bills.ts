@@ -74,6 +74,10 @@ export const bill = pgTable("bill", {
   organizationId: uuid("organization_id").notNull().references(() => organization.id, { onDelete: "cascade" }),
   contactId: uuid("contact_id").notNull().references(() => contact.id),
   billNumber: text("bill_number").notNull(),
+  // The SUPPLIER's own invoice/receipt number, as printed on the document they
+  // sent us. `billNumber` above is our internal series, so it can never stand in
+  // for this: a BIR Purchase Book must reproduce the supplier's number verbatim.
+  supplierInvoiceNumber: text("supplier_invoice_number"),
   issueDate: date("issue_date").notNull(),
   dueDate: date("due_date").notNull(),
   status: billStatusEnum("status").notNull().default("draft"),

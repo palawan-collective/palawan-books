@@ -37,6 +37,7 @@ export interface ProfileRate {
   /** Posting/recovery behaviour — see taxRateKindEnum. */
   kind:
     | "standard"
+    | "zero_rated"
     | "blocked"
     | "partial_block"
     | "exempt"
@@ -104,7 +105,10 @@ const US_SALES_CONTROL: ProfileControlAccounts = {
 
 /**
  * The country tax profiles, keyed by uppercase ISO country code.
- * Covers: US, GB, ZA, AU, CA, IE, IN, NL.
+ * Covers: US, GB, ZA, AU, CA, IE, IN, NL, PH.
+ *
+ * A country with no entry here resolves to NO profile — never to another
+ * country's rates. See resolveProfileForOrg().
  */
 export const COUNTRY_TAX_PROFILES: Record<string, CountryTaxProfile> = {
   US: {
@@ -275,13 +279,56 @@ export const COUNTRY_TAX_PROFILES: Record<string, CountryTaxProfile> = {
     ],
     controlAccounts: VAT_CONTROL,
   },
-};
-
-/** Map an organization.taxRegime value to the default country profile code. */
-const REGIME_DEFAULT_COUNTRY: Record<string, string> = {
-  vat: "GB",
-  gst: "AU",
-  us_sales_tax: "US",
+  /**
+   * Philippines — BIR VAT, as administered under the Tax Code and reported on
+   * the quarterly 2550Q.
+   *
+   * The three zero/exempt rates are deliberately distinct kinds, not three
+   * spellings of "0%":
+   *   • standard 12%  — vatable sale, output VAT at 12%
+   *   • zero_rated 0% — 0% output VAT but input VAT remains recoverable
+   *                     (e.g. sales to a PEZA/BOI-registered buyer)
+   *   • exempt 0%     — no output VAT and no input VAT recovery
+   * Collapsing zero-rated into "standard at 0%" would work arithmetically and
+   * then misclassify 2550Q line 13 (zero-rated sales) against line 14 (exempt
+   * sales), and a 0% promotional rate would look like a zero-rated supply.
+   *
+   * returnBoxes mirror the 2550Q lines so the profile can describe the return it
+   * feeds. Re-verify the line numbering against the current BIR form when the
+   * report itself is built — the form is revised periodically and these are
+   * labels, not calculations.
+   */
+  PH: {
+    country: "PH",
+    countryName: "Philippines",
+    regime: "vat",
+    taxName: "VAT",
+    rates: [
+      { name: "VAT 12%", rate: 1200, type: "both", kind: "standard", recoverablePercent: 10000, isDefault: true },
+      { name: "VAT Zero-Rated (0%)", rate: 0, type: "both", kind: "zero_rated", recoverablePercent: 10000 },
+      { name: "VAT Exempt", rate: 0, type: "both", kind: "exempt", recoverablePercent: 0 },
+      { name: "No VAT", rate: 0, type: "both", kind: "no_vat", recoverablePercent: 0 },
+    ],
+    returnBoxes: [
+      { box: "12A", label: "Vatable sales / receipts" },
+      { box: "12B", label: "Output tax due on vatable sales" },
+      { box: "13A", label: "Zero-rated sales / receipts" },
+      { box: "14A", label: "VAT-exempt sales / receipts" },
+      { box: "15", label: "Total sales / receipts" },
+      { box: "16", label: "Total output tax due" },
+      { box: "17", label: "Input tax on domestic purchases of goods" },
+      { box: "18", label: "Input tax on domestic purchases of services" },
+      { box: "19", label: "Input tax on importation of goods" },
+      { box: "20", label: "Input tax on importation of services (reverse charge)" },
+      { box: "21", label: "Input tax on domestic purchases of capital goods" },
+      { box: "22", label: "Input tax on importation of capital goods" },
+      { box: "25", label: "Total input tax allowed" },
+      { box: "26", label: "Net VAT payable / (excess input tax)" },
+      { box: "27", label: "Less: input tax carried over from previous quarter" },
+      { box: "28", label: "Net VAT payable / (excess input tax) after carry-over" },
+    ],
+    controlAccounts: VAT_CONTROL,
+  },
 };
 
 /** All available profiles as a list (for listing endpoints/tools). */
@@ -298,32 +345,30 @@ export function getTaxProfileByCountry(
 }
 
 /**
- * Resolve the profile that best fits an org: prefer an explicit country code,
- * else fall back to the org's taxRegime → default country mapping. Returns null
- * when neither resolves to a known profile.
+ * Resolve the profile that fits an org: an explicitly supplied country first,
+ * else the org's stored country.
+ *
+ * There is deliberately NO regime→country guess. An earlier version mapped
+ * `taxRegime: "vat"` to GB, so a Philippine org with no PH profile silently
+ * seeded British VAT at 20% — wrong rate, wrong return boxes, and no error
+ * anywhere. "No profile" is now an honest null: POST /api/v1/tax-profiles turns
+ * that into a validation error asking for a country, and the lazy seeding paths
+ * simply no-op instead of inventing a tax.
  */
 export async function resolveProfileForOrg(
   organizationId: string,
   country?: string | null
 ): Promise<CountryTaxProfile | null> {
-  const explicit = getTaxProfileByCountry(country);
-  if (explicit) return explicit;
+  // An explicit country is authoritative. If we have no profile for it, the
+  // answer is null — not some other country's rates.
+  if (country && country.trim()) return getTaxProfileByCountry(country);
 
   const org = await db.query.organization.findFirst({
     where: eq(organization.id, organizationId),
-    columns: { taxRegime: true, countryCode: true, country: true },
+    columns: { countryCode: true, country: true },
   });
 
-  // org.taxRegime drives the profile when present (per task spec).
-  if (org?.taxRegime) {
-    const byCountry = getTaxProfileByCountry(org.countryCode ?? org.country);
-    if (byCountry && byCountry.regime === org.taxRegime) return byCountry;
-    const fallbackCountry = REGIME_DEFAULT_COUNTRY[org.taxRegime];
-    const byRegime = getTaxProfileByCountry(fallbackCountry);
-    if (byRegime) return byRegime;
-  }
-
-  // Last resort: the org's stored country code, regardless of regime.
+  // `countryCode` is the structured field; `country` is the older free-text one.
   return getTaxProfileByCountry(org?.countryCode ?? org?.country);
 }
 
@@ -401,11 +446,12 @@ export async function applyTaxProfile(
 
 /**
  * Ensure an org has its standard tax rates seeded from the best-fitting country
- * profile. Resolves the profile (by explicit country, else the org's
- * regime/country) and applies it. Both steps are idempotent, so this is safe to
- * call at onboarding AND lazily on read (e.g. when the tax-rates list comes back
- * empty) — mirroring how the chart-of-accounts catalog self-heals. Returns null
- * when no profile resolves (a genuinely tax-free org), so callers can no-op.
+ * profile. Resolves the profile (by explicit country, else the org's stored
+ * country) and applies it. Both steps are idempotent, so this is safe to call at
+ * onboarding AND lazily on read (e.g. when the tax-rates list comes back empty)
+ * - mirroring how the chart-of-accounts catalog self-heals. Returns null when no
+ * profile resolves (a genuinely tax-free org, or a country we have no profile
+ * for), so callers can no-op instead of inventing a rate.
  */
 export async function ensureTaxRatesSeeded(
   organizationId: string,

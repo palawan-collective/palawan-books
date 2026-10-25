@@ -162,6 +162,21 @@ export const organization = pgTable("organization", {
   // document register is authoritative, and the archive job targets it. Default
   // false so non-BIR organizations keep dubbl's normal behaviour.
   birEnabled: boolean("bir_enabled").notNull().default(false),
+  // BIR seller identity. Every BIR book and return is headed by these, and they
+  // are NOT the trading name: `name` is what we display, `registeredName` is
+  // what the Certificate of Registration says, which is what an examiner checks.
+  registeredName: text("registered_name"),
+  // Taxpayer Identification Number, 9 digits stored unformatted
+  // ("123456789"); printed as 123-456-789-<branchCode>.
+  tin: text("tin"),
+  // BIR branch code, 5 digits. "00000" is the head office; a separate branch
+  // gets its own code and its own books.
+  branchCode: text("branch_code").default("00000"),
+  // Revenue District Office code (e.g. "075" for Palawan), used on filings.
+  rdoCode: text("rdo_code"),
+  // Whether the org is VAT-registered. Drives whether output VAT should exist at
+  // all; a non-VAT (percentage-tax) taxpayer has none.
+  vatRegistered: boolean("vat_registered").notNull().default(false),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { mode: "date" }),

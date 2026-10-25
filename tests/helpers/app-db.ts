@@ -46,6 +46,10 @@ const [
   archiveExportModule,
   archiveRunModule,
   backupStorageModule,
+  chartTemplatesModule,
+  systemAccountsModule,
+  defaultAccountsModule,
+  taxProfilesModule,
 ] = await Promise.all([
   import("../../lib/db"),
   import("../../lib/bir/audit/with-actor"),
@@ -57,6 +61,10 @@ const [
   import("../../lib/bir/archive/export"),
   import("../../lib/bir/archive/run"),
   import("../../lib/api/backup-storage"),
+  import("../../lib/db/chart-templates"),
+  import("../../lib/db/system-accounts"),
+  import("../../lib/db/default-accounts"),
+  import("../../lib/api/tax-profiles"),
 ]);
 
 /** The application's drizzle instance, bound to the test database. */
@@ -79,6 +87,16 @@ export const { getOrgPlanLimits } = checkLimitModule;
 export const { buildBirArchive, defaultArchiveYear } = archiveExportModule;
 export const { runBirArchiveForOrg, birArchiveKeyPrefix } = archiveRunModule;
 export const { uploadBackup, downloadBackup } = backupStorageModule;
+export const { getAccountsForCountry } = chartTemplatesModule;
+export const { syncSystemAccounts } = systemAccountsModule;
+export const { seedDefaultAccounts } = defaultAccountsModule;
+export const {
+  listTaxProfiles,
+  getTaxProfileByCountry,
+  resolveProfileForOrg,
+  applyTaxProfile,
+  ensureTaxRatesSeeded,
+} = taxProfilesModule;
 
 /**
  * Close the application pool.

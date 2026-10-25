@@ -41,6 +41,7 @@ export const taxRateKindEnum = pgEnum("tax_rate_kind", [
   "standard", // normal recoverable VAT/GST (recoverablePercent applies)
   "blocked", // fully irrecoverable input tax (entertainment, certain cars) — absorbed into cost
   "partial_block", // partly recoverable (e.g. 50% car lease) — recoverablePercent applies
+  "zero_rated", // zero-rated supply — 0% output tax but input VAT stays recoverable
   "exempt", // exempt supply — no tax, no recovery
   "reverse_charge", // buyer self-accounts output + input VAT (cross-border B2B, domestic DRC)
   "no_vat", // outside scope / no VAT

@@ -29,6 +29,7 @@ import type { AuthContext } from "@/lib/api/auth-context";
 
 const taxRateKindEnum = z.enum([
   "standard",
+  "zero_rated",
   "blocked",
   "partial_block",
   "exempt",
@@ -42,6 +43,7 @@ const KIND_DESCRIPTION =
   "'standard' = normal fully-recoverable VAT/GST (recoverablePercent applies); " +
   "'blocked' = input tax is fully irrecoverable and absorbed into cost (e.g. entertainment); " +
   "'partial_block' = partly recoverable, set the recoverable share via recoverablePercent (e.g. 50% car lease); " +
+  "'zero_rated' = zero-rated supply: 0% output tax but input tax stays recoverable (distinct from exempt, and the distinction matters on a BIR 2550Q); " +
   "'exempt' = exempt supply, no tax and no recovery; " +
   "'reverse_charge' = buyer self-accounts both output and input VAT (cross-border B2B / domestic reverse charge); " +
   "'no_vat' = outside the scope of VAT; " +

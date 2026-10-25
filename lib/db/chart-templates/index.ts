@@ -9,6 +9,7 @@ import { BE_ACCOUNTS } from "./be";
 import { AT_ACCOUNTS } from "./at";
 import { IT_ACCOUNTS } from "./it";
 import { PT_ACCOUNTS } from "./pt";
+import { PH_ACCOUNTS } from "./ph";
 
 /**
  * Maps country codes to their legally mandated or de facto standard
@@ -28,6 +29,10 @@ const COUNTRY_TEMPLATES: Record<string, AccountTemplate[]> = {
   DE: DE_ACCOUNTS, // SKR03
   AT: AT_ACCOUNTS, // Einheitskontenrahmen (EKR)
   SE: SE_ACCOUNTS, // BAS
+  // Industry template, not a national one: the Philippines has no legislated
+  // chart, but a lodging business needs its own shape (see ph.ts). Selected by
+  // country so an org onboarded as PH gets it automatically.
+  PH: PH_ACCOUNTS, // Hostel / guesthouse / small resort
 };
 
 export function getAccountsForCountry(countryCode: string): AccountTemplate[] {

@@ -28,6 +28,7 @@ const createSchema = z.object({
   kind: z
     .enum([
       "standard",
+      "zero_rated",
       "blocked",
       "partial_block",
       "exempt",

@@ -15,7 +15,7 @@ import {
 export function registerTaxProfileTools(server: McpServer, ctx: AuthContext) {
   server.tool(
     "list_tax_profiles",
-    "List the available country tax profiles (US, GB, ZA, AU, CA, IE, IN, NL). Each profile describes a country's default tax rate set (rates in basis points, 2000 = 20%), rate kinds, periodic return boxes, and which GL control accounts it posts to (output VAT/GST 2200 or US sales tax payable 2230, input VAT/GST 1500, VAT suspense 2240). Also returns recommendedCountry — the profile that best fits this organization based on its taxRegime/country. Use list_tax_profiles to discover what apply_tax_profile can seed. No amounts are monetary; rates are basis points.",
+    "List the available country tax profiles (US, GB, ZA, AU, CA, IE, IN, NL, PH). Each profile describes a country's default tax rate set (rates in basis points, 2000 = 20%), rate kinds, periodic return boxes, and which GL control accounts it posts to (output VAT/GST 2200 or US sales tax payable 2230, input VAT/GST 1500, VAT suspense 2240). Also returns recommendedCountry — the profile that fits this organization's country, or null when that country has no profile. Use list_tax_profiles to discover what apply_tax_profile can seed. No amounts are monetary; rates are basis points.",
     {},
     () =>
       wrapTool(ctx, async () => {
@@ -30,14 +30,14 @@ export function registerTaxProfileTools(server: McpServer, ctx: AuthContext) {
 
   server.tool(
     "apply_tax_profile",
-    "Apply a country tax profile to this organization: seeds the profile's tax rate rows (rates in basis points) so the org has a compliant default set for VAT/GST/sales tax. Pass a two-letter ISO country code (e.g. GB, US, AU); when omitted, the profile is resolved from the org's taxRegime/country. Idempotent: rates that already exist (same name, rate, type, kind) are skipped, never duplicated. The org default rate is only set when the org has no default yet (an existing chosen default is never changed). Does not modify the chart of accounts (control accounts are created on demand at posting time). Requires the manage:tax-rates permission. Returns the created rates and the skipped ones with reasons.",
+    "Apply a country tax profile to this organization: seeds the profile's tax rate rows (rates in basis points) so the org has a compliant default set for VAT/GST/sales tax. Pass a two-letter ISO country code (e.g. GB, US, PH); when omitted, the profile is resolved from the org's country. Idempotent: rates that already exist (same name, rate, type, kind) are skipped, never duplicated. The org default rate is only set when the org has no default yet (an existing chosen default is never changed). Does not modify the chart of accounts (control accounts are created on demand at posting time). Requires the manage:tax-rates permission. Returns the created rates and the skipped ones with reasons.",
     {
       country: z
         .string()
         .length(2)
         .optional()
         .describe(
-          "Two-letter ISO country code of the profile to apply (US, GB, ZA, AU, CA, IE, IN, NL). Omit to auto-resolve from the organization's taxRegime/country."
+          "Two-letter ISO country code of the profile to apply (US, GB, ZA, AU, CA, IE, IN, NL, PH). Omit to auto-resolve from the organization's country."
         ),
     },
     (params) =>

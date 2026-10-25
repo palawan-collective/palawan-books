@@ -61,6 +61,22 @@ const updateSchema = z
 const createSchema = z.object({
   name: z.string().min(1),
   slug: z.string().min(1).regex(/^[a-z0-9-]+$/),
+  // Optional at creation. When present, the org gets its country's chart of
+  // accounts and standard tax rates immediately instead of waiting for the
+  // onboarding PATCH — otherwise a new org can post transactions against an
+  // empty chart and end up with the four accounts that journal-automation
+  // happens to create on demand.
+  countryCode: z
+    .string()
+    .trim()
+    .length(2)
+    .transform((code) => code.toUpperCase())
+    .optional(),
+  defaultCurrency: z
+    .string()
+    .min(1)
+    .refine(isValidCurrencyCode, { message: "Unrecognized currency code" })
+    .optional(),
 });
 
 export async function GET(request: Request) {
@@ -166,11 +182,24 @@ export async function POST(request: Request) {
 
     // Create org + owner membership + subscription in a transaction
     const orgId = randomUUID();
+    // A Philippine tenant that books in USD ends up with peso BIR books in the
+    // wrong currency, so default the peso. Only PH is mapped: guessing a
+    // currency for any other country would be inventing business data, and the
+    // caller can always pass defaultCurrency explicitly.
+    const defaultCurrency =
+      parsed.defaultCurrency ?? (parsed.countryCode === "PH" ? "PHP" : undefined);
     await db.transaction(async (tx) => {
       await tx.insert(organization).values({
         id: orgId,
         name: parsed.name,
         slug: parsed.slug,
+        // `country` is the older free-text twin of `countryCode`; set both so the
+        // two never disagree (chart seeding reads countryCode, tax seeding reads
+        // `countryCode || country`).
+        ...(parsed.countryCode
+          ? { countryCode: parsed.countryCode, country: parsed.countryCode }
+          : {}),
+        ...(defaultCurrency ? { defaultCurrency } : {}),
       });
       await tx.insert(member).values({
         organizationId: orgId,
@@ -185,6 +214,29 @@ export async function POST(request: Request) {
         ...(selfHosted ? { managedBy: "manual" } : {}),
       });
     });
+
+    // Seed the country's chart of accounts and standard tax rates NOW, not on the
+    // onboarding PATCH: an org that can post a transaction can already need both,
+    // and a PH org silently starting from another country's rates is exactly the
+    // failure this closes.
+    //
+    // Best-effort on purpose. The org row is already committed, so throwing here
+    // would report failure for something that succeeded; and both syncs are
+    // idempotent and self-heal on their read paths (syncSystemAccounts runs on
+    // every GET /api/v1/accounts, ensureTaxRatesSeeded on GET /api/v1/tax-rates).
+    if (parsed.countryCode) {
+      const currency = defaultCurrency ?? "USD";
+      try {
+        await seedDefaultAccounts(orgId, currency, parsed.countryCode);
+      } catch (err) {
+        console.error(`Chart seeding failed for org ${orgId} (${parsed.countryCode}):`, err);
+      }
+      try {
+        await ensureTaxRatesSeeded(orgId, parsed.countryCode);
+      } catch (err) {
+        console.error(`Tax seeding failed for org ${orgId} (${parsed.countryCode}):`, err);
+      }
+    }
 
     const created = await db.query.organization.findFirst({
       where: eq(organization.id, orgId),
