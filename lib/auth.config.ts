@@ -35,6 +35,11 @@ export const authConfig: NextAuthConfig = {
       if (
         pathname === "/" ||
         pathname.startsWith("/pricing") ||
+        // A privacy notice and terms that require an account to read are not
+        // published notices: RA 10173 expects the notice to be accessible
+        // before data is collected, and BIR/CAS review reads them as a guest.
+        pathname.startsWith("/privacy") ||
+        pathname.startsWith("/terms") ||
         pathname.startsWith("/sign-in") ||
         pathname.startsWith("/sign-up") ||
         pathname.startsWith("/api/auth") ||
