@@ -6,6 +6,7 @@ import { getAuthContext } from "@/lib/api/auth-context";
 import { requireRole } from "@/lib/api/require-role";
 import { handleError } from "@/lib/api/response";
 import { sendEmail } from "@/lib/email/smtp-client";
+import { APP_NAME } from "@/config/brand";
 
 export async function POST(request: Request) {
   try {
@@ -26,8 +27,8 @@ export async function POST(request: Request) {
     try {
       await sendEmail(config, {
         to: config.fromEmail,
-        subject: "Dubbl - Test Email",
-        html: "<p>This is a test email from your Dubbl SMTP configuration. If you received this, your email settings are working correctly.</p>",
+        subject: `${APP_NAME} - Test Email`,
+        html: `<p>This is a test email from your ${APP_NAME} SMTP configuration. If you received this, your email settings are working correctly.</p>`,
       });
 
       // Mark as verified if test succeeds

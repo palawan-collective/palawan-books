@@ -6,6 +6,7 @@ import { eq, and, count } from "drizzle-orm";
 import { getAuthContext, AuthError } from "@/lib/api/auth-context";
 import { requireRole } from "@/lib/api/require-role";
 import { getEffectiveLimits } from "@/lib/plans";
+import { APP_NAME } from "@/config/brand";
 import { z } from "zod";
 import { randomBytes } from "crypto";
 import { render } from "@react-email/render";
@@ -182,7 +183,7 @@ export async function POST(request: Request) {
         .then((html) =>
           sendPlatformEmail({
             to: parsed.email,
-            subject: `You've been invited to ${org.name} on dubbl`,
+            subject: `You've been invited to ${org.name} on ${APP_NAME}`,
             html,
           })
         )

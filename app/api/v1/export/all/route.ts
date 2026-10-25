@@ -6,6 +6,7 @@ import {
 } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { notDeleted } from "@/lib/db/soft-delete";
+import { APP_SLUG } from "@/config/brand";
 import { getAuthContext } from "@/lib/api/auth-context";
 import { handleError } from "@/lib/api/response";
 import { generateCSV, centsToDecimal } from "@/lib/import-export/csv-utils";
@@ -263,7 +264,7 @@ export async function GET(request: Request) {
     return new NextResponse(zipData.buffer as ArrayBuffer, {
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": "attachment; filename=dubbl-export.zip",
+        "Content-Disposition": `attachment; filename=${APP_SLUG}-export.zip`,
       },
     });
   } catch (err) {

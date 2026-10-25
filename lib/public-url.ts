@@ -1,5 +1,12 @@
-const DEFAULT_SITE_URL = "https://dubbl.dev";
-const DEFAULT_APP_URL = "https://dubbl.dev";
+import { APP_URL } from "@/config/brand";
+
+/**
+ * Fallback base URL, used when the deployment sets neither NEXT_PUBLIC_APP_URL
+ * nor NEXT_PUBLIC_SITE_URL. It comes from the brand config so a white-label
+ * install cannot silently point its emails and absolute links at another
+ * product's domain.
+ */
+const DEFAULT_APP_URL = APP_URL;
 
 function trimTrailingSlash(url: string) {
   return url.replace(/\/+$/, "");

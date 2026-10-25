@@ -8,6 +8,7 @@ import { wrapTool } from "@/lib/mcp/errors";
 import { softDelete } from "@/lib/db/soft-delete";
 import { deliverWebhook } from "@/lib/webhooks/deliver";
 import type { AuthContext } from "@/lib/api/auth-context";
+import { APP_NAME } from "@/config/brand";
 
 export function registerWebhookTools(server: McpServer, ctx: AuthContext) {
   server.tool(
@@ -264,7 +265,7 @@ export function registerWebhookTools(server: McpServer, ctx: AuthContext) {
         const testPayload = {
           event: "test",
           data: {
-            message: "This is a test webhook delivery from dubbl",
+            message: `This is a test webhook delivery from ${APP_NAME}`,
             webhookId: existing.id,
             timestamp: new Date().toISOString(),
           },

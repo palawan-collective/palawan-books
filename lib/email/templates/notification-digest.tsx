@@ -6,6 +6,7 @@ import {
 import * as React from "react";
 import { EmailLayout } from "./layout";
 import { toAppUrl } from "@/lib/public-url";
+import { APP_NAME } from "@/config/brand";
 
 interface DigestNotification {
   type: string;
@@ -43,7 +44,7 @@ export function NotificationDigestEmail({
   const count = notifications.length;
   const shown = notifications.slice(0, MAX_SHOWN);
   const remaining = count - shown.length;
-  const preview = `You have ${count} new notification${count !== 1 ? "s" : ""} on dubbl`;
+  const preview = `You have ${count} new notification${count !== 1 ? "s" : ""} on ${APP_NAME}`;
 
   return (
     <EmailLayout preview={preview} unsubscribeUrl={unsubscribeUrl}>

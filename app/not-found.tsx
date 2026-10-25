@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
+import { APP_NAME } from "@/config/brand";
 import { cn } from "@/lib/utils";
 
 export default function NotFound() {
@@ -99,7 +100,7 @@ export default function NotFound() {
           <Link href="/" className="group flex items-center gap-2.5">
             <Logo />
             <span className="text-[15px] font-semibold tracking-tight text-foreground">
-              dubbl
+              {APP_NAME}
             </span>
           </Link>
         </motion.div>

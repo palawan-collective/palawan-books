@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { cn } from "@/lib/utils";
 import { PLAN_LIMITS, PLAN_PRICES, STORAGE_PLANS } from "@/lib/plans";
+import { APP_NAME } from "@/config/brand";
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -493,7 +494,7 @@ export default function PricingPage() {
                   Self-host with zero limits
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  dubbl is Apache 2.0 licensed. Self-hosted instances unlock
+                  {APP_NAME} is Apache 2.0 licensed. Self-hosted instances unlock
                   every feature with no user caps and no telemetry. Cloud plans
                   fund development.
                 </p>

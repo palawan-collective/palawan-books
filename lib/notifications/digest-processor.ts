@@ -10,6 +10,7 @@ import { eq, and, isNull, lte, sql } from "drizzle-orm";
 import { render } from "@react-email/render";
 import { createElement } from "react";
 import { sendPlatformEmail } from "@/lib/email/resend-client";
+import { APP_NAME } from "@/config/brand";
 import { NotificationDigestEmail } from "@/lib/email/templates/notification-digest";
 import { toAppUrl } from "@/lib/public-url";
 
@@ -95,7 +96,7 @@ export async function processDigests() {
 
       const element = createElement(NotificationDigestEmail, {
         userName: user.name || "there",
-        orgName: org?.name || "dubbl",
+        orgName: org?.name || APP_NAME,
         notifications: notifications.map((n) => ({
           type: n.type,
           title: n.title,
@@ -109,7 +110,7 @@ export async function processDigests() {
 
       await sendPlatformEmail({
         to: user.email,
-        subject: `You have ${notifications.length} new notification${notifications.length !== 1 ? "s" : ""} on dubbl`,
+        subject: `You have ${notifications.length} new notification${notifications.length !== 1 ? "s" : ""} on ${APP_NAME}`,
         html,
       });
 

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { APP_NAME } from "@/config/brand";
 import {
   Select,
   SelectContent,
@@ -251,13 +252,13 @@ export default function StripeIntegrationPage() {
             <div>
               <h2 className="font-medium">Connect Stripe</h2>
               <p className="text-sm text-muted-foreground">
-                Authorize dubbl to read your Stripe data
+                Authorize {APP_NAME} to read your Stripe data
               </p>
             </div>
           </div>
 
           <div className="text-sm text-muted-foreground space-y-2">
-            <p>When connected, dubbl will automatically:</p>
+            <p>When connected, {APP_NAME} will automatically:</p>
             <ul className="list-disc pl-5 space-y-1">
               <li>Record each payment you take as income</li>
               <li>Track Stripe&apos;s processing fees as an expense</li>

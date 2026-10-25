@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { GrainGradient } from "@paper-design/shaders-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { APP_NAME } from "@/config/brand";
 import { Label } from "@/components/ui/label";
 import {
   ArrowRight,
@@ -394,7 +395,7 @@ function StepOrgName({
         Name your organization
       </h2>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        This is how your organization will appear across dubbl.
+        This is how your organization will appear across {APP_NAME}.
       </p>
       <div className="mt-6">
         <div className="space-y-2">

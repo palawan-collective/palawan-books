@@ -5,8 +5,9 @@ import { getAuthContext } from "@/lib/api/auth-context";
 import { ok, error, handleError } from "@/lib/api/response";
 import { logAudit } from "@/lib/api/audit";
 import { generateTotpSecret, buildOtpAuthUri } from "@/lib/auth/totp";
+import { APP_NAME } from "@/config/brand";
 
-const ISSUER = "dubbl";
+const ISSUER = APP_NAME;
 
 /**
  * POST /api/v1/auth/2fa/enroll

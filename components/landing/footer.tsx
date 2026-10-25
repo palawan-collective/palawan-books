@@ -3,6 +3,7 @@ import { Github, Twitter, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { Container } from "@/components/shared/container";
 import { Separator } from "@/components/ui/separator";
+import { APP_NAME } from "@/config/brand";
 
 type FooterLink = {
   label: string;
@@ -63,7 +64,7 @@ export function Footer() {
             <div className="flex items-center gap-2">
               <Logo />
               <span className="text-lg font-bold tracking-tight text-white">
-                dubbl
+                {APP_NAME}
               </span>
             </div>
             <p className="mt-3 max-w-[220px] text-sm leading-relaxed text-white/50">
@@ -125,11 +126,12 @@ export function Footer() {
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex flex-col gap-1">
             <p className="text-xs text-white/40">
-              &copy; 2026 dubbl. Apache 2.0 License.
+              &copy; 2026 {APP_NAME}. Apache 2.0 License.
             </p>
-            <p className="text-[11px] text-white/25">
-              Mindroot Ltd &middot; Registered in England and Wales &middot; Company No. 16543299 &middot; 71-75 Shelton Street, London, WC2H 9JQ
-            </p>
+            {/* The company identification that stood here belonged to the
+                upstream vendor. It is removed rather than re-branded: printing
+                another company's registration details on our site would be a
+                false statement, and inventing ours is not this file's job. */}
           </div>
           <div className="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5">
             <ShieldCheck className="size-3.5 text-emerald-400" />

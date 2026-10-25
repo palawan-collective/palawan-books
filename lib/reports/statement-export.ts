@@ -18,6 +18,7 @@
  * are fully supported.
  */
 import React from "react";
+import { APP_NAME } from "@/config/brand";
 import {
   Document,
   Page,
@@ -162,7 +163,7 @@ function sanitizeText(value: string): string {
 export async function toXlsx(statement: Statement): Promise<Buffer> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "dubbl";
+  wb.creator = APP_NAME;
   wb.created = new Date();
 
   const ws = wb.addWorksheet(sheetName(statement.title));

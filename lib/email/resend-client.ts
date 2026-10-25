@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { senderAddress } from "@/config/brand";
 
 interface EmailOptions {
   to: string;
@@ -22,7 +23,7 @@ export async function sendPlatformEmail(options: EmailOptions) {
   const resend = new Resend(apiKey);
 
   await resend.emails.send({
-    from: options.from || "dubbl <noreply@dubbl.dev>",
+    from: options.from || senderAddress("noreply"),
     to: options.to,
     subject: options.subject,
     html: options.html,

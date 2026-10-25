@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "motion/react";
 import { Logo } from "@/components/shared/logo";
+import { APP_NAME } from "@/config/brand";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Container } from "@/components/shared/container";
 import { OrbitalDecoration } from "@/components/shared/orbital-decoration";
@@ -69,7 +70,7 @@ export default function AuthLayout({
           <Link href="/" className="inline-flex items-center gap-2">
             <Logo />
             <span className="text-lg font-bold tracking-tight text-foreground">
-              dubbl
+              {APP_NAME}
             </span>
           </Link>
           <ThemeToggle />
@@ -114,7 +115,7 @@ export default function AuthLayout({
                   />
                 </svg>
                 <span className="text-lg font-bold tracking-tight text-white">
-                  dubbl
+                  {APP_NAME}
                 </span>
                 <p className="text-xs text-white/60">
                   Open source bookkeeping, done right
@@ -234,7 +235,7 @@ export default function AuthLayout({
                           />
                         </svg>
                         <span className="text-2xl font-bold tracking-tight text-white">
-                          dubbl
+                          {APP_NAME}
                         </span>
                       </div>
                     </div>

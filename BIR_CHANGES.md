@@ -532,6 +532,69 @@ charts: the output is a file for a filing.
 | `npm run lint` (eslint on the changed files) | 0 problems. |
 | `pnpm lint` | 167 problems, 0 errors — back to baseline after removing an unneeded eslint-disable. |
 
+## Phase 3.4 — White-label branding
+
+The product now calls itself **Palawan Books**, from one file. Nothing about the
+accounting, the ledger, the BIR logic or the database changed: every edit here is
+a string, an import or a colour.
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `config/brand.ts` | `APP_NAME`, `APP_SLUG`, `APP_URL`, `SUPPORT_EMAIL`, `EMAIL_SENDER_DOMAIN` and `senderAddress(mailbox)`. Read from environment variables with Palawan Books defaults, so a second white-label is an env change rather than another sweep through the codebase. |
+
+### Modified (tracked) — brand surfaces
+
+| Path | What changed |
+|---|---|
+| `app/layout.tsx` | Title template, default title, description, keywords, author/creator, Open Graph and Twitter cards, `metadataBase`, `apple-mobile-web-app-title`. |
+| `app/(admin)/admin/layout.tsx`, `app/(auth)/layout.tsx`, `app/(onboarding)/layout.tsx`, `app/docs/layout.tsx`, `app/not-found.tsx` | Wordmarks. |
+| `components/dashboard/topbar.tsx`, `components/dashboard/org-loader.tsx` | Wordmarks. |
+| `components/shared/logo.tsx`, `public/logo.svg`, `public/logo.png` | Placeholder "PB" mark: an emerald tile with the initials, replacing the upstream double-"d" glyph. `logo.png` regenerated at 256×256 for the email header. Deliberately not a designed logo — no art time was spent. |
+| `app/(auth)/sign-up/page.tsx`, `app/(auth)/mcp-authorize/page.tsx`, `components/onboarding/onboarding-wizard.tsx` | Copy. |
+| `app/(dashboard)/settings/{api-keys,backups,billing,import-export,integrations/stripe}/page.tsx` | Copy, download filenames (`palawan-books-snapshot-…`, `palawan-books-export.zip`), the API example base URL, and the support address. |
+| `app/robots.ts`, `app/sitemap.ts` | Fallback base URL from the brand config instead of a hardcoded one. |
+| `app/api/auth/register/route.ts`, `app/api/v1/{auth/2fa/enroll,backups/download-snapshot,email-config/test,export/all,invitations}/route.ts` | Welcome subject, TOTP issuer, snapshot filename, test-email subject/body, export filename, invitation subject. |
+| `lib/email/templates/{layout,login-alert,notification-digest,welcome}.tsx`, `lib/email/{document-sender,resend-client}.ts` | Logo alt text and wordmark, subject lines, and the `From:` display name. |
+| `lib/notifications/{send,digest-processor}.ts` | Notification email subjects and the fallback sender name. |
+| `lib/documents/pdf-generator.ts`, `lib/documents/pdf-renderer.tsx` | The PDF footer no longer prints the upstream glyph or links to `dubbl.dev`; it prints the product name and links to `APP_URL`. |
+| `lib/hooks/use-document-title.ts` | Browser tab title suffix. |
+| `lib/public-url.ts` | Default site/app URL comes from the brand config, so emails and absolute links cannot point at another product's domain. |
+| `lib/mcp/server.ts`, `lib/mcp/tools/{email,webhooks}.ts` | MCP server name, one tool description, one test-webhook message. |
+| `lib/reports/{statement-export,statements-workbook}.ts` | XLSX `creator` field (visible in file properties). |
+| `components/landing/{navbar,footer,faq,open-source,testimonials}.tsx`, `components/landing/feature-sections.tsx`, `app/(landing)/pricing/page.tsx` | Wordmarks and prose. Claims that were not true of this build were removed rather than re-branded: "Helm charts and deployment guides for AWS/GCP", "15 built-in MCP tool modules", "SSO/SAML", and the upstream company's registration block in the footer. |
+
+### Deliberately NOT changed
+
+| Left alone | Why |
+|---|---|
+| `app/(landing)/privacy/page.tsx`, `app/(landing)/terms/page.tsx` (27 occurrences) | These are the **upstream vendor's** legal documents. They name Mindroot Ltd as data controller and `team@dubbl.dev` as the contact. Find-and-replacing the name would turn another company's privacy policy into a false statement about ours. They must be replaced with documents written for Palawan Books (or removed from the nav) before this is shown in public. **Decision needed from David.** |
+| `X-Dubbl-Event`, `X-Dubbl-Delivery-Id`, `X-Dubbl-Signature` (`lib/webhooks/deliver.ts`) | Out of scope by instruction, and renaming a webhook header breaks every existing subscriber. |
+| `dubblEntityType` / `dubblEntityId` (`lib/integrations/stripe/sync.ts`, `lib/db/schema/integrations.ts`) | These are Stripe **metadata keys** and database columns. Renaming them would orphan mappings already written by live subscriptions. |
+| `dev@dubbl.local`, `demo@dubbl.dev` (`app/api/auth/dev-login/route.ts`, `lib/db/seed.ts`) | Seed identities, not branding. Changing them breaks existing local logins and the demo data. |
+| S3 bucket default `"dubbl"` (`lib/s3.ts`, `lib/api/backup-storage.ts`, `lib/env.ts`) | The bucket name is where existing deployments' files already live. |
+| `team@dubbl.dev`, GitHub/status/X URLs, `@dubbl/sdk`, `docker compose` container names | Real external identifiers. Pointing a GitHub link at a repository we do not own is fine; relabelling a package we do not publish is not. |
+| Source comments in `lib/bir/**`, `lib/db/schema/**` that say "dubbl's own routes" | They refer to upstream internals and are read by developers, not customers. |
+
+### Known gaps carried forward
+
+| Gap | Evidence |
+|---|---|
+| `EMAIL_SENDER_DOMAIN` still defaults to `dubbl.dev`. | It is the verified sending domain on the current Resend account. Only the display name changed, so mail keeps delivering. Set `EMAIL_SENDER_DOMAIN` once `merqato.digital` is verified. |
+| `public/og.jpg` is still the upstream marketing screenshot. | It is an image, not a string; it needs a new 1200×630 capture of this app. |
+| Landing pages still describe upstream features in places (`components/landing/testimonials.tsx` includes a fictional `@dubbl/sdk` import). | Those samples name a real package; inventing a replacement would be its own false claim. Needs a content pass, not a rename. |
+| The app was verified by type check, lint and the test suite; no browser pass this session. | Branding changes are strings and one SVG, but the PDF footer change (removing an inline glyph) is worth a visual check on one invoice. |
+
+### Verification (Phase 3.4)
+
+| Gate | Result |
+|---|---|
+| `npx tsc --noEmit` | Clean. |
+| `pnpm lint` | 166 problems, 0 errors — one fewer warning than the 3.3 baseline (an unused constant in `lib/public-url.ts` went away). |
+| `pnpm test` | 128 tests, 127 pass, 1 skipped (MinIO), 0 fail. |
+| `Select-String -Pattern 'dubbl'` over `app/`, `components/`, `lib/` | 0 occurrences in the authenticated app shell, auth, admin, onboarding, settings, metadata, email templates, PDF footer or generated filenames. Remaining hits are the legal pages, external identifiers and source comments listed above. |
+
 
 
 

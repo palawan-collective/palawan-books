@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { render } from "@react-email/render";
 import { createElement } from "react";
+import { APP_NAME } from "@/config/brand";
 import { WelcomeEmail } from "@/lib/email/templates/welcome";
 import { sendPlatformEmail } from "@/lib/email/resend-client";
 import { getSiteSetting } from "@/lib/site-settings";
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
 
     // Send welcome email (fire and forget)
     render(createElement(WelcomeEmail, { userName: parsed.name, loginUrl: toAppUrl("/sign-in") }))
-      .then((html) => sendPlatformEmail({ to: parsed.email, subject: "Welcome to dubbl", html }))
+      .then((html) => sendPlatformEmail({ to: parsed.email, subject: `Welcome to ${APP_NAME}`, html }))
       .catch(() => {});
 
     return NextResponse.json(

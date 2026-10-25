@@ -12,6 +12,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Search, Plus, Menu } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
+import { APP_NAME } from "@/config/brand";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useSidebar } from "@/components/ui/sidebar";
 import { usePathname, useRouter } from "next/navigation";
@@ -306,7 +307,7 @@ function TopbarInner({ customAction }: { customAction: ReactNode }) {
           )}
           <Link href="/" className="flex items-center gap-2 shrink-0">
             <Logo className="h-5 w-auto" />
-            <span className="text-[14px] font-semibold tracking-tight hidden sm:inline">dubbl</span>
+            <span className="text-[14px] font-semibold tracking-tight hidden sm:inline">{APP_NAME}</span>
           </Link>
           <div className="h-4 w-px bg-border shrink-0 hidden sm:block" />
           {parentLabel && effectiveSegments.length > 1 && (

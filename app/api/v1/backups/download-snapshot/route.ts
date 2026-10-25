@@ -3,6 +3,7 @@ import { getAuthContext } from "@/lib/api/auth-context";
 import { requireRole } from "@/lib/api/require-role";
 import { handleError } from "@/lib/api/response";
 import { buildDownloadSnapshot, checkSnapshotRateLimit } from "@/lib/api/backup-snapshot";
+import { APP_SLUG } from "@/config/brand";
 
 export async function GET(request: Request) {
   try {
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
     return new NextResponse(json, {
       headers: {
         "Content-Type": "application/json",
-        "Content-Disposition": `attachment; filename="dubbl-snapshot-${date}.json"`,
+        "Content-Disposition": `attachment; filename="${APP_SLUG}-snapshot-${date}.json"`,
       },
     });
   } catch (err) {

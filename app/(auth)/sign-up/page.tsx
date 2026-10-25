@@ -8,6 +8,7 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { APP_NAME } from "@/config/brand";
 import { Separator } from "@/components/ui/separator";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -119,7 +120,7 @@ export default function SignUpPage() {
           Create your account
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Get started with dubbl for free
+          Get started with {APP_NAME} for free
         </p>
       </motion.div>
 

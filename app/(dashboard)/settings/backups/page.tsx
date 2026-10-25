@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Database, Download, RotateCcw, Trash2, Upload, Plus, HardDriveDownload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { APP_SLUG } from "@/config/brand";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -127,7 +128,7 @@ export default function BackupsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `dubbl-snapshot-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${APP_SLUG}-snapshot-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();

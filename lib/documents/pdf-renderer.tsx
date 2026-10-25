@@ -6,11 +6,10 @@ import {
   View,
   StyleSheet,
   renderToBuffer,
-  Svg,
-  Path,
   Link,
 } from "@react-pdf/renderer";
 import { formatTin } from "@/lib/bir/format";
+import { APP_NAME, APP_URL } from "@/config/brand";
 
 export interface OrgInfo {
   name: string;
@@ -405,14 +404,10 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
             <Text style={s.footerText}>{summaryText}</Text>
             {footerText && <Text style={s.footerText}>{footerText}</Text>}
           </View>
-          <Link src="https://dubbl.dev" style={{ textDecoration: "none" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-              <Svg viewBox="0 0 40 32" width={10} height={8}>
-                <Path d="M18 4h8a10 10 0 0 1 10 10v4a10 10 0 0 1-10 10h-8V4z" fill="#d1d5db" />
-                <Path d="M4 4h8a10 10 0 0 1 10 10v4a10 10 0 0 1-10 10H4V4z" fill="#9ca3af" />
-              </Svg>
-              <Text style={{ fontSize: 7, color: "#d1d5db", letterSpacing: 0.5 }}>dubbl</Text>
-            </View>
+          <Link src={APP_URL} style={{ textDecoration: "none" }}>
+            <Text style={{ fontSize: 7, color: "#d1d5db", letterSpacing: 0.5 }}>
+              {APP_NAME}
+            </Text>
           </Link>
         </View>
       </Page>

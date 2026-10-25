@@ -14,6 +14,7 @@ import {
 import { Logo } from "@/components/shared/logo";
 import { Container } from "@/components/shared/container";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { APP_NAME } from "@/config/brand";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
@@ -50,7 +51,7 @@ export function Navbar() {
           <Link href="/" className="flex items-center gap-2.5 group">
             <Logo />
             <span className="text-[15px] font-semibold tracking-tight text-foreground">
-              dubbl
+              {APP_NAME}
             </span>
           </Link>
 
@@ -108,7 +109,7 @@ export function Navbar() {
                   <div className="flex items-center gap-2.5 px-6 pt-6 pb-4">
                     <Logo />
                     <SheetTitle className="text-[15px] font-semibold tracking-tight">
-                      dubbl
+                      {APP_NAME}
                     </SheetTitle>
                   </div>
 

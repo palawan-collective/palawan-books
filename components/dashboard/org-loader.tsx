@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Logo } from "@/components/shared/logo";
+import { APP_NAME } from "@/config/brand";
 
 export function OrgLoader({ children }: { children: React.ReactNode }) {
   const FADE_DURATION_MS = 400;
@@ -68,7 +69,7 @@ export function OrgLoader({ children }: { children: React.ReactNode }) {
           <div className="flex flex-col items-center gap-4">
             <Logo className="org-loader-logo h-10 w-auto" />
             <span className="text-sm font-medium tracking-tight text-muted-foreground/60">
-              dubbl
+              {APP_NAME}
             </span>
           </div>
         </div>

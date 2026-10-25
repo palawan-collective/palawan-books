@@ -6,6 +6,7 @@ import {
 import * as React from "react";
 import { EmailLayout } from "./layout";
 import { toAppUrl } from "@/lib/public-url";
+import { APP_NAME } from "@/config/brand";
 
 interface WelcomeEmailProps {
   userName: string;
@@ -17,9 +18,9 @@ export function WelcomeEmail({
   loginUrl = toAppUrl("/sign-in"),
 }: WelcomeEmailProps) {
   return (
-    <EmailLayout preview="Welcome to dubbl">
+    <EmailLayout preview={`Welcome to ${APP_NAME}`}>
       <Section style={content}>
-        <Text style={heading}>Welcome to dubbl, {userName}</Text>
+        <Text style={heading}>Welcome to {APP_NAME}, {userName}</Text>
         <Text style={subtext}>
           You now have access to everything you need to manage your business
           finances. Invoicing, double-entry accounting, team management, and

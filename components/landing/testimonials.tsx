@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { Container } from "@/components/shared/container";
 import { SectionHeader } from "@/components/shared/section-header";
 import { ScrollReveal } from "@/components/shared/scroll-reveal";
+import { APP_NAME } from "@/config/brand";
 import { Terminal, Code2, Package } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
@@ -103,7 +104,7 @@ function DockerCard() {
             {"  ✓ Container dubbl-app   Started"}
           </p>
           <p className="mt-2 text-white font-medium">
-            {"  dubbl running at localhost:3000"}
+            {`  ${APP_NAME} running at localhost:3000`}
           </p>
         </motion.div>
       </div>

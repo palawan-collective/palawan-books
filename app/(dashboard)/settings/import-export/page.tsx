@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { APP_SLUG, APP_NAME } from "@/config/brand";
 import {
   Table,
   TableBody,
@@ -257,7 +258,7 @@ export default function ImportExportPage() {
         });
         if (!res.ok) throw new Error("Export failed");
         const blob = await res.blob();
-        downloadBlob(blob, "dubbl-export.zip");
+        downloadBlob(blob, `${APP_SLUG}-export.zip`);
       } else {
         const key = entities[0];
         const params = new URLSearchParams();
@@ -304,7 +305,7 @@ export default function ImportExportPage() {
           <div>
             <h2 className="text-lg font-semibold">Import & Export</h2>
             <p className="text-sm text-muted-foreground">
-              Migrate data from other bookkeeping tools or export your Dubbl data
+              Migrate data from other bookkeeping tools or export your {APP_NAME} data
             </p>
           </div>
         </div>

@@ -6,6 +6,7 @@ import { createElement } from "react";
 import { sendPlatformEmail } from "@/lib/email/resend-client";
 import { NotificationDigestEmail } from "@/lib/email/templates/notification-digest";
 import { toAppUrl } from "@/lib/public-url";
+import { APP_NAME } from "@/config/brand";
 import type { InferInsertModel } from "drizzle-orm";
 
 type NotificationType = InferInsertModel<typeof notification>["type"];
@@ -69,7 +70,7 @@ export async function sendNotification(params: SendNotificationParams) {
       if (user?.email) {
         const element = createElement(NotificationDigestEmail, {
           userName: user.name || "there",
-          orgName: "dubbl",
+          orgName: APP_NAME,
           notifications: [
             {
               type: params.type,
@@ -85,7 +86,7 @@ export async function sendNotification(params: SendNotificationParams) {
 
         await sendPlatformEmail({
           to: user.email,
-          subject: `dubbl: ${params.title}`,
+          subject: `${APP_NAME}: ${params.title}`,
           html,
         });
       }

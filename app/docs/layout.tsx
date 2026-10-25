@@ -2,6 +2,7 @@ import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import type { ReactNode } from "react";
 import { source } from "@/lib/source";
 import { Logo } from "@/components/shared/logo";
+import { APP_NAME } from "@/config/brand";
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
@@ -11,7 +12,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         title: (
           <div className="flex items-center gap-2">
             <Logo className="h-6 w-7" />
-            <span className="font-semibold tracking-tight">dubbl</span>
+            <span className="font-semibold tracking-tight">{APP_NAME}</span>
           </div>
         ),
         url: "/",

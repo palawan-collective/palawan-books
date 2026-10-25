@@ -4,6 +4,7 @@ import { SessionProvider } from "next-auth/react";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/shared/theme-provider";
+import { APP_NAME, APP_URL } from "@/config/brand";
 import "fumadocs-ui/style.css";
 import "./globals.css";
 
@@ -22,18 +23,16 @@ const playfairDisplay = Playfair_Display({
   subsets: ["latin"],
 });
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://dubbl.dev";
-
 export const metadata: Metadata = {
   title: {
-    default: "dubbl · Open-Source Accounting, ERP & Business Management",
-    template: "%s · dubbl",
+    default: `${APP_NAME} · Accounting & Business Management`,
+    template: `%s · ${APP_NAME}`,
   },
   description:
-    "Free, open-source double-entry accounting with invoicing, bills, payroll, inventory, projects, and CRM. Self-host or use our cloud. API-first, MCP-ready, Apache 2.0.",
+    "Double-entry accounting with invoicing, bills, payroll, inventory, projects and CRM. API-first, MCP-ready, with BIR-compliant books for Philippine businesses.",
   metadataBase: new URL(APP_URL),
   keywords: [
-    "open source accounting",
+    "small business accounting",
     "double-entry bookkeeping",
     "invoicing software",
     "accounts payable",
@@ -44,41 +43,40 @@ export const metadata: Metadata = {
     "inventory management",
     "project management",
     "CRM",
-    "self-hosted accounting",
-    "API-first accounting",
-    "small business accounting",
-    "free accounting software",
+    "BIR compliant accounting",
+    "Philippines accounting software",
+    "VAT return Philippines",
   ],
-  authors: [{ name: "dubbl", url: APP_URL }],
-  creator: "dubbl",
+  authors: [{ name: APP_NAME, url: APP_URL }],
+  creator: APP_NAME,
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "en_PH",
     url: APP_URL,
-    siteName: "dubbl",
-    title: "dubbl · Open-Source Accounting & Business Management",
+    siteName: APP_NAME,
+    title: `${APP_NAME} · Accounting & Business Management`,
     description:
-      "Free, open-source double-entry accounting with invoicing, bills, payroll, inventory, projects, and CRM. Self-host or use our cloud.",
+      "Double-entry accounting with invoicing, bills, payroll, inventory, projects and CRM, with BIR-compliant books for Philippine businesses.",
     images: [
       {
         url: "/og.jpg",
         width: 1200,
         height: 630,
-        alt: "dubbl - Open-source accounting for modern teams",
+        alt: `${APP_NAME} — accounting for Philippine businesses`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "dubbl · Open-Source Accounting & Business Management",
+    title: `${APP_NAME} · Accounting & Business Management`,
     description:
-      "Free, open-source double-entry accounting with invoicing, bills, payroll, inventory, projects, and CRM. Self-host or use our cloud.",
+      "Double-entry accounting with invoicing, bills, payroll, inventory, projects and CRM, with BIR-compliant books for Philippine businesses.",
     images: [
       {
         url: "/og.jpg",
         width: 1200,
         height: 630,
-        alt: "dubbl - Open-source accounting for modern teams",
+        alt: `${APP_NAME} — accounting for Philippine businesses`,
       },
     ],
   },
@@ -108,7 +106,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth" suppressHydrationWarning>
       <head>
-        <meta name="apple-mobile-web-app-title" content="Dubbl" />
+        <meta name="apple-mobile-web-app-title" content={APP_NAME} />
       </head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} font-sans antialiased`}

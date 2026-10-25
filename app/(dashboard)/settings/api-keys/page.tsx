@@ -17,6 +17,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet";
 import { ContentReveal } from "@/components/ui/content-reveal";
+import { APP_NAME, APP_URL } from "@/config/brand";
 
 interface ApiKeyItem {
   id: string;
@@ -101,7 +102,7 @@ export default function ApiKeysPage() {
     } finally { setDeletingId(null); }
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_URL || "https://dubbl.dev";
+  const baseUrl = APP_URL;
   const curlExample = `curl -X GET ${baseUrl}/api/v1/invoices \\
   -H "Authorization: Bearer dk_live_..."`;
 
@@ -134,7 +135,7 @@ export default function ApiKeysPage() {
         <div>
           <h2 className="text-lg font-semibold tracking-tight">API Keys</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Create and manage keys for programmatic access to the dubbl API
+            Create and manage keys for programmatic access to the {APP_NAME} API
             {keys.length > 0 && (
               <span className="ml-2 inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                 {keys.length}/{maxKeys}
@@ -165,7 +166,7 @@ export default function ApiKeysPage() {
         <EmptyState
           icon={Key}
           title="No API keys yet"
-          description="Create your first API key to start integrating with the dubbl API programmatically."
+          description={`Create your first API key to start integrating with the ${APP_NAME} API programmatically.`}
         >
           <Button
             size="sm"

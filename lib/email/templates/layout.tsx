@@ -12,6 +12,7 @@ import {
 } from "@react-email/components";
 import * as React from "react";
 import { getPublicAppUrl, toSiteUrl } from "@/lib/public-url";
+import { APP_NAME } from "@/config/brand";
 
 interface LayoutProps {
   preview: string;
@@ -37,12 +38,12 @@ export function EmailLayout({ preview, children, unsubscribeUrl }: LayoutProps) 
                     src={`${APP_URL}/logo.png`}
                     width="32"
                     height="26"
-                    alt="dubbl"
+                    alt={APP_NAME}
                     style={{ display: "block" }}
                   />
                 </td>
                 <td style={{ verticalAlign: "middle" }}>
-                  <Text style={logoText}>dubbl</Text>
+                  <Text style={logoText}>{APP_NAME}</Text>
                 </td>
               </tr>
             </table>

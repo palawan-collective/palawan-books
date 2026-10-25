@@ -10,6 +10,7 @@
  * cells are guarded against CSV/formula injection.
  */
 import type { Statement } from "@/lib/reports/statement-export";
+import { APP_NAME } from "@/config/brand";
 
 function getMinorUnits(currency: string): number {
   try {
@@ -95,7 +96,7 @@ function uniqueSheetName(title: string, used: Set<string>): string {
 export async function toWorkbookXlsx(statements: Statement[]): Promise<Buffer> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "dubbl";
+  wb.creator = APP_NAME;
   wb.created = new Date();
 
   const usedNames = new Set<string>();

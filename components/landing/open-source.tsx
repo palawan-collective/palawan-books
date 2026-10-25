@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { SectionHeader } from "@/components/shared/section-header";
+import { APP_NAME } from "@/config/brand";
 import { ScrollReveal } from "@/components/shared/scroll-reveal";
 
 /* ------------------------------------------------------------------ */
@@ -45,7 +46,7 @@ function TerminalBlock() {
     { text: "  ✓ Container dubbl-db     Started", delay: 1.2, success: true },
     { text: "  ✓ Container dubbl-app    Started", delay: 1.4, success: true },
     { text: "", delay: 1.6 },
-    { text: "  dubbl running at http://localhost:3000", delay: 1.8, highlight: true },
+    { text: `  ${APP_NAME} running at http://localhost:3000`, delay: 1.8, highlight: true },
   ];
 
   return (
@@ -102,7 +103,7 @@ export function OpenSource() {
               <SectionHeader
                 badge="Open Source"
                 title="Fork it. Extend it. Own it."
-                subtitle="dubbl is fully open source under the Apache 2.0 license. No vendor lock-in, no hidden fees, no surprises. Your data, your rules."
+                subtitle={`${APP_NAME} is fully open source under the Apache 2.0 license. No vendor lock-in, no hidden fees, no surprises. Your data, your rules.`}
                 align="left"
                 className="mb-8 md:mb-10"
               />

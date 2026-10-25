@@ -4,6 +4,7 @@ import { Suspense, useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
+import { APP_NAME } from "@/config/brand";
 import {
   Select,
   SelectContent,
@@ -116,7 +117,7 @@ function McpAuthorizeContent() {
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           <span className="font-medium text-foreground">{clientName}</span>{" "}
-          wants to access your dubbl data via MCP
+          wants to access your {APP_NAME} data via MCP
         </p>
       </motion.div>
 

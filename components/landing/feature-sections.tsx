@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { GrainGradient } from "@paper-design/shaders-react";
 import { Container } from "@/components/shared/container";
+import { APP_NAME } from "@/config/brand";
 import { ScrollReveal } from "@/components/shared/scroll-reveal";
 import { AnimatedCounter } from "@/components/shared/animated-counter";
 import { cn } from "@/lib/utils";
@@ -676,7 +677,7 @@ function SolutionShowcase() {
               fillOpacity="0.85"
             />
           </svg>
-          <span className="text-sm font-semibold tracking-tight text-white/90">dubbl</span>
+          <span className="text-sm font-semibold tracking-tight text-white/90">{APP_NAME}</span>
         </motion.div>
       </div>
 
@@ -766,7 +767,7 @@ function SolutionSection() {
                 </span>
               </h2>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-emerald-100">
-                dubbl brings accounting, invoicing, inventory, project management,
+                {APP_NAME} brings accounting, invoicing, inventory, project management,
                 payroll, and CRM into one place. AI-ready with built-in MCP
                 support.
               </p>

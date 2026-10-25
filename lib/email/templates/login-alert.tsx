@@ -6,6 +6,7 @@ import {
 import * as React from "react";
 import { EmailLayout } from "./layout";
 import { toAppUrl } from "@/lib/public-url";
+import { APP_NAME } from "@/config/brand";
 
 interface LoginAlertEmailProps {
   userName: string;
@@ -29,7 +30,7 @@ export function LoginAlertEmail({
       <Section style={content}>
         <Text style={heading}>New sign-in detected</Text>
         <Text style={subtext}>
-          Hi {userName}, we noticed a sign-in to your dubbl account from an IP
+          Hi {userName}, we noticed a sign-in to your {APP_NAME} account from an IP
           address we have not seen before. If this was you, no action is needed.
         </Text>
 

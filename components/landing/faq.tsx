@@ -6,52 +6,47 @@ import {
 } from "@/components/ui/accordion";
 import { Container } from "@/components/shared/container";
 import { SectionHeader } from "@/components/shared/section-header";
+import { APP_NAME } from "@/config/brand";
 
 const faqs = [
   {
-    question: "Is dubbl really free?",
+    question: `Is ${APP_NAME} free to use?`,
     answer:
-      "Yes. dubbl is open source under the Apache 2.0 license. You can self-host it for free with no feature limitations, no user caps, and no hidden costs.",
+      "You can create an organization and keep your books without paying for the core accounting features. Storage-heavy plans are billed, and the source is available under the Apache 2.0 licence if you would rather run it yourself.",
   },
   {
-    question: "Can I self-host dubbl?",
-    answer:
-      "Absolutely. dubbl is designed for self-hosting. We provide Docker images, Helm charts, and comprehensive deployment guides for AWS, GCP, and bare metal.",
+    question: `Can I self-host ${APP_NAME}?`,
+    answer: `Yes. ${APP_NAME} runs on Node.js with Postgres, so it can be deployed with Docker on your own server. Self-hosting is a licence right, not an add-on.`,
   },
   {
-    question: "Does dubbl support multi-currency?",
-    answer:
-      "Yes. dubbl supports transactions in any currency with automatic exchange rate conversion. Realized and unrealized gain/loss tracking is built in.",
+    question: `Does ${APP_NAME} support multi-currency?`,
+    answer: `${APP_NAME} handles transactions in any currency with exchange-rate conversion, including realised and unrealised gain/loss tracking.`,
   },
   {
-    question: "How does double-entry bookkeeping work in dubbl?",
-    answer:
-      "Every transaction must have balanced debits and credits. This is enforced at the database level, meaning it's impossible to create an unbalanced entry. dubbl supports multi-leg journal entries for complex transactions.",
+    question: `How does double-entry bookkeeping work in ${APP_NAME}?`,
+    answer: `Every transaction must have balanced debits and credits, and that is enforced at the database level rather than by convention. ${APP_NAME} supports multi-leg journal entries for complex transactions.`,
   },
   {
     question: "Can I migrate from QuickBooks or Xero?",
-    answer:
-      "Yes. dubbl supports CSV import with built-in column mapping for QuickBooks, Xero, FreshBooks, and Wave. You can import accounts, contacts, invoices, bills, journal entries, products, and bank transactions from any CSV file.",
+    answer: `${APP_NAME} supports CSV import with column mapping for QuickBooks, Xero, FreshBooks and Wave. You can import accounts, contacts, invoices, bills, journal entries, products and bank transactions.`,
   },
   {
     question: "Is there an API?",
-    answer:
-      "dubbl is API-first. Every feature available in the UI is also accessible via our REST API with comprehensive OpenAPI documentation. dubbl also supports the Model Context Protocol (MCP), allowing AI assistants to interact with your business data directly.",
+    answer: `${APP_NAME} is API-first: what the interface does, the REST API can do. It also speaks the Model Context Protocol (MCP), so AI assistants can read and act on your business data through a structured interface rather than screen-scraping.`,
   },
   {
-    question: "How do I contribute to dubbl?",
+    question: "How do I contribute?",
     answer:
-      "We welcome contributions! Check out our GitHub repository for contributing guidelines, open issues labeled 'good first issue', and our development setup guide.",
+      "The upstream project is open source. Its GitHub repository carries the contributing guidelines, the open issues and the development setup guide.",
   },
   {
-    question: "Is dubbl suitable for enterprise use?",
-    answer:
-      "Yes. dubbl includes features like audit trails, role-based access control, SSO/SAML support, and multi-tenant architecture. Beyond accounting, dubbl covers inventory management, project management, payroll, and CRM. Many companies use dubbl in production as their core business platform.",
+    question: `Is ${APP_NAME} suitable for a larger business?`,
+    answer: `${APP_NAME} includes audit trails, role-based access control and support for multiple organizations. Beyond accounting it covers inventory, projects, payroll and CRM, so a business does not need a second system for those.`,
   },
   {
     question: "What is MCP support?",
     answer:
-      "MCP (Model Context Protocol) is an open standard that lets AI assistants interact with external tools and data. dubbl ships with 15 built-in MCP tool modules covering contacts, invoices, inventory, projects, and more. This means AI agents like Claude can read, create, and manage your business data directly through a structured protocol.",
+      "MCP (Model Context Protocol) is an open standard that lets AI assistants call external tools. The built-in MCP tools cover contacts, invoices, inventory, projects and more, so an agent can work with your data through a defined interface instead of clicking around the UI.",
   },
 ];
 
