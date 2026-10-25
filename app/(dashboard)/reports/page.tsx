@@ -152,6 +152,12 @@ const reportCategories = [
         icon: FileCheck2,
       },
       {
+        title: "BIR reports (Philippines)",
+        description: "Sales Book, Purchase Book, 2550Q and Trial Balance — the books an examiner asks for, downloadable as CSV.",
+        href: "/reports/bir",
+        icon: BookOpen,
+      },
+      {
         title: "Tax collected vs tax paid",
         description: "Tax you charged customers vs tax you paid suppliers, by tax rate.",
         href: "/reports/tax-summary",

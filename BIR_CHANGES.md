@@ -491,6 +491,47 @@ accounting table was modified.
 | `npx tsc --noEmit` | Clean. |
 | `pnpm lint` | 167 problems, 0 errors — identical to the pre-3.1 baseline. |
 
+## Phase 3.3 — Reports UI
+
+One page, four tabs, a period picker and a download button. No dashboard, no
+charts: the output is a file for a filing.
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `app/(dashboard)/reports/bir/page.tsx` | Tabs for Sales Book / Purchase Book / 2550Q / Trial Balance. Date range for the three period reports, year + quarter for 2550Q. Shows the rows in the shared `DataTable`, the totals as three summary cards, and any report warnings above the table. Reuses `PageHeader`, `ContentReveal`, `DataTable`, `DatePicker`, `Select`, `Tabs`, `Button` and `BrandLoader` — no new components. |
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `app/(dashboard)/reports/page.tsx` | Adds a "BIR reports (Philippines)" tile to the "Tax time" group. Without it the page is only reachable by typing the URL. |
+
+### Decisions worth knowing
+
+| Decision | Why |
+|---|---|
+| "Download CSV" fetches `?format=csv` and saves the response body. It does not rebuild the CSV in the browser. | An accountant files the file the server produced. A browser-side copy could drift from the API (and would lose CRLF and the RFC 4180 quoting). The filename comes from the server's `Content-Disposition`. |
+| A 2550Q box that cannot be derived renders as `—`, not `0.00`. | Same reason as the API: an empty box is an acknowledged gap on a tax form. |
+| Voided sales are summarised as "listed but not counted" under the totals. | Otherwise the row count and the totals appear to disagree. |
+| Parameter errors are shown as the server's own message. | It is written for the person who can fix the date range, so rewording it in the UI only loses information. |
+
+### Known gaps carried forward
+
+| Gap | Evidence |
+|---|---|
+| The page was verified by type check and lint only; it has not been exercised in a browser this session. | Starting the app needs a dev server plus a signed-in session. Worth a two-minute manual pass before delivery: switch all four tabs, change each picker, click Download CSV. |
+| No month/quarter shortcut for the three period reports; the user picks two dates. | Kept deliberately simple per the brief. |
+
+### Verification (Phase 3.3)
+
+| Gate | Result |
+|---|---|
+| `npx tsc --noEmit` | Clean. |
+| `npm run lint` (eslint on the changed files) | 0 problems. |
+| `pnpm lint` | 167 problems, 0 errors — back to baseline after removing an unneeded eslint-disable. |
+
 
 
 
