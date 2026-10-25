@@ -212,19 +212,37 @@ test("the send and void routes are wired to the register", () => {
   // A tripwire, not a proof of behaviour: the route handlers need a running Next
   // server and an authenticated request, which this harness does not provide.
   // This catches the hook being dropped, not the hook being wrong.
-  const assertContains = (file: string, needles: string[]) => {
-    const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");
-    for (const needle of needles) {
-      assert.ok(source.includes(needle), `${file} should reference ${needle}`);
-    }
-  };
+  const source = (file: string) =>
+    fs.readFileSync(path.join(process.cwd(), file), "utf8");
 
-  assertContains("app/api/v1/invoices/[id]/send/route.ts", [
-    "setBirActor(tx, actorFromRequest(request, ctx.userId))",
-    "issueBirNumber(tx,",
-  ]);
-  assertContains("app/api/v1/invoices/[id]/void/route.ts", [
-    "setBirActor(tx, actorFromRequest(request, ctx.userId))",
-    "voidBirNumber(tx,",
-  ]);
+  const send = source("app/api/v1/invoices/[id]/send/route.ts");
+  const sendFile = "app/api/v1/invoices/[id]/send/route.ts";
+
+  // Issuing is the trigger's job now, so the send route must NOT allocate a
+  // number itself — it must set the actor the trigger reads, and enforce the
+  // Bookkeeper rule.
+  assert.ok(
+    send.includes("setBirActor(tx, actorFromRequest(request, ctx.userId))"),
+    `${sendFile} must set the session actor the finalize trigger reads`
+  );
+  assert.ok(
+    send.includes('requireBirRole(ctx, "Bookkeeper")'),
+    `${sendFile} must require the BIR Bookkeeper role`
+  );
+  assert.ok(
+    !send.includes("issueBirNumber(tx,"),
+    `${sendFile} must not allocate the number itself — the finalize trigger does that`
+  );
+
+  const voidRoute = source("app/api/v1/invoices/[id]/void/route.ts");
+  const voidFile = "app/api/v1/invoices/[id]/void/route.ts";
+  assert.ok(
+    voidRoute.includes("setBirActor(tx, actorFromRequest(request, ctx.userId))"),
+    `${voidFile} must set the session actor`
+  );
+  assert.ok(voidRoute.includes("voidBirNumber(tx,"), `${voidFile} must void the register row`);
+  assert.ok(
+    voidRoute.includes("assertBirVoidAllowed(ctx,"),
+    `${voidFile} must enforce the role and reason rules`
+  );
 });

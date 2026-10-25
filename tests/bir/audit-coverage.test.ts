@@ -254,8 +254,11 @@ test("BIR modules never use dubbl's app-level logAudit", (t) => {
   const offenders: string[] = [];
   for (const file of walk(birDir)) {
     const source = fs.readFileSync(file, "utf8");
-    if (/\blogAudit\b/.test(source)) {
-      offenders.push(`${path.relative(REPO_ROOT, file)} references logAudit`);
+    // A CALL, not a mention: `logAudit(` — comments may legitimately discuss why
+    // that helper is not used here (as with-actor.ts does), and a bare-word match
+    // turns documentation into a false failure.
+    if (/\blogAudit\s*\(/.test(source)) {
+      offenders.push(`${path.relative(REPO_ROOT, file)} calls logAudit`);
     }
     if (/from\s+["'](?:@\/lib\/api\/audit|\.\.\/api\/audit)["']/.test(source)) {
       offenders.push(`${path.relative(REPO_ROOT, file)} imports @/lib/api/audit`);

@@ -36,7 +36,7 @@ const MIGRATIONS_DIR = path.resolve(process.cwd(), "drizzle");
 /** Mirrors docker-compose.yml credentials, on the override's host port. */
 const DEFAULT_TEST_URL = "postgresql://dubbl:dubbl@localhost:5433/postgres_test";
 
-function readEnvLocal(cwd = process.cwd()): Record<string, string> {
+export function readEnvLocal(cwd = process.cwd()): Record<string, string> {
   const file = path.join(cwd, ".env.local");
   if (!fs.existsSync(file)) return {};
   const out: Record<string, string> = {};

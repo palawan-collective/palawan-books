@@ -129,6 +129,12 @@ export const birDocumentRegister = pgTable(
     birInvoiceNumber: text("bir_invoice_number").notNull(),
     action: text("action").notNull(), // ISSUED | VOID
     reason: text("reason"), // required in practice for VOID, enforced by CHECK
+    // Who issued or cancelled the document, read from the `bir.actor_id` session
+    // setting — the same source the audit triggers use. NULL is correct and
+    // expected for automated paths (recurring generation, Stripe sync, scripts,
+    // psql) that have no user session. No FK to `users`, for the same reason as
+    // bir_audit_log: an unknown actor must never fail a business transaction.
+    actorId: uuid("actor_id"),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
       .defaultNow()
       .notNull(),

@@ -22,12 +22,11 @@ import {
   teardownTestDb,
   type SeededOrg,
 } from "../helpers/db";
-import { appDb, closeAppDb, issueBirNumber, withActor } from "../helpers/app-db";
+import { appDb, closeAppDb, withActor } from "../helpers/app-db";
 
 let pool: Pool;
 let org: SeededOrg;
 
-const ISSUE_DATE = "2026-01-15";
 
 before(async () => {
   pool = await setupTestDb();
@@ -58,22 +57,27 @@ async function auditRowsFor(invoiceId: string, action: string): Promise<AuditRow
   return result.rows;
 }
 
-test("withActor attributes a finalize to the caller", async () => {
+test("withActor attributes a finalize in both the audit log and the register", async () => {
   const [invoiceId] = await insertInvoices(pool, org, 1, "ACTOR-FINALIZE");
   const actorId = randomUUID();
 
-  const issued = await withActor(actorId, "203.0.113.7", "bir-actor-test/1.0", async (tx) => {
-    const result = await issueBirNumber(tx, {
-      organizationId: org.organizationId,
-      invoiceId,
-      issueDate: ISSUE_DATE,
-    });
-    // The status change the trigger will audit.
-    await tx.execute(sql`UPDATE "invoice" SET "status" = 'sent' WHERE "id" = ${invoiceId}`);
-    return result;
+  // The real finalize: a status change. The trigger issues the number, and the
+  // session actor set by withActor is picked up by both the audit trigger and
+  // the numbering function.
+  await withActor(actorId, "203.0.113.7", "bir-actor-test/1.0", async (tx) => {
+    await tx.execute(
+      sql`UPDATE "invoice" SET "status" = 'sent', "sent_at" = now() WHERE "id" = ${invoiceId}`
+    );
   });
 
-  assert.match(issued.number, /^INV-2026-\d{6}$/);
+  const register = await pool.query<{ bir_invoice_number: string; actor_id: string | null }>(
+    `SELECT "bir_invoice_number", "actor_id" FROM "bir_document_register"
+      WHERE "invoice_id" = $1 AND "action" = 'ISSUED'`,
+    [invoiceId]
+  );
+  assert.equal(register.rowCount, 1, "finalizing must issue a number");
+  assert.match(register.rows[0].bir_invoice_number, /^INV-\d{4}-\d{6}$/);
+  assert.equal(register.rows[0].actor_id, actorId, "the register names who issued it");
 
   const updates = await auditRowsFor(invoiceId, "UPDATE");
   assert.equal(updates.length, 1, "the status change must be audited");

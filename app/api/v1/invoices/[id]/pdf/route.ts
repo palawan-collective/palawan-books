@@ -113,6 +113,9 @@ export async function GET(
       const pdfBuffer = await renderInvoicePdf(
         {
           invoiceNumber: inv.invoiceNumber,
+          // BIR: null when the register has no ISSUED row (still a draft) so the
+          // PDF says so explicitly rather than omitting the line.
+          birInvoiceNumber: birIssue?.birInvoiceNumber ?? null,
           issueDate: inv.issueDate,
           dueDate: inv.dueDate,
           lines: invoiceData.lines,

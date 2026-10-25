@@ -1,18 +1,24 @@
 /**
  * BIR invoice numbering.
  *
- * Proves the three properties the series depends on:
- *   1. Format — INV-{YYYY}-{000001}, laballed with the document's year.
- *   2. No duplicates and no gaps under concurrent finalization.
- *   3. No burnt number when a finalization rolls back.
+ * Numbering is enforced by a DATABASE TRIGGER (bir_issue_invoice_number_on_finalize,
+ * drizzle/0007_bir_compliance.sql), not by application code, because five paths
+ * post an invoice and a sixth could be added tomorrow. These tests therefore
+ * mostly drive a raw `UPDATE invoice SET status = 'sent'` — the same statement a
+ * Stripe sync or a maintenance script would run — and prove a number comes out.
  *
- * These run through the real modules (issueBirNumber / getNextBirNumber) inside
- * real transactions on the application's own pool, aimed at the test database by
- * tests/helpers/app-db.ts — not a reimplementation of the locking logic.
+ * Properties asserted:
+ *   1. Finalizing issues INV-{YYYY}-{000001}-style numbers per organization.
+ *   2. A raw SQL update, with no application code involved, is still numbered.
+ *   3. Concurrent finalizations are unique and consecutive (no duplicates/gaps).
+ *   4. A rolled-back finalization does not burn a number.
+ *   5. Status changes that do not issue allocate nothing.
+ *   6. Re-posting an already-issued invoice never renumbers it.
  */
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
 import type { Pool } from "pg";
 import {
   insertInvoices,
@@ -24,16 +30,15 @@ import {
 import {
   appDb,
   closeAppDb,
+  formatBirInvoiceNumber,
   getBirSequenceValue,
-  issueBirNumber,
   withActor,
 } from "../helpers/app-db";
 
 let pool: Pool;
 let org: SeededOrg;
 
-/** Document date used by these tests, so the expected year is fixed. */
-const ISSUE_DATE = "2026-01-15";
+/** insertInvoices() dates its rows 2026-01-15, so numbers are labelled 2026. */
 const YEAR = 2026;
 
 before(async () => {
@@ -46,19 +51,26 @@ after(async () => {
   await closeAppDb();
 });
 
-/** Counter portion of a BIR number: INV-2026-000007 -> 7. */
 function counterOf(birNumber: string): number {
   const match = /^INV-(\d{4})-(\d{6})$/.exec(birNumber);
   assert.ok(match, `unexpected BIR number format: ${birNumber}`);
   return Number(match[2]);
 }
 
-/** Current counter value for the org, read through a transaction. */
 async function sequenceValue(organizationId: string): Promise<number> {
   return appDb.transaction((tx) => getBirSequenceValue(tx, organizationId));
 }
 
-async function issueCount(invoiceId: string): Promise<number> {
+async function issuedNumber(invoiceId: string): Promise<string | null> {
+  const result = await pool.query<{ bir_invoice_number: string }>(
+    `SELECT "bir_invoice_number" FROM "bir_document_register"
+      WHERE "invoice_id" = $1 AND "action" = 'ISSUED'`,
+    [invoiceId]
+  );
+  return result.rowCount === 0 ? null : result.rows[0].bir_invoice_number;
+}
+
+async function issuedRowCount(invoiceId: string): Promise<number> {
   const result = await pool.query<{ c: number }>(
     `SELECT count(*)::int AS c FROM "bir_document_register"
       WHERE "invoice_id" = $1 AND "action" = 'ISSUED'`,
@@ -67,23 +79,57 @@ async function issueCount(invoiceId: string): Promise<number> {
   return result.rows[0].c;
 }
 
-test("a new organization's first invoice is INV-<year>-000001", async () => {
-  // A dedicated organization so this assertion does not depend on what earlier
-  // tests in the file have already issued.
+/** The finalize transition, exactly as the send route performs it. */
+async function finalizeThroughTrigger(invoiceId: string, actorId: string | null = null) {
+  await withActor(actorId, "127.0.0.1", "bir-numbering-test", async (tx) => {
+    await tx.execute(
+      sql`UPDATE "invoice" SET "status" = 'sent', "sent_at" = now() WHERE "id" = ${invoiceId}`
+    );
+  });
+}
+
+test("finalizing an invoice issues the first number of a new organization", async () => {
   const fresh = await seedOrgWithContact(pool, "bir-seq-fresh");
   const [invoiceId] = await insertInvoices(pool, fresh, 1, "NUM-FIRST");
 
-  const issued = await appDb.transaction((tx) =>
-    issueBirNumber(tx, {
-      organizationId: fresh.organizationId,
-      invoiceId,
-      issueDate: ISSUE_DATE,
-    })
+  await finalizeThroughTrigger(invoiceId, randomUUID());
+
+  // Cross-checked against the TypeScript format spec: the SQL builds the string
+  // with to_char/lpad, this asserts the two agree.
+  assert.equal(await issuedNumber(invoiceId), formatBirInvoiceNumber(YEAR, 1));
+  assert.equal(await sequenceValue(fresh.organizationId), 1);
+});
+
+test("a raw SQL update is numbered too — the database cannot be bypassed", async () => {
+  // This is the point of moving numbering into a trigger. No route, no helper,
+  // no actor: the statement a Stripe sync or a psql session would issue.
+  const [invoiceId] = await insertInvoices(pool, org, 1, "NUM-BYPASS");
+  const before = await sequenceValue(org.organizationId);
+
+  await pool.query(`UPDATE "invoice" SET "status" = 'sent', "sent_at" = now() WHERE "id" = $1`, [
+    invoiceId,
+  ]);
+
+  const number = await issuedNumber(invoiceId);
+  assert.ok(number, "a document issued by raw SQL must still be numbered");
+  assert.equal(counterOf(number), before + 1, "and must take the next number in the series");
+
+  const actor = await pool.query<{ actor_id: string | null }>(
+    `SELECT "actor_id" FROM "bir_document_register" WHERE "invoice_id" = $1 AND "action" = 'ISSUED'`,
+    [invoiceId]
+  );
+  assert.equal(
+    actor.rows[0].actor_id,
+    null,
+    "no session actor exists for a script — NULL, never a sentinel"
   );
 
-  assert.equal(issued.alreadyIssued, false);
-  assert.equal(issued.number, `INV-${YEAR}-000001`);
-  assert.equal(await sequenceValue(fresh.organizationId), 1);
+  // The audit trail records the change as well, for the same reason.
+  const audited = await pool.query(
+    `SELECT 1 FROM "bir_audit_log" WHERE "entity_id" = $1 AND "action" = 'UPDATE'`,
+    [invoiceId]
+  );
+  assert.equal(audited.rowCount, 1, "the raw update is audited");
 });
 
 test("concurrent finalizations get unique, consecutive numbers", async () => {
@@ -93,57 +139,39 @@ test("concurrent finalizations get unique, consecutive numbers", async () => {
 
   const before = await sequenceValue(org.organizationId);
 
-  // Eight transactions race for the same counter row. The SELECT ... FOR UPDATE
+  // Eight transactions race for the same counter row. SELECT ... FOR UPDATE
   // serializes them; nothing else does.
-  const issued = await Promise.all(
-    ids.map((invoiceId) =>
-      withActor(randomUUID(), "127.0.0.1", "bir-numbering-test", async (tx) =>
-        issueBirNumber(tx, {
-          organizationId: org.organizationId,
-          invoiceId,
-          issueDate: ISSUE_DATE,
-        })
-      )
-    )
-  );
+  await Promise.all(ids.map((invoiceId) => finalizeThroughTrigger(invoiceId, randomUUID())));
 
-  const numbers = issued.map((i) => i.number);
+  const numbers: string[] = [];
+  for (const invoiceId of ids) {
+    const number = await issuedNumber(invoiceId);
+    assert.ok(number, `invoice ${invoiceId} was not numbered`);
+    numbers.push(number);
+    assert.equal(await issuedRowCount(invoiceId), 1);
+  }
 
-  // No duplicates.
   assert.equal(new Set(numbers).size, COUNT, `duplicate numbers: ${numbers.join(", ")}`);
 
-  // No gaps: the counters must be exactly before+1 .. before+COUNT.
   const counters = numbers.map(counterOf).sort((a, b) => a - b);
   assert.deepEqual(
     counters,
     Array.from({ length: COUNT }, (_, i) => before + i + 1),
     `expected a gapless run after ${before}, got ${counters.join(", ")}`
   );
-
-  // Each invoice got exactly one register row.
-  for (const invoiceId of ids) {
-    assert.equal(await issueCount(invoiceId), 1);
-  }
-
-  // And the counter advanced by exactly the number of documents issued.
   assert.equal(await sequenceValue(org.organizationId), before + COUNT);
 });
 
 test("a rolled-back finalization does not burn a number", async () => {
   const [invoiceId] = await insertInvoices(pool, org, 1, "NUM-ROLLBACK");
-
   const before = await sequenceValue(org.organizationId);
 
-  // Issue, then fail. This is the case a PostgreSQL SEQUENCE would get wrong:
-  // it would keep the number and leave a hole in the series.
   await assert.rejects(
     appDb.transaction(async (tx) => {
-      await issueBirNumber(tx, {
-        organizationId: org.organizationId,
-        invoiceId,
-        issueDate: ISSUE_DATE,
-      });
-      throw new Error("simulated failure after allocating a number");
+      await tx.execute(
+        sql`UPDATE "invoice" SET "status" = 'sent', "sent_at" = now() WHERE "id" = ${invoiceId}`
+      );
+      throw new Error("simulated failure after the number was allocated");
     }),
     /simulated failure/
   );
@@ -153,43 +181,43 @@ test("a rolled-back finalization does not burn a number", async () => {
     before,
     "the counter must roll back with the transaction"
   );
-  assert.equal(await issueCount(invoiceId), 0, "no register row may survive the rollback");
+  assert.equal(await issuedNumber(invoiceId), null, "no register row survives the rollback");
 
-  // The number is reissued to the next document rather than skipped.
-  const next = await appDb.transaction((tx) =>
-    issueBirNumber(tx, {
-      organizationId: org.organizationId,
-      invoiceId,
-      issueDate: ISSUE_DATE,
-    })
-  );
-  assert.equal(counterOf(next.number), before + 1, "the released number is handed out again");
+  // The invoice is still a draft, so finalizing it now takes that same number.
+  await finalizeThroughTrigger(invoiceId, randomUUID());
+  assert.equal(counterOf((await issuedNumber(invoiceId))!), before + 1);
 });
 
-test("re-issuing the same invoice returns its existing number", async () => {
-  const [invoiceId] = await insertInvoices(pool, org, 1, "NUM-IDEMPOTENT");
+test("status changes that do not issue allocate nothing", async () => {
+  const [invoiceId] = await insertInvoices(pool, org, 1, "NUM-NOOP");
+  const before = await sequenceValue(org.organizationId);
 
-  const first = await appDb.transaction((tx) =>
-    issueBirNumber(tx, {
-      organizationId: org.organizationId,
-      invoiceId,
-      issueDate: ISSUE_DATE,
-    })
+  // draft -> pending_approval is not an issuance.
+  await pool.query(`UPDATE "invoice" SET "status" = 'pending_approval' WHERE "id" = $1`, [
+    invoiceId,
+  ]);
+  // and an update that does not touch status at all is not either.
+  await pool.query(`UPDATE "invoice" SET "reference" = 'untouched' WHERE "id" = $1`, [invoiceId]);
+
+  assert.equal(await issuedNumber(invoiceId), null);
+  assert.equal(await sequenceValue(org.organizationId), before);
+});
+
+test("re-posting an already-issued invoice never renumbers it", async () => {
+  const [invoiceId] = await insertInvoices(pool, org, 1, "NUM-REPOST");
+  await finalizeThroughTrigger(invoiceId, randomUUID());
+  const first = await issuedNumber(invoiceId);
+  const afterFirst = await sequenceValue(org.organizationId);
+
+  // sent -> partial -> paid: two more status changes, both in the issued set.
+  await pool.query(`UPDATE "invoice" SET "status" = 'partial' WHERE "id" = $1`, [invoiceId]);
+  await pool.query(`UPDATE "invoice" SET "status" = 'paid' WHERE "id" = $1`, [invoiceId]);
+
+  assert.equal(await issuedNumber(invoiceId), first, "the number must not change");
+  assert.equal(await issuedRowCount(invoiceId), 1, "exactly one ISSUED row");
+  assert.equal(
+    await sequenceValue(org.organizationId),
+    afterFirst,
+    "and no further counter values were consumed"
   );
-  const second = await appDb.transaction((tx) =>
-    issueBirNumber(tx, {
-      organizationId: org.organizationId,
-      invoiceId,
-      issueDate: ISSUE_DATE,
-    })
-  );
-
-  assert.equal(first.alreadyIssued, false);
-  assert.equal(second.alreadyIssued, true);
-  assert.equal(second.number, first.number, "a retried finalize must not renumber");
-  assert.equal(await issueCount(invoiceId), 1, "only one ISSUED row per invoice");
-
-  // And the retry did not consume a counter value.
-  const value = await sequenceValue(org.organizationId);
-  assert.equal(counterOf(first.number), value);
 });

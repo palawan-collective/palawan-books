@@ -50,6 +50,13 @@
       "when": 1792890876821,
       "tag": "0006_bir_numbering",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792898894894,
+      "tag": "0007_bir_compliance",
+      "breakpoints": true
     }
   ]
 }

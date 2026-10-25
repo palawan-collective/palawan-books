@@ -14,34 +14,71 @@
  * `import`/`export ... from` would be hoisted and evaluated before the
  * assignment below.
  *
+ * Object-storage settings are seeded here too, because `lib/api/backup-storage.ts`
+ * reads them at module load as well. They mirror docker-compose.yml's MinIO
+ * defaults and are overridable from `.env.local`.
+ *
  * Consequences worth knowing:
  * - Tests exercise the real modules against the real schema, not a reimplementation.
  * - The app pool (max 10) and the helper pool from ./db are separate connections
  *   to the same database. That is intended: the helper owns schema lifecycle.
  * - Each test file runs in its own process (node --test), so the pool dies with it.
  */
-import { resolveTestDatabaseUrl } from "./db";
+import { readEnvLocal, resolveTestDatabaseUrl } from "./db";
 
 process.env.DATABASE_URL = resolveTestDatabaseUrl();
 
-const [dbModule, actorModule, sequenceModule, registerModule] = await Promise.all([
+const envFile = readEnvLocal();
+process.env.S3_REGION ??= envFile.S3_REGION ?? "us-east-1";
+process.env.S3_ENDPOINT ??= envFile.S3_ENDPOINT ?? "http://localhost:9000";
+process.env.S3_ACCESS_KEY_ID ??= envFile.S3_ACCESS_KEY_ID ?? "minioadmin";
+process.env.S3_SECRET_ACCESS_KEY ??= envFile.S3_SECRET_ACCESS_KEY ?? "minioadmin";
+process.env.S3_BUCKET ??= envFile.S3_BUCKET ?? "dubbl";
+
+const [
+  dbModule,
+  actorModule,
+  sequenceModule,
+  registerModule,
+  rolesModule,
+  plansModule,
+  checkLimitModule,
+  archiveExportModule,
+  archiveRunModule,
+  backupStorageModule,
+] = await Promise.all([
   import("../../lib/db"),
   import("../../lib/bir/audit/with-actor"),
   import("../../lib/bir/numbering/sequence"),
   import("../../lib/bir/numbering/register"),
+  import("../../lib/bir/roles"),
+  import("../../lib/plans"),
+  import("../../lib/api/check-limit"),
+  import("../../lib/bir/archive/export"),
+  import("../../lib/bir/archive/run"),
+  import("../../lib/api/backup-storage"),
 ]);
 
 /** The application's drizzle instance, bound to the test database. */
 export const appDb = dbModule.db;
 
 export const { withActor, setBirActor, actorFromRequest } = actorModule;
-export const {
-  getNextBirNumber,
-  getBirSequenceValue,
-  formatBirInvoiceNumber,
-  yearFromDocumentDate,
-} = sequenceModule;
+export const { getBirSequenceValue, formatBirInvoiceNumber, yearFromDocumentDate } =
+  sequenceModule;
 export const { issueBirNumber, voidBirNumber, findIssuedBirNumber } = registerModule;
+export const {
+  birRoleOf,
+  birRoleAtLeast,
+  requireBirRole,
+  assertBirVoidAllowed,
+  BIR_ARCHIVE_ROLE,
+  BIR_ROLE_DESCRIPTIONS,
+} = rolesModule;
+export const { applyBirRetention, isBirTenant, BIR_AUDIT_LOG_DAYS } = plansModule;
+export const { getOrgPlanLimits } = checkLimitModule;
+export const { buildBirArchive, defaultArchiveYear } = archiveExportModule;
+export const { runBirArchiveForOrg, birArchiveKeyPrefix } = archiveRunModule;
+export const { uploadBackup, downloadBackup } = backupStorageModule;
 
 /**
  * Close the application pool.

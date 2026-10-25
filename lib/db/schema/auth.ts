@@ -157,6 +157,11 @@ export const organization = pgTable("organization", {
   taxRegime: text("tax_regime"),
   // Duplicate supplier-invoice handling: 'off' | 'warn' | 'block' | 'hold'.
   duplicateBillStrategy: text("duplicate_bill_strategy").notNull().default("warn"),
+  // BIR tenant flag. When true the organization is treated as a Philippine BIR
+  // taxpayer: audit retention is not capped by the billing plan window, the
+  // document register is authoritative, and the archive job targets it. Default
+  // false so non-BIR organizations keep dubbl's normal behaviour.
+  birEnabled: boolean("bir_enabled").notNull().default(false),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { mode: "date" }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { mode: "date" }),

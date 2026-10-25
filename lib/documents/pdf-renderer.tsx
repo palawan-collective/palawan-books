@@ -40,6 +40,15 @@ export interface PdfLineItem {
 
 export interface PdfInvoiceData {
   invoiceNumber: string;
+  /**
+   * BIR CAS: the registered series number from `bir_document_register`.
+   * Tri-state, matching lib/documents/pdf-generator.ts:
+   *   undefined — caller did not consult the register: print no BIR row.
+   *   null      — caller looked and found none: "DRAFT — NO BIR NUMBER".
+   *   string    — the issued number: "BIR Invoice No: INV-2026-000001".
+   * Only invoice callers pass this; quote/credit-note callers leave undefined.
+   */
+  birInvoiceNumber?: string | null;
   issueDate: string;
   dueDate: string;
   lines: PdfLineItem[];
@@ -223,6 +232,23 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
             <Text style={[s.metaLabel, { fontFamily: "Helvetica-Bold" }]}>{labels?.numberLabel ?? "Invoice number"}</Text>
             <Text style={s.metaValue}>{inv.invoiceNumber}</Text>
           </View>
+          {/* BIR CAS: a Philippine invoice must carry its registered series
+              number. Absent (undefined) prints nothing; null means the caller
+              checked the register and the document is still a draft. */}
+          {inv.birInvoiceNumber !== undefined && (
+            <View style={s.metaRow}>
+              <Text style={[s.metaLabel, { fontFamily: "Helvetica-Bold" }]}>BIR Invoice No</Text>
+              {inv.birInvoiceNumber === null ? (
+                <Text style={[s.metaValue, { color: "#b45309", fontFamily: "Helvetica-Bold" }]}>
+                  DRAFT — NO BIR NUMBER
+                </Text>
+              ) : (
+                <Text style={[s.metaValue, { fontFamily: "Helvetica-Bold" }]}>
+                  {inv.birInvoiceNumber}
+                </Text>
+              )}
+            </View>
+          )}
           <View style={s.metaRow}>
             <Text style={s.metaLabel}>Date of issue</Text>
             <Text style={{ fontSize: 9 }}>{inv.issueDate}</Text>

@@ -298,6 +298,43 @@ export function getEffectiveLimits(sub: {
   };
 }
 
+/**
+ * BIR audit retention, in days.
+ *
+ * A Philippine BIR taxpayer must be able to produce its books for ten years.
+ * The billing plan's audit window (30 days free / 365 days pro) must therefore
+ * never truncate the trail for a BIR tenant — Infinity means "do not clamp",
+ * which is what the audit-log endpoint already understands. (In self-hosted
+ * mode, where no Stripe key is configured, this is already Infinity for every
+ * organization; the override matters for a Stripe-configured deployment.)
+ */
+export const BIR_AUDIT_LOG_DAYS = Infinity;
+
+/**
+ * Is this a BIR tenant?
+ *
+ * The organization flag is authoritative. `IS_BIR_TENANT=true` is a deployment
+ * fallback for a single-tenant self-hosted install, where every organization in
+ * the database is the same taxpayer.
+ */
+export function isBirTenant(orgFlag?: boolean | null): boolean {
+  if (orgFlag === true) return true;
+  return process.env.IS_BIR_TENANT === "true";
+}
+
+/**
+ * Raise a plan's audit retention to the BIR floor when the tenant is BIR.
+ * Pure: takes limits in, returns limits out, no database access.
+ */
+export function applyBirRetention<T extends { auditLogDays: number }>(
+  limits: T,
+  birEnabled: boolean
+): T {
+  if (!birEnabled) return limits;
+  if (limits.auditLogDays >= BIR_AUDIT_LOG_DAYS) return limits;
+  return { ...limits, auditLogDays: BIR_AUDIT_LOG_DAYS };
+}
+
 export function hasPermission(
   roleOrPermissions: MemberRole | string[],
   permission: string

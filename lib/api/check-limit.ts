@@ -1,7 +1,15 @@
 import { db } from "@/lib/db";
 import { subscription, document, attachment, organization, documentEmailLog } from "@/lib/db/schema";
 import { eq, and, gte, sql, isNull } from "drizzle-orm";
-import { getEffectiveLimits, PLAN_LIMITS, STORAGE_PLANS, type PlanName, type StoragePlanName } from "@/lib/plans";
+import {
+  applyBirRetention,
+  getEffectiveLimits,
+  isBirTenant,
+  PLAN_LIMITS,
+  STORAGE_PLANS,
+  type PlanName,
+  type StoragePlanName,
+} from "@/lib/plans";
 import type { PgTable, PgColumn } from "drizzle-orm/pg-core";
 
 export class LimitExceededError extends Error {
@@ -15,20 +23,31 @@ export async function getOrgPlanLimits(orgId: string) {
   const sub = await db.query.subscription.findFirst({
     where: eq(subscription.organizationId, orgId),
   });
-  const limits = getEffectiveLimits(
-    sub
-      ? {
-          plan: sub.plan as PlanName,
-          overrideMembers: sub.overrideMembers,
-          overrideStorageMb: sub.overrideStorageMb,
-          overrideContacts: sub.overrideContacts,
-          overrideInvoicesPerMonth: sub.overrideInvoicesPerMonth,
-          overrideProjects: sub.overrideProjects,
-          overrideBankAccounts: sub.overrideBankAccounts,
-          overrideMultiCurrency: sub.overrideMultiCurrency,
-          overrideEntriesPerMonth: sub.overrideEntriesPerMonth,
-        }
-      : null
+
+  // BIR tenants are not bound by the plan's audit-log window (30/365 days): the
+  // record must survive ten years whatever plan they are on.
+  const org = await db.query.organization.findFirst({
+    where: eq(organization.id, orgId),
+    columns: { birEnabled: true },
+  });
+
+  const limits = applyBirRetention(
+    getEffectiveLimits(
+      sub
+        ? {
+            plan: sub.plan as PlanName,
+            overrideMembers: sub.overrideMembers,
+            overrideStorageMb: sub.overrideStorageMb,
+            overrideContacts: sub.overrideContacts,
+            overrideInvoicesPerMonth: sub.overrideInvoicesPerMonth,
+            overrideProjects: sub.overrideProjects,
+            overrideBankAccounts: sub.overrideBankAccounts,
+            overrideMultiCurrency: sub.overrideMultiCurrency,
+            overrideEntriesPerMonth: sub.overrideEntriesPerMonth,
+          }
+        : null
+    ),
+    isBirTenant(org?.birEnabled)
   );
   return { sub, limits };
 }

@@ -17,14 +17,20 @@ const s3 = new S3Client({
 
 const bucket = process.env.S3_BUCKET || "dubbl";
 
-export async function uploadBackup(key: string, data: string): Promise<number> {
+export async function uploadBackup(
+  key: string,
+  data: string,
+  // Defaults to JSON so every existing caller is unaffected. BIR archive
+  // artefacts (e.g. a CSV Sales Book) pass their real type.
+  contentType: string = "application/json"
+): Promise<number> {
   const body = Buffer.from(data, "utf-8");
   await s3.send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
       Body: body,
-      ContentType: "application/json",
+      ContentType: contentType,
     })
   );
   return body.length;

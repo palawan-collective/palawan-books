@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { invoice, journalEntry, journalLine } from "@/lib/db/schema";
+import { invoice, journalEntry, journalLine, birDocumentRegister } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { getAuthContext } from "@/lib/api/auth-context";
 import { requireRole } from "@/lib/api/require-role";
@@ -11,6 +11,7 @@ import { assertNotLocked } from "@/lib/api/period-lock";
 import { getNextEntryNumber, createCogsJournalEntry } from "@/lib/api/journal-automation";
 import { setBirActor, actorFromRequest } from "@/lib/bir/audit/with-actor";
 import { voidBirNumber } from "@/lib/bir/numbering/register";
+import { assertBirVoidAllowed } from "@/lib/bir/roles";
 
 export async function POST(
   request: Request,
@@ -63,13 +64,21 @@ export async function POST(
 
     const stockLines = wasPosted ? found.lines.filter((l) => l.inventoryItemId) : [];
 
-    // BIR requires a cancelled document to carry an explanation. The body is
-    // optional so existing callers keep working; a BIR-numbered invoice voided
-    // without one still records the cancellation, it just says so plainly rather
-    // than inventing a reason.
     const rawBody = (await request.json().catch(() => ({}))) as { reason?: unknown };
     const voidReason =
       typeof rawBody.reason === "string" ? rawBody.reason.trim() : "";
+
+    // BIR: a Viewer may never cancel a document; a BIR-numbered document may
+    // only be cancelled with a recorded reason. Drafts carry no number, so a
+    // draft void still needs neither a reason nor a register row.
+    const birIssue = await db.query.birDocumentRegister.findFirst({
+      where: and(
+        eq(birDocumentRegister.invoiceId, id),
+        eq(birDocumentRegister.action, "ISSUED")
+      ),
+      columns: { birInvoiceNumber: true },
+    });
+    assertBirVoidAllowed(ctx, Boolean(birIssue), voidReason);
 
     const [updated] = await db.transaction(async (tx) => {
       // BIR: attribute the audit rows written by this transaction to the caller.
@@ -139,10 +148,13 @@ export async function POST(
       // number — the series never reuses one — and the register gains a VOID row
       // that supersedes the ISSUED one. No-op for a draft that never carried a
       // number, in which case nothing is written.
+      // voidReason is guaranteed non-empty here for any invoice that carries a
+      // number (assertBirVoidAllowed above); for a draft, voidBirNumber returns
+      // null before it looks at the reason, and no row is written.
       await voidBirNumber(tx, {
         organizationId: ctx.organizationId,
         invoiceId: id,
-        reason: voidReason || "Voided without a stated reason",
+        reason: voidReason,
       });
 
       return tx

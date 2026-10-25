@@ -95,3 +95,55 @@ modified. BIR functionality is additive and lives beside the core.
 | Four other code paths issue an invoice (draft → sent) without allocating a BIR number, so they would produce an unnumbered issued document. | `app/api/v1/invoices/bulk/route.ts:138,148,207`; `app/api/v1/bulk/invoices/send/route.ts:24`; `lib/mcp/tools/bulk.ts:350,473,481`; `lib/api/recurring-generate.ts:220`; `lib/integrations/stripe/sync.ts:517,1942`. Only `invoices/[id]/send` is hooked. |
 | The emailed PDF attachment is rendered by `send/route.ts` *before* the transaction that allocates the number, so the first send's attachment cannot show a BIR number. | `app/api/v1/invoices/[id]/send/route.ts` — email block precedes the `db.transaction`. |
 | The react-pdf renderer and the customer portal PDF do not show the BIR number. | `lib/documents/pdf-renderer.tsx`. |
+
+---
+
+## Commit 1.3 — Numbering trigger, roles, retention and archive
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `drizzle/0007_bir_compliance.sql` | Migration: `organization.bir_enabled`, `bir_document_register.actor_id`, `bir_current_actor()`, `bir_issue_invoice_number()`, and the finalize/insert triggers that issue numbers. |
+| `drizzle/meta/0007_snapshot.json` | Drizzle-kit snapshot for 0007. Generated. |
+| `lib/bir/roles.ts` | BIR role mapping (Admin / Bookkeeper / Viewer) derived from dubbl permissions, plus `requireBirRole()` and `assertBirVoidAllowed()`. Pure policy, no queries. |
+| `lib/bir/archive/export.ts` | Builds the archive: payload JSON, Sales Book CSV, manifest with sha256 checksums, year cut-off. |
+| `lib/bir/archive/run.ts` | Uploads the three artefacts to object storage; per-org and all-BIR-orgs entry points. |
+| `trigger/bir-archive.ts` | `bir-archive` monthly schedule (03:00, 1st of month) and `bir-archive-manual` task. |
+| `app/api/v1/bir/archive/run/route.ts` | `POST /api/v1/bir/archive/run` — synchronous manual run, Admin-only, for testing without waiting a month. |
+| `tests/bir/roles.test.ts` | The role mapping, the ranked guards, the 403s, and the void-reason rules. |
+| `tests/bir/tenant.test.ts` | `applyBirRetention` / `isBirTenant`, and `getOrgPlanLimits` actually consulting `bir_enabled`. |
+| `tests/bir/archive.test.ts` | Archive contents, year boundary, CSV columns and figures, manifest checksums, JSON round-trip, plus a storage round-trip that skips when MinIO is absent. |
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `drizzle/meta/_journal.json` | Registered migration `0007_bir_compliance`. Generated. |
+| `lib/db/schema/bir.ts` | Added `bir_document_register.actor_id` (who issued/cancelled, from the session, NULL for automated paths). |
+| `lib/db/schema/auth.ts` | Added `organization.bir_enabled` (boolean, default false). Pure additive column. |
+| `lib/bir/numbering/sequence.ts` | **Allocation removed** — it now lives in SQL. Keeps the format specification (`formatBirInvoiceNumber`) and the counter read helper. One implementation, not two. |
+| `lib/bir/numbering/register.ts` | `issueBirNumber()` delegates to `bir_issue_invoice_number()` (programmatic/backfill entry point); `voidBirNumber()` records `actor_id`. |
+| `lib/plans.ts` | Added `BIR_AUDIT_LOG_DAYS`, `isBirTenant()`, `applyBirRetention()` — pure. |
+| `lib/api/check-limit.ts` | `getOrgPlanLimits()` consults `organization.bir_enabled` and lifts the audit window. |
+| `lib/api/backup-storage.ts` | `uploadBackup()` takes an optional content type (CSV needs `text/csv`). Backwards compatible. |
+| `app/api/v1/invoices/[id]/send/route.ts` | Removed the `issueBirNumber()` call — the trigger issues the number. Keeps `setBirActor` (the trigger reads it), adds `requireBirRole(ctx, "Bookkeeper")`, and reads the issued number back for the response. |
+| `app/api/v1/invoices/[id]/void/route.ts` | Adds `assertBirVoidAllowed()`: Bookkeeper at minimum, and a reason is mandatory for a numbered invoice. |
+| `app/api/v1/invoices/[id]/pdf/route.ts` | Passes the register number through to the react-pdf renderer. |
+| `lib/documents/pdf-renderer.tsx` | Renders `BIR Invoice No: …` / `DRAFT — NO BIR NUMBER` in the generated PDF. |
+| `tests/helpers/db.ts` | Exported `readEnvLocal` for reuse by the app-db harness. |
+| `tests/helpers/app-db.ts` | Seeds S3/MinIO settings, exposes roles/plans/archive/backup-storage modules, drops the removed `getNextBirNumber`. |
+| `tests/bir/numbering.test.ts` | Rewritten around the trigger: raw-SQL issuance, concurrency, rollback, non-issuing status changes, no renumbering. |
+| `tests/bir/actor.test.ts` | Finalizes through the trigger and asserts the actor on the **register** row as well as the audit row. |
+| `tests/bir/audit-coverage.test.ts` | 1.1 tripwire narrowed from `/\blogAudit\b/` to `/\blogAudit\s*\(/` so prose in comments stops failing it. |
+| `tests/bir/void.test.ts` | Wiring tripwire updated to the new architecture: the send route must NOT allocate, and must set the actor and enforce the role. |
+
+### Known gaps carried into Commit 1.4
+
+| Gap | Evidence |
+|---|---|
+| The storage round-trip test **skips** on this machine: `minio/minio` cannot be pulled through Docker's proxy here. The export half is fully tested; the upload half is one call into dubbl's existing backup client. | `tests/bir/archive.test.ts` — "MinIO is not reachable at localhost:9000". |
+| No MCP tool for the archive endpoint, which the repo's `AGENTS.md` convention otherwise requires for user-facing features. Deliberately deferred as an ops/admin surface. | `app/api/v1/bir/archive/run/route.ts`. |
+| Voiding is **not** trigger-driven, unlike issuing. A script that runs `UPDATE invoice SET status = 'void'` writes no VOID register row, so the series record would be incomplete. Symmetry gap, not yet closed. | Only `app/api/v1/invoices/[id]/void/route.ts` is hooked. |
+| dubbl's void UI sends no reason, so voiding a finalized invoice from the UI now returns 400 until the UI collects one. | `assertBirVoidAllowed()` in `lib/bir/roles.ts`. |
+| The emailed PDF attachment and the customer portal PDF still show no BIR number (accepted decision: the `?format=pdf` download is the official record). | `lib/documents/pdf-renderer.tsx` callers. |
