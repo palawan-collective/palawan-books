@@ -105,15 +105,7 @@ export interface BirArchive {
   untilYear: number;
 }
 
-function csvCell(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  const text = String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-function csvRow(cells: unknown[]): string {
-  return cells.map(csvCell).join(",");
-}
+import { csvRow } from "@/lib/bir/csv";
 
 /**
  * Sales Book columns — Date, Invoice No., BIR Invoice No., Customer TIN,

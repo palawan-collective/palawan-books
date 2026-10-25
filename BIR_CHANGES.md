@@ -436,6 +436,62 @@ buyer must be able to see whether VAT is already inside the total.
 | `node --test tests/documents/pdf-bir-fields.test.ts` | 8 tests, 8 pass, 0 fail. |
 | `npx tsc --noEmit` | Only the 4 pre-existing `fumadocs` errors. |
 
+## Phase 3.2 — The four BIR reports
+
+Four report builders and one export route. The builders return data, not HTTP;
+the route decides who may read it. Nothing here touches ledger logic, and no
+accounting table was modified.
+
+### Added (tracked)
+
+| Path | Reason |
+|---|---|
+| `lib/bir/csv.ts` | `csvCell` / `csvRow` / `toCsv`. One escaper for every BIR file: the archive's Sales Book and the quarterly Sales Book are the same document to an examiner, and two escapers would eventually disagree about a comma in a customer name. |
+| `lib/bir/reports/sales-book.ts` | Date range → rows + totals. Reads the BIR series number from `bir_document_register`, not from `invoice.invoiceNumber`. |
+| `lib/bir/reports/purchase-book.ts` | Date range → rows + totals. Reproduces the **supplier's** invoice number, warns when it is missing. |
+| `lib/bir/reports/vat-2550q.ts` | Quarter → box values. Sales split from `invoice_line` → `tax_rate.kind`; VAT amounts from the 2200/1500 control accounts. |
+| `lib/bir/reports/trial-balance.ts` | Date range → per-account period movement **and** closing balance, with a balancing total. |
+| `lib/bir/reports/index.ts` | `buildBirReport(type, orgId, params)` → `{ json, csv, filename, period, title }` for all four. |
+| `app/api/v1/bir/reports/[type]/route.ts` | `GET` with `startDate`/`endDate` or `year`+`quarter`, `format=json\|csv`, `requireRole(ctx, "view:data")`. |
+| `tests/bir/reports.test.ts` | 9 tests over a real Postgres: classification, totals, void/draft handling, CSV quoting, ledger-derived VAT, balanced trial balance, filename, parameter errors. |
+
+### Modified (tracked)
+
+| Path | Reason |
+|---|---|
+| `lib/bir/archive/export.ts` | Uses the shared `csvRow` instead of its own copy. No behaviour change. |
+
+### Decisions worth knowing
+
+| Decision | Why |
+|---|---|
+| Drafts are excluded from every report. Voided documents are **listed with their status** but contribute nothing to totals. | A draft is not a document. A voided invoice keeps its number forever, so it cannot vanish from the book — it just must not be counted as a sale. |
+| The Purchase Book leaves the "Supplier Invoice No." cell **blank** when it was never captured. | Putting our internal `billNumber` in the supplier's column would read as a supplier document number to an examiner. The bill number has its own column, and a warning says how many are missing. |
+| 2550Q box numbers and labels come from `getTaxProfileByCountry("PH").returnBoxes`. | That mapping already exists in the repo and mirrors the 2550Q. A second copy of a form layout drifts the moment BIR revises the form. |
+| Sales lines with no tax rate land in an `unclassified` bucket, counted in total sales but in no vatable / zero-rated / exempt box, and raise a warning. | Guessing them into "exempt" would understate VATable sales on a filed return. |
+| Boxes that cannot be derived (17–22 input tax split, 27 carry-over) are returned as `null` and printed **empty**, never as `0.00`. | A fabricated zero on a tax return is a false statement; an empty box is an acknowledged gap. |
+| Output VAT comes from the 2200 ledger; the box-12B figure is reconciled against the sum of line tax and a non-zero difference is surfaced. | Document lines miss manual journals and credit notes; the ledger misses a sale whose tax was never posted. Disagreement is information, not noise. |
+| A trial balance is a **statement**, so its CSV carries a `TOTAL` row. Every other BIR CSV stays one-row-per-document so it can be re-imported. | The proof that debits equal credits is the point of the report. |
+| `2550q` requires `year` + `quarter`; the other three require `startDate` + `endDate`. Bad parameters return 400 with a message a human can act on. | A free date range cannot be filed as a 2550Q. |
+
+### Known gaps carried forward
+
+| Gap | Evidence |
+|---|---|
+| 2550Q boxes 17–22 (input tax by goods/services/capital goods/importation) and 27 (prior-quarter carry-over) are empty. Box 28 therefore assumes zero carry-over. | The ledger records total input VAT on 1500 but not the category, and no carry-over balance is stored. Needs a schema decision, not a query fix. |
+| Multi-currency books: totals are expressed in the first non-void row's currency (falling back to the org default). | A BIR book is a peso book. Mixed-currency totals are a real limitation and are not silently blended. |
+| The BIR number on a voided invoice is not looked up when the register holds only a VOID row. | `buildSalesBook` reads `action = 'ISSUED'`; a VOID-only invoice shows a blank BIR number. Low risk (issuing precedes voiding) but worth a follow-up. |
+
+### Verification (Phase 3.2)
+
+| Gate | Result |
+|---|---|
+| `node --test tests/bir/reports.test.ts` | 9 tests, 9 pass, 0 fail. |
+| `pnpm test` | 128 tests, 127 pass, 1 skipped (MinIO), 0 fail. |
+| `npx tsc --noEmit` | Clean. |
+| `pnpm lint` | 167 problems, 0 errors — identical to the pre-3.1 baseline. |
+
+
 
 
 
