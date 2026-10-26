@@ -131,6 +131,17 @@ function SignInContent() {
     }
   }
 
+  // Demo presentation mode: walk straight in — no clicks at all. Runs once
+  // per tab session (the guard prevents a loop if a session is ever
+  // rejected); the button above stays as the manual fallback.
+  useEffect(() => {
+    if (!isDemoMode) return;
+    if (sessionStorage.getItem("demoAutoEnter")) return;
+    sessionStorage.setItem("demoAutoEnter", "1");
+    void handleDemoLogin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function handleDevLogin() {
     setError("");
     setDevLoading(true);
