@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BrandLoader } from "@/components/dashboard/brand-loader";
+import EmployeeImportDrawer from "@/components/dashboard/employee-import-drawer";
 import { ContentReveal } from "@/components/ui/content-reveal";
 import { useDebounce } from "@/lib/hooks/use-debounce";
 import { useDocumentTitle } from "@/lib/hooks/use-document-title";
@@ -68,6 +69,7 @@ export default function EmployeesPage() {
   const router = useRouter();
   const { open: openDrawer } = useCreateDrawer();
   const [employees, setEmployees] = useState<Employee[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refetching, setRefetching] = useState(false);
   const [fetchKey, setFetchKey] = useState(0);
@@ -221,6 +223,9 @@ export default function EmployeesPage() {
               >
                 <Plus className="mr-2 size-4" />
                 Add Employee
+              </Button>
+              <Button size="lg" variant="outline" onClick={() => setImportOpen(true)} className="shadow-md">
+                Import from CSV
               </Button>
             </motion.div>
           </div>
@@ -387,5 +392,6 @@ export default function EmployeesPage() {
         </MotionConfig>
       )}
     </ContentReveal>
+    <EmployeeImportDrawer open={importOpen} onOpenChange={setImportOpen} />
   );
 }
