@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
-import { subscription, invoice, payment, paymentAllocation } from "@/lib/db/schema";
+import { subscription, invoice, payment } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { stripe } from "@/lib/stripe";
+import {
+  InvoicePaymentError,
+  recordInvoicePayment,
+} from "@/lib/api/invoice-payment";
 import type Stripe from "stripe";
 
 function getItemPeriod(sub: Stripe.Subscription) {
@@ -137,41 +141,34 @@ export async function POST(request: Request) {
             if (existingPayment) break;
           }
 
-          const paymentNumber = `PMT-${Date.now().toString(36).toUpperCase()}`;
-
-          const [newPayment] = await db
-            .insert(payment)
-            .values({
+          // Shared with the manual form and the PH PSP webhooks: records the
+          // payment, allocates it, posts DR Bank / CR AR, and updates the
+          // invoice in one transaction. The previous version inserted the
+          // payment and marked the invoice paid without touching the ledger,
+          // leaving the receivable on the books after the cash arrived.
+          try {
+            await recordInvoicePayment({
               organizationId: inv.organizationId,
-              contactId: inv.contactId,
-              paymentNumber,
-              type: "received",
-              date: new Date().toISOString().slice(0, 10),
+              invoiceId: inv.id,
               amount: inv.amountDue,
+              date: new Date().toISOString().slice(0, 10),
               method: "card",
-              reference: `Stripe: ${session.payment_intent || session.id}`,
-              currencyCode: inv.currencyCode,
+              reference: `Stripe: ${piId || session.id}`,
               stripePaymentIntentId: piId,
-            })
-            .returning();
-
-          await db.insert(paymentAllocation).values({
-            paymentId: newPayment.id,
-            documentType: "invoice",
-            documentId: inv.id,
-            amount: inv.amountDue,
-          });
-
-          await db
-            .update(invoice)
-            .set({
-              amountPaid: inv.amountPaid + inv.amountDue,
-              amountDue: 0,
-              status: "paid",
-              paidAt: new Date(),
-              updatedAt: new Date(),
-            })
-            .where(eq(invoice.id, inv.id));
+            });
+          } catch (err) {
+            if (err instanceof InvoicePaymentError) {
+              // Permanent: the invoice was already paid, the period is locked,
+              // or the amount no longer matches. Retrying cannot fix it, so
+              // acknowledge and leave the invoice unpaid for a human.
+              console.warn(
+                `[stripe webhook] payment not recorded for invoice ${inv.id}: ${err.message}`
+              );
+            } else {
+              // Transient — let Stripe retry.
+              throw err;
+            }
+          }
         }
       }
       break;

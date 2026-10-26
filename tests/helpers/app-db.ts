@@ -52,6 +52,7 @@ const [
   taxProfilesModule,
   journalAutomationModule,
   taxCalculatorModule,
+  invoicePaymentModule,
 ] = await Promise.all([
   import("../../lib/db"),
   import("../../lib/bir/audit/with-actor"),
@@ -69,6 +70,7 @@ const [
   import("../../lib/api/tax-profiles"),
   import("../../lib/api/journal-automation"),
   import("../../lib/api/tax-calculator"),
+  import("../../lib/api/invoice-payment"),
 ]);
 
 /** The application's drizzle instance, bound to the test database. */
@@ -107,6 +109,12 @@ export const { createInvoiceJournalEntry, splitGrossTax } = journalAutomationMod
 
 /** The same inclusive split the invoice route applies to each line. */
 export const { calcTaxInclusive, computeLineAmounts } = taxCalculatorModule;
+
+/**
+ * Invoice payment posting — the one path every "money received" caller uses
+ * (manual form, Stripe webhook, PH PSP webhooks).
+ */
+export const { recordInvoicePayment, InvoicePaymentError } = invoicePaymentModule;
 
 /**
  * Close the application pool.
