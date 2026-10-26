@@ -59,6 +59,7 @@ interface ProvidersConfig {
   apple: boolean;
   registrationMode: string;
   allowedDomains: string;
+  cafeMotoDemo?: boolean;
 }
 
 function SignInContent() {
@@ -81,11 +82,12 @@ function SignInContent() {
     fetch("/api/auth/providers-config")
       .then((r) => r.json())
       .then(setProviders)
-      .catch(() => setProviders({ google: false, apple: false, registrationMode: "open", allowedDomains: "" }));
+      .catch(() => setProviders({ google: false, apple: false, registrationMode: "open", allowedDomains: "", cafeMotoDemo: isDemoMode }));
   }, []);
 
   const hasOAuth = providers?.google || providers?.apple;
   const registrationDisabled = providers?.registrationMode === "disabled";
+  const demoEnabled = isDemoMode || providers?.cafeMotoDemo === true;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -120,11 +122,30 @@ function SignInContent() {
     setDemoLoading(true);
     try {
       const res = await fetch("/api/demo-login", { method: "POST" });
-      if (!res.ok) throw new Error("Demo entry failed — is the demo seeded?");
-      const { organizationId } = await res.json();
-      if (organizationId) localStorage.setItem("activeOrgId", organizationId);
-      router.push("/dashboard");
-      router.refresh();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.error ?? "Demo entry failed — is the demo seeded?");
+      }
+      if (data?.organizationId) {
+        localStorage.setItem("activeOrgId", data.organizationId);
+      }
+
+      // Do not navigate on hope: first prove this browser actually stored
+      // and returned the session cookie. Embedded previews can reject
+      // cookies even when the login endpoint returns 200; without this
+      // check the button appears stuck on "Opening…" after middleware
+      // bounces /dashboard back to /sign-in.
+      const sessionRes = await fetch("/api/auth/session", { cache: "no-store" });
+      const session = await sessionRes.json().catch(() => null);
+      if (!session?.user) {
+        throw new Error(
+          "The demo sign-in did not stick in this browser. Open the demo link in its own browser tab, then try again."
+        );
+      }
+
+      // A full navigation makes the browser send the fresh cookie through
+      // middleware exactly as a normal top-level visit would.
+      window.location.assign("/dashboard");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Demo entry failed");
       setDemoLoading(false);
@@ -135,12 +156,11 @@ function SignInContent() {
   // per tab session (the guard prevents a loop if a session is ever
   // rejected); the button above stays as the manual fallback.
   useEffect(() => {
-    if (!isDemoMode) return;
+    if (!demoEnabled) return;
     if (sessionStorage.getItem("demoAutoEnter")) return;
     sessionStorage.setItem("demoAutoEnter", "1");
     void handleDemoLogin();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [demoEnabled]);
 
   async function handleDevLogin() {
     setError("");
@@ -186,7 +206,7 @@ function SignInContent() {
         </p>
       </motion.div>
 
-      {isDemoMode && (
+      {demoEnabled && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -211,7 +231,7 @@ function SignInContent() {
         </motion.div>
       )}
 
-      {isDev && (
+      {isDev && !demoEnabled && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

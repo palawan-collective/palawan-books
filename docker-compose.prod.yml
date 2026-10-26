@@ -30,6 +30,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      demo-seed:
+        condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
       # node is in the image; curl and wget are not guaranteed. 127.0.0.1 keeps
@@ -53,6 +55,11 @@ services:
       # answers every /api/auth/* call with a 500 "Server error" page. Dev mode
       # trusts the host automatically, so this only ever bites a real deploy.
       AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
+
+      # Cafe Moto public demo. Leave unset on the customer deployment; set
+      # only on a dedicated demo stack with its own database.
+      CAFE_MOTO_DEMO_ENABLED: ${CAFE_MOTO_DEMO_ENABLED:-}
+      DEMO_AUTOLOGIN_EMAIL: ${DEMO_AUTOLOGIN_EMAIL:-cafemoto@demo.com}
 
       # Object storage. Defaults point at the minio service below.
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
@@ -152,6 +159,34 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    restart: "no"
+
+  # One-shot Cafe Moto demo seed. It normally exits immediately. On the
+  # dedicated demo stack (CAFE_MOTO_DEMO_ENABLED=1) it applies migrations
+  # and seeds the demo organization before `web` is allowed to start. The
+  # seeder is idempotent, so repeat deployments do not duplicate data.
+  demo-seed:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        if [ "$$CAFE_MOTO_DEMO_ENABLED" = "1" ]; then
+          pnpm db:migrate &&
+          CAFE_MOTO_ALLOW=1 ./node_modules/.bin/tsx scripts/seed-cafe-moto.ts;
+        else
+          echo "Cafe Moto demo disabled; skipping seed.";
+        fi
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      CAFE_MOTO_DEMO_ENABLED: ${CAFE_MOTO_DEMO_ENABLED:-}
+      CAFE_MOTO_ANCHOR_DATE: ${CAFE_MOTO_ANCHOR_DATE:-}
+      CAFE_MOTO_PASSWORD: ${CAFE_MOTO_PASSWORD:-}
     restart: "no"
 
 volumes:

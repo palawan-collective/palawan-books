@@ -154,6 +154,7 @@ export default function EmployeesPage() {
 
   if (employees.length === 0) {
     return (
+      <>
       <ContentReveal className="space-y-6">
         {/* Visual empty state */}
         <div className="relative overflow-hidden rounded-2xl border border-dashed border-emerald-200 dark:border-emerald-900/50">
@@ -253,10 +254,13 @@ export default function EmployeesPage() {
           ))}
         </motion.div>
       </ContentReveal>
+      <EmployeeImportDrawer open={importOpen} onOpenChange={setImportOpen} />
+      </>
     );
   }
 
   return (
+    <>
     <ContentReveal className="space-y-6">
       {/* Toolbar */}
       <div className="flex flex-col gap-3">
@@ -393,5 +397,6 @@ export default function EmployeesPage() {
       )}
     </ContentReveal>
     <EmployeeImportDrawer open={importOpen} onOpenChange={setImportOpen} />
+    </>
   );
 }

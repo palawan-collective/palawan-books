@@ -1,8 +1,9 @@
 # 100% Cafe Moto — Testing Checklist
 
-Work top to bottom; each line names a real record in the demo. Sign in as the
-**owner** (`cafemoto@demo.com` / `CafeMoto150XR!`) unless a step says
-otherwise. All six logins use the same password.
+Work top to bottom; each line names a real record in the demo. On the public
+demo site, open `https://cafe-moto.95.111.195.112.sslip.io/demo/cafe-moto`
+to enter as the **owner** automatically. For role-specific steps, sign in
+with the named `@demo.com` login; all six use `CafeMoto150XR!`.
 
 ## Dashboard & navigation
 - [ ] Dashboard loads with the demo layout (cash flow, P&L, aging, low-stock widgets)

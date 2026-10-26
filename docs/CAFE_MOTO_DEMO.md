@@ -8,8 +8,10 @@ every module populated, books balanced to the centavo.
 > **Demo only.** The business identity (name, address, phones, menu, rooms)
 > is the client's real data. Everything financial around it — TIN, bank
 > accounts, staff, suppliers, guests, prices marked "mock", payroll
-> percentages — is invented test data. **Never seed this into production**,
-> and replace the mock BIR details before any live use.
+> percentages — is invented test data. **Never seed this into the customer
+> production database**. A public demo is allowed only as the isolated stack
+> below, with its own database/storage; replace the mock BIR details before
+> any live use.
 
 ---
 
@@ -28,6 +30,25 @@ pnpm db:seed:cafe-moto    # builds the whole demo (~10 seconds)
   window ends in that month); `CAFE_MOTO_PASSWORD=...` overrides the password.
 - The script refuses to run against a database whose URL looks like
   production (the demo password is published below).
+
+### Public demo website (works on any laptop)
+
+`.github/workflows/cafe-moto-demo.yml` builds demo-only images, clones the
+production Coolify application **without copying its volumes**, and deploys
+that clone as **SUSIBooks Cafe Moto Demo** with its own Postgres/MinIO data.
+The compose `demo-seed` one-shot migrates and seeds that isolated database
+when `CAFE_MOTO_DEMO_ENABLED=1`; production keeps the flag unset and the
+service exits immediately.
+
+Open:
+
+```text
+https://cafe-moto.95.111.195.112.sslip.io/demo/cafe-moto
+```
+
+That top-level link sets the normal session cookie and redirects to the
+dashboard — no email, password, Arena preview, or terminal. The typed
+logins below remain available for role testing.
 
 ## 2. Sign in
 
@@ -124,5 +145,7 @@ bcrypt-verifies, second seed run duplicates nothing.
 | `lib/db/demo/cafe-moto-operations.ts` | Ten months of trading, procurement, inventory, VAT, assets |
 | `lib/db/demo/cafe-moto-people.ts` | Employees/payroll, projects, CRM, approvals, banking data, documents, settings |
 | `scripts/seed-cafe-moto.ts` | Guarded CLI (`pnpm db:seed:cafe-moto`) |
+| `lib/cafe-moto-demo-login.ts` + `app/demo/cafe-moto/route.ts` | Gated no-password demo session + bookmarkable entry link |
+| `.github/workflows/cafe-moto-demo.yml` | Builds and deploys the isolated public Coolify demo stack |
 | `tests/demo/*.test.ts` | Dataset + integration tests |
 | `docs/cafe-moto/` | This demo's checklist + employee-import CSV fixture |

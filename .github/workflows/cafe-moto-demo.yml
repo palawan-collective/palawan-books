@@ -1,0 +1,292 @@
+name: Cafe Moto Public Demo
+
+# Builds isolated demo images and deploys them to a separate Coolify
+# application cloned from production. The clone gets its own Postgres and
+# object-storage volumes; production is not pointed at these images and its
+# database is never seeded by this workflow.
+#
+# The arena branch push trigger lets this session provision the demo before
+# the code is merged. After merge, use workflow_dispatch from the default
+# branch to refresh the same demo application.
+
+on:
+  push:
+    branches: [arena/520e5f39-palawan-books]
+  workflow_dispatch:
+
+concurrency:
+  group: cafe-moto-public-demo
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/${{ github.repository }}
+  DEMO_APP_NAME: SUSIBooks Cafe Moto Demo
+  DEMO_URL: https://cafe-moto.95.111.195.112.sslip.io
+
+jobs:
+  deploy-demo:
+    name: Build and deploy isolated demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push demo runtime image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runner
+          push: true
+          tags: ${{ env.IMAGE_NAME }}:cafe-moto-demo-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=cafe-moto-demo-runtime
+          cache-to: type=gha,mode=max,scope=cafe-moto-demo-runtime
+
+      - name: Build and push demo migration/seed image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: build
+          push: true
+          tags: ${{ env.IMAGE_NAME }}:migrate-cafe-moto-demo-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=cafe-moto-demo-migrate
+          cache-to: type=gha,mode=max,scope=cafe-moto-demo-migrate
+
+      - name: Provision and deploy the isolated Coolify demo app
+        env:
+          COOLIFY_BASE_URL: ${{ secrets.COOLIFY_BASE_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          PRODUCTION_APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${COOLIFY_API_TOKEN:-}" ] || [ -z "${PRODUCTION_APP_UUID:-}" ]; then
+            echo "::error::COOLIFY_API_TOKEN / COOLIFY_APP_UUID secrets are not set"
+            exit 1
+          fi
+
+          base="${COOLIFY_BASE_URL%/}"
+          repo="${IMAGE_NAME,,}"
+          web_image="${repo}:cafe-moto-demo-${GITHUB_SHA}"
+          migrate_image="${repo}:migrate-cafe-moto-demo-${GITHUB_SHA}"
+          auth="Authorization: Bearer ${COOLIFY_API_TOKEN}"
+
+          api() {
+            local method="$1"
+            local path="$2"
+            local data="${3:-}"
+            if [ -n "${data}" ]; then
+              curl --fail-with-body -sS -X "${method}" "${base}/api/v1${path}" \
+                -H "${auth}" \
+                -H 'Accept: application/json' \
+                -H 'Content-Type: application/json' \
+                --data "${data}"
+            else
+              curl --fail-with-body -sS -X "${method}" "${base}/api/v1${path}" \
+                -H "${auth}" \
+                -H 'Accept: application/json'
+            fi
+          }
+
+          echo "Finding demo application: ${DEMO_APP_NAME}"
+          applications="$(api GET /applications)"
+          demo_uuid="$(jq -r --arg name "${DEMO_APP_NAME}" '
+            (if type == "array" then . else (.data // []) end)
+            | map(select(.name == $name))
+            | .[0].uuid // empty
+          ' <<<"${applications}")"
+          is_new_clone=false
+
+          if [ -z "${demo_uuid}" ]; then
+            echo "Demo application not found; cloning production into an isolated stack (volumes are NOT copied)."
+            destinations="$(api GET "/applications/${PRODUCTION_APP_UUID}/destinations")"
+            destination_uuid="$(jq -r '
+              (if type == "array" then . else (.data // []) end)
+              | (map(select(.is_primary == true))[0] // .[0])
+              | .uuid // empty
+            ' <<<"${destinations}")"
+            if [ -z "${destination_uuid}" ]; then
+              echo "::error::Could not determine the production application's destination"
+              exit 1
+            fi
+
+            clone_payload="$(jq -cn \
+              --arg destination_uuid "${destination_uuid}" \
+              --arg name "${DEMO_APP_NAME}" \
+              '{destination_uuid:$destination_uuid,name:$name,clone_volumes:false}')"
+            clone_response="$(api POST "/applications/${PRODUCTION_APP_UUID}/clone" "${clone_payload}")"
+            demo_uuid="$(jq -r '.uuid // empty' <<<"${clone_response}")"
+            if [ -z "${demo_uuid}" ]; then
+              echo "::error::Coolify clone did not return a demo application UUID"
+              exit 1
+            fi
+            is_new_clone=true
+            echo "Created demo application ${demo_uuid}"
+          else
+            echo "Found existing demo application ${demo_uuid}"
+          fi
+
+          app_payload="$(jq -cn \
+            --arg name "${DEMO_APP_NAME}" \
+            --arg branch "${GITHUB_REF_NAME}" \
+            --arg sha "${GITHUB_SHA}" \
+            --arg domain "${DEMO_URL}" \
+            '{
+              name:$name,
+              description:"Isolated public Cafe Moto demo. Separate database and storage from production.",
+              git_branch:$branch,
+              git_commit_sha:$sha,
+              docker_compose_location:"/docker-compose.registry.yml",
+              docker_compose_domains:[{name:"web",domain:$domain}],
+              is_auto_deploy_enabled:false,
+              is_preview_deployments_enabled:false,
+              is_force_https_enabled:true
+            }')"
+          api PATCH "/applications/${demo_uuid}" "${app_payload}" >/dev/null
+
+          env_data="$(
+            jq -cn \
+              --arg web_image "${web_image}" \
+              --arg migrate_image "${migrate_image}" \
+              --arg demo_url "${DEMO_URL}" \
+              '[
+                {key:"WEB_IMAGE",value:$web_image,is_preview:false},
+                {key:"MIGRATE_IMAGE",value:$migrate_image,is_preview:false},
+                {key:"NEXT_PUBLIC_APP_URL",value:$demo_url,is_preview:false},
+                {key:"CAFE_MOTO_DEMO_ENABLED",value:"1",is_preview:false},
+                {key:"DEMO_AUTOLOGIN_EMAIL",value:"cafemoto@demo.com",is_preview:false},
+                {key:"AUTH_GOOGLE_ID",value:"",is_preview:false},
+                {key:"AUTH_GOOGLE_SECRET",value:"",is_preview:false},
+                {key:"AUTH_APPLE_ID",value:"",is_preview:false},
+                {key:"AUTH_APPLE_SECRET",value:"",is_preview:false},
+                {key:"STRIPE_SECRET_KEY",value:"",is_preview:false},
+                {key:"STRIPE_WEBHOOK_SECRET",value:"",is_preview:false},
+                {key:"STRIPE_PRO_PRICE_ID",value:"",is_preview:false},
+                {key:"RESEND_API_KEY",value:"",is_preview:false},
+                {key:"EMAIL_SENDER_DOMAIN",value:"",is_preview:false},
+                {key:"TRIGGER_PROJECT_REF",value:"",is_preview:false},
+                {key:"TRIGGER_SECRET_KEY",value:"",is_preview:false}
+              ]'
+          )"
+
+          if [ "${is_new_clone}" = "true" ]; then
+            # The clone starts with production-shaped settings but empty data
+            # volumes. Replace its credentials before first deployment so the
+            # demo cannot reuse production auth/storage/database secrets.
+            demo_pg_password="$(openssl rand -hex 24)"
+            demo_s3_secret="$(openssl rand -hex 24)"
+            demo_auth_secret="$(openssl rand -base64 32)"
+            echo "::add-mask::${demo_pg_password}"
+            echo "::add-mask::${demo_s3_secret}"
+            echo "::add-mask::${demo_auth_secret}"
+
+            env_data="$(
+              jq -cn \
+                --argjson base "${env_data}" \
+                --arg pg_password "${demo_pg_password}" \
+                --arg s3_secret "${demo_s3_secret}" \
+                --arg auth_secret "${demo_auth_secret}" \
+                '$base + [
+                  {key:"DATABASE_URL",value:("postgresql://dubbl:" + $pg_password + "@postgres:5432/dubbl"),is_preview:false},
+                  {key:"POSTGRES_USER",value:"dubbl",is_preview:false},
+                  {key:"POSTGRES_PASSWORD",value:$pg_password,is_preview:false},
+                  {key:"POSTGRES_DB",value:"dubbl",is_preview:false},
+                  {key:"S3_ACCESS_KEY_ID",value:"susibooks-cafe-moto-demo",is_preview:false},
+                  {key:"S3_SECRET_ACCESS_KEY",value:$s3_secret,is_preview:false},
+                  {key:"AUTH_SECRET",value:$auth_secret,is_preview:false}
+                ]'
+            )"
+          fi
+
+          env_payload="$(jq -cn --argjson data "${env_data}" '{data:$data}')"
+          api PATCH "/applications/${demo_uuid}/envs/bulk" "${env_payload}" >/dev/null
+
+          deploy_payload="$(jq -cn --arg uuid "${demo_uuid}" '{uuid:$uuid,force:false}')"
+          deployment="$(api POST /deploy "${deploy_payload}" | jq -r '.deployments[0].deployment_uuid // empty')"
+          if [ -z "${deployment}" ]; then
+            echo "::error::Coolify did not return a demo deployment UUID"
+            exit 1
+          fi
+          echo "Demo deployment ${deployment} queued"
+
+          for _ in $(seq 1 72); do
+            status="$(api GET "/deployments/${deployment}" | jq -r '.status // "unknown"')"
+            echo "Demo deployment ${deployment}: ${status}"
+            case "${status}" in
+              finished) break ;;
+              failed|cancelled)
+                echo "::error::Coolify demo deployment ${deployment} ${status}"
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+
+          if [ "${status:-}" != "finished" ]; then
+            echo "::error::Coolify demo deployment ${deployment} did not finish within 12 minutes"
+            exit 1
+          fi
+
+          echo "Waiting for ${DEMO_URL}/api/health"
+          healthy=false
+          for _ in $(seq 1 60); do
+            if curl -fsS --max-time 15 "${DEMO_URL}/api/health" >/dev/null; then
+              healthy=true
+              break
+            fi
+            sleep 10
+          done
+          if [ "${healthy}" != "true" ]; then
+            echo "::error::Demo health endpoint did not become ready"
+            exit 1
+          fi
+
+          cookie_jar="$(mktemp)"
+          demo_ready=false
+          for _ in $(seq 1 60); do
+            rm -f "${cookie_jar}"
+            if curl -fsS --max-time 30 -c "${cookie_jar}" \
+                -X POST "${DEMO_URL}/api/demo-login" >/dev/null; then
+              session="$(curl -fsS --max-time 30 -b "${cookie_jar}" "${DEMO_URL}/api/auth/session" || true)"
+              if jq -e '.user.email == "cafemoto@demo.com"' >/dev/null <<<"${session}"; then
+                demo_ready=true
+                break
+              fi
+            fi
+            echo "Demo seed/login not ready yet; retrying..."
+            sleep 10
+          done
+          rm -f "${cookie_jar}"
+
+          if [ "${demo_ready}" != "true" ]; then
+            echo "::error::Demo login verification did not succeed"
+            exit 1
+          fi
+
+          {
+            echo "## Cafe Moto public demo"
+            echo ""
+            echo "Open this link on any laptop. It enters the dashboard automatically:"
+            echo ""
+            echo "${DEMO_URL}/demo/cafe-moto"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          echo "Cafe Moto public demo ready: ${DEMO_URL}/demo/cafe-moto"
