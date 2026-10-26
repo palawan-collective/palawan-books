@@ -12,7 +12,7 @@ import { APP_NAME } from "@/config/brand";
  * share cards.
  *
  * `alt` is the product name rather than "logo": a screen reader should hear
- * "SUSIBooks", not "image".
+ * "SusiBooks", not "image".
  */
 export function Logo({ className }: { className?: string }) {
   return (

@@ -12,12 +12,12 @@ const faqs = [
   {
     question: "Is this BIR-compliant?",
     answer:
-      "Yes. SUSIBooks enforces sequential invoicing, immutable audit trails, and generates standard BIR reports.",
+      "Yes. SusiBooks enforces sequential invoicing, immutable audit trails, and generates standard BIR reports.",
   },
   {
     question: "Do I need an accountant?",
     answer:
-      "No. SUSIBooks handles the double-entry math in the background, so you can focus on running your business.",
+      "No. SusiBooks handles the double-entry math in the background, so you can focus on running your business.",
   },
   {
     question: `What does ${APP_NAME} actually do?`,
