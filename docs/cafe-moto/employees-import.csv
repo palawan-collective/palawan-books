@@ -1,0 +1,23 @@
+employee_number,name,email,position,salary,pay_frequency,tax_rate,bank_account,gcash_number,start_date
+CM-001,Marco Villanueva,marco.villanueva@example.com,"General Manager",540000,monthly,0,MOCK-BANK-1000,+63 9XX XXX 1000,2025-01-15
+CM-002,Rhea Aquino,rhea.Aquino@example.com,"Hostel & Front Office Manager",384000,monthly,0,MOCK-BANK-1001,+63 9XX XXX 1001,2025-02-15
+CM-003,Daniel Reyes,Daniel Reyes@example.com,"F&B Supervisor",312000,monthly,0,MOCK-BANK-1002,+63 9XX XXX 1002,2025-03-15
+CM-004,Ana Dela Peña,Ana Dela Peña@example.com,"Bookkeeper / Admin Assistant",276000,monthly,0,MOCK-BANK-1003,+63 9XX XXX 1003,2025-04-15
+CM-005,Enzo Paredes,Enzo Paredes@example.com,"Head Chef",408000,monthly,0,MOCK-BANK-1004,+63 9XX XXX 1004,2025-05-15
+CM-006,Jenny Mercado,Jenny Mercado@example.com,"Line Cook",222000,monthly,0,MOCK-BANK-1005,+63 9XX XXX 1005,2025-06-15
+CM-007,Arjay Mendoza,arjay.mendoza@example.com,"Line Cook (Grill & Pizza)",222000,monthly,0,MOCK-BANK-1006,+63 9XX XXX 1006,2025-07-15
+CM-008,Ronald Bautista,ronald.Bautista@example.com,"Kitchen Helper / Dishwasher",170400,monthly,0,MOCK-BANK-1007,+63 9XX XXX 1007,2025-08-15
+CM-009,Kevin Chua,kevin.Chua@example.com,"Head Barista",234000,monthly,0,MOCK-BANK-1008,+63 9XX XXX 1008,2025-09-15
+CM-010,Marco Santos,Marco Santos@example.com,"Bartender",228000,monthly,0,MOCK-BANK-1009,+63 9XX XXX 1009,2025-01-15
+CM-011,Grace Lim,Grace Lim@example.com,"Server / Cashier",189600,monthly,0,MOCK-BANK-1010,+63 9XX XXX 1010,2025-02-15
+CM-012,Paolo Navarro,paolo.Navarro@example.com,"Server",182400,monthly,0,MOCK-BANK-1011,+63 9XX XXX 1011,2025-03-15
+CM-013,Jenny Mercado,Jenny Mercado@example.com,"Front Desk Supervisor (Day)",252000,monthly,0,MOCK-BANK-1012,+63 9XX XXX 1012,2025-04-15
+CM-014,Carlo Dizon,Carlo Dizon@example.com,"Front Desk Agent (Swing)",201600,monthly,0,MOCK-BANK-1013,+63 9XX XXX 1013,2025-05-15
+CM-015,Ramon Grey,Ramon Grey@example.com,"Night Auditor / Front Desk (Night)",218400,monthly,0,MOCK-BANK-1014,+63 9XX XXX 1014,2025-06-15
+CM-016,Lorna Hughes,lorna.Grey@example.com,"Housekeeper",174000,monthly,0,MOCK-BANK-1015,+63 9XX XXX 1015,2025-07-15
+CM-017,Divine Rose Lim,rose.Lim@example.com,"Housekeeper",174000,monthly,0,MOCK-BANK-1016,+63 9XX XXX 1016,2025-08-15
+CM-018,Elmer Colina,Elmer Colina@example.com,"Maintenance Technician",237600,monthly,0,MOCK-BANK-1017,+63 9XX XXX 1017,2025-09-15
+CM-019,Joseph Barber,joseph.Barber@example.com,"Security Guard (Night)",192000,monthly,0,MOCK-BANK-1018,+63 9XX XXX 1018,2025-01-15
+CM-020,Nico Ramos,nico.ramos@example.com,"On-Call Server (Weekends)",0,weekly,0,MOCK-BANK-1019,+63 9XX XXX 1019,2025-02-15
+CM-021,Aira Kaiel Diaz,aira.Diaz@example.com,"On-Call Housekeeper",0,weekly,0,MOCK-BANK-1020,+63 9XX XXX 1020,2025-03-15
+CM-022,Bryan Ortiz,bryan.Ortiz@example.com,"Server (resigned)",180000,monthly,0,MOCK-BANK-1021,+63 9XX XXX 1021,2025-04-15

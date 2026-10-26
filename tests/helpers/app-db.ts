@@ -53,6 +53,9 @@ const [
   journalAutomationModule,
   taxCalculatorModule,
   invoicePaymentModule,
+  cafeMotoModule,
+  cafeMotoPeopleModule,
+  cafeMotoLibModule,
 ] = await Promise.all([
   import("../../lib/db"),
   import("../../lib/bir/audit/with-actor"),
@@ -71,6 +74,9 @@ const [
   import("../../lib/api/journal-automation"),
   import("../../lib/api/tax-calculator"),
   import("../../lib/api/invoice-payment"),
+  import("../../lib/db/demo/cafe-moto"),
+  import("../../lib/db/demo/cafe-moto-people"),
+  import("../../lib/db/demo/cafe-moto-lib"),
 ]);
 
 /** The application's drizzle instance, bound to the test database. */
@@ -115,6 +121,11 @@ export const { calcTaxInclusive, computeLineAmounts } = taxCalculatorModule;
  * (manual form, Stripe webhook, PH PSP webhooks).
  */
 export const { recordInvoicePayment, InvoicePaymentError } = invoicePaymentModule;
+
+/** 100% Cafe Moto demo seeder + its payroll/date helpers (tests/demo). */
+export const { seedCafeMotoDemo } = cafeMotoModule;
+export const { computeDemoPayroll } = cafeMotoPeopleModule;
+export const { buildMonths } = cafeMotoLibModule;
 
 /**
  * Close the application pool.

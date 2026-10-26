@@ -18,7 +18,12 @@ import { isTwoFactorEnabled, verifyTwoFactor } from "./auth/two-factor";
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  // Login must accept whatever password the account actually has — the
+  // minimum-length policy is enforced where passwords are SET (register /
+  // change-password / reset), not here. Requiring 8 chars at login would
+  // lock out any account created with a shorter password (e.g. admin- or
+  // seeder-provisioned demo logins) even when the password is correct.
+  password: z.string().min(1),
   // Optional second factor. Only consulted when the user has 2FA enabled, so
   // password-only login is unaffected for everyone else (2FA is opt-in).
   totp: z.string().optional(),
