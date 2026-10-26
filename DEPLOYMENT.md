@@ -92,21 +92,32 @@ during first issuance is the usual cause of "certificate never issued".
    That file runs the images published by GitHub Actions and compiles nothing.
    `docker-compose.prod.yml` still exists for local builds; using it on Coolify
    means every deploy compiles on the VPS.
-3. Add the registry credential so the host can pull the image:
-   **Settings → Private Registries → + Add**, then
+3. Give the **host** a credential that can pull the image. Coolify runs compose
+   as root, so this is a Docker login on the VPS, not a Coolify setting:
 
-   | Field | Value |
-   |---|---|
-   | Name | `ghcr` |
-   | URL | `ghcr.io` |
-   | Username | your GitHub username (or `x-access-token`) |
-   | Password | a GitHub PAT with **`read:packages`** |
+   ```bash
+   ssh root@<vps-ip>
+   docker login ghcr.io -u <github-username>   # paste a PAT with read:packages
+   ```
 
-   The GHCR package is private by default even though the repository is public.
+   It lands in `/root/.docker/config.json`, which Coolify's `docker compose
+   pull` reads. **Settings → Private Registries** in Coolify is optional here;
+   adding the same PAT there is harmless but nothing depends on it.
+
+   The GHCR package is private because the repository is private, so an
+   anonymous pull is refused (`denied` / `unauthorized`).
+
+   **Token:** a *classic* PAT with only `read:packages`. Fine-grained tokens do
+   not offer a Packages permission for a user account, so they cannot be used
+   here. Give it a **1-year expiry** — a 30-day token silently breaks deploys
+   when it lapses. Keep a copy off the server so you can hand it to Coolify or a
+   new host later.
 4. Do **not** deploy yet — set the environment first.
 
-> Every push to `bir-compliance` rebuilds the stack. Deploy from a branch you
-> control, not from a fork.
+> Coolify's own "auto deploy on push" must stay **off** for this app. A push
+> fires before the image exists, so a webhook deploy would restart the stack on
+> the previous commit; the workflow is what deploys, after the images are
+> pushed.
 
 ---
 
@@ -299,15 +310,50 @@ Test a restore once, on a throwaway database, before you need it.
 
 ## 10. Updating and rolling back
 
-- **Update:** push to `bir-compliance`, wait for the **Publish Image** workflow,
-  then either bump `WEB_IMAGE`/`MIGRATE_IMAGE` to the new sha (pinned, preferred)
-  or press **Redeploy** to pull `latest`. Coolify pulls and restarts `web`; the
-  host never compiles. Run the `migrate` profile afterwards if `drizzle/` gained
-  a file.
-- **Roll back:** Coolify keeps previous deployments — use the redeploy button on
-  the last known-good one. Schema changes are forward-only; a code rollback
-  across a migration may need a database restore, so take a dump before
-  deploying anything with a new migration.
+The pipeline is hands-off: **push to `bir-compliance` and stop there.**
+
+1. **Publish Image** (`.github/workflows/deploy.yml`) builds `<sha>` and
+   `migrate-<sha>`, pushes them to ghcr.io.
+2. The last step PATCHes `WEB_IMAGE` / `MIGRATE_IMAGE` on the Coolify app to
+   this commit's tags, calls `POST /api/v1/deploy`, then polls the deployment
+   until it reports `finished` — so a failed deploy turns the Actions run red.
+3. Coolify pulls and restarts `web`. Roughly 30 s, no compilation.
+
+Nothing on the VPS compiles, and nothing needs to be clicked.
+
+**Required repository secrets** (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `COOLIFY_BASE_URL` | `https://studio.merqato.digital` |
+| `COOLIFY_API_TOKEN` | a Coolify API token with write access |
+| `COOLIFY_APP_UUID` | `4bxvgyvaam7ztcrvabgja7ic` |
+
+**Migrations are still manual.** The `migrate` image is published but never
+started automatically — run the profile from §7 when `drizzle/` gains a file,
+before or after the deploy.
+
+- **Roll back:** set `WEB_IMAGE` / `MIGRATE_IMAGE` in Coolify to the previous
+  commit's tags and press **Redeploy** (or re-run the workflow on that commit).
+  Schema changes are forward-only; a code rollback across a migration may need a
+  database restore, so take a dump before deploying anything with a new
+  migration.
+
+### Rotating the GHCR token
+
+Do this before the expiry date, or every deploy fails at the pull step.
+
+1. GitHub → Settings → Developer settings → **Tokens (classic)** → generate a
+   token with **only `read:packages`**, 1-year expiry. Name it something dated,
+   e.g. `susibooks-ghcr-2027`.
+2. On the VPS, log in again — this overwrites the stored credential:
+
+   ```bash
+   docker login ghcr.io -u <github-username>   # paste the new PAT
+   docker pull ghcr.io/sanvicpalawan/palawan-books:latest   # prove it works
+   ```
+3. Update your off-server copy of the token.
+4. Delete the old token in GitHub once a deploy has pulled successfully.
 
 ---
 
@@ -323,8 +369,10 @@ Test a restore once, on a throwaway database, before you need it.
 | Uploads fail with `InvalidAccessKeyId` | `S3_*` names wrong | `lib/s3.ts` reads `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`, not `S3_ACCESS_KEY` / `S3_SECRET_KEY` |
 | `minio` exits immediately | `S3_SECRET_ACCESS_KEY` shorter than 8 chars | use a longer value |
 | `Server error` page and `UntrustedHost` in the logs | `AUTH_TRUST_HOST` not set | set `AUTH_TRUST_HOST=true` in the environment and recreate `web` |
-| `unauthorized` / `denied` on pull | registry credential missing on the host | add `ghcr.io` in Coolify → Settings → Private Registries (PAT with `read:packages`) |
+| `unauthorized` / `denied` on pull | the host has no GHCR credential, or the PAT expired | `docker login ghcr.io` on the VPS with a PAT that has `read:packages` (see §10, rotating the token) |
 | `manifest unknown` on pull | the image tag does not exist (workflow not finished, or wrong sha) | check the **Publish Image** run, then fix `WEB_IMAGE` / `MIGRATE_IMAGE` |
+| Publish Image fails at "Point Coolify at this commit" | `COOLIFY_*` secrets missing/expired, or Coolify rejected the deploy | read the step log; the deployment id and status are printed each poll |
+| Workflow green but old version still live | Coolify auto-deploy is on and raced the pipeline, or the deploy step was skipped | confirm auto-deploy is **off** for the app, then check `docker ps` shows the new `<sha>` tag |
 | Emails silent | `RESEND_API_KEY` unset, or sender domain unverified | set the key; the sender domain must match `EMAIL_SENDER_DOMAIN` |
 
 ---

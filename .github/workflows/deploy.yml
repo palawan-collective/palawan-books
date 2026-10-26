@@ -27,6 +27,7 @@ jobs:
   publish:
     name: Build and push
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
       packages: write
@@ -71,3 +72,79 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha,scope=migrate
           cache-to: type=gha,mode=max,scope=migrate
+
+      # Coolify keeps the running image tag in two environment variables. Point
+      # them at this commit, ask Coolify to deploy, then block until the
+      # deployment reports a terminal status so a broken deploy fails the run
+      # instead of failing silently on the VPS.
+      #
+      # Plain `curl` against the API rather than a third-party action: the
+      # payload is three fields and a token, and a pinned action would have to be
+      # audited and kept current for that.
+      #
+      # Requires three repository secrets:
+      #   COOLIFY_BASE_URL   https://studio.merqato.digital
+      #   COOLIFY_API_TOKEN  Coolify API token with write access
+      #   COOLIFY_APP_UUID   4bxvgyvaam7ztcrvabgja7ic
+      - name: Point Coolify at this commit and deploy
+        env:
+          COOLIFY_BASE_URL: ${{ secrets.COOLIFY_BASE_URL }}
+          COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
+          COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${COOLIFY_API_TOKEN:-}" ] || [ -z "${COOLIFY_APP_UUID:-}" ]; then
+            echo "::error::COOLIFY_API_TOKEN / COOLIFY_APP_UUID secrets are not set"
+            exit 1
+          fi
+
+          base="${COOLIFY_BASE_URL%/}"
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          api="${base}/api/v1/applications/${COOLIFY_APP_UUID}"
+          auth="Authorization: Bearer ${COOLIFY_API_TOKEN}"
+
+          echo "WEB_IMAGE=${repo}:${GITHUB_SHA}"
+          echo "MIGRATE_IMAGE=${repo}:migrate-${GITHUB_SHA}"
+
+          # PATCH .../envs/bulk upserts by key, so repeat runs never stack
+          # duplicate rows.
+          curl -fsS -X PATCH "${api}/envs/bulk" \
+            -H "${auth}" \
+            -H 'Accept: application/json' \
+            -H 'Content-Type: application/json' \
+            --data @- >/dev/null <<JSON
+          {"data":[
+            {"key":"WEB_IMAGE","value":"${repo}:${GITHUB_SHA}","is_preview":false},
+            {"key":"MIGRATE_IMAGE","value":"${repo}:migrate-${GITHUB_SHA}","is_preview":false}
+          ]}
+          JSON
+
+          deployment=$(curl -fsS -X POST "${base}/api/v1/deploy" \
+            -H "${auth}" \
+            -H 'Accept: application/json' \
+            -H 'Content-Type: application/json' \
+            --data "{\"uuid\":\"${COOLIFY_APP_UUID}\",\"force\":false}" \
+            | jq -r '.deployments[0].deployment_uuid')
+
+          if [ -z "${deployment}" ] || [ "${deployment}" = "null" ]; then
+            echo "::error::Coolify did not return a deployment id"
+            exit 1
+          fi
+          echo "deployment ${deployment} queued"
+
+          for _ in $(seq 1 60); do
+            status=$(curl -fsS "${base}/api/v1/deployments/${deployment}" \
+              -H "${auth}" -H 'Accept: application/json' | jq -r '.status')
+            echo "deployment ${deployment}: ${status}"
+            case "${status}" in
+              finished) exit 0 ;;
+              failed | cancelled)
+                echo "::error::Coolify deployment ${deployment} ${status}"
+                exit 1 ;;
+            esac
+            sleep 5
+          done
+
+          echo "::error::Coolify deployment ${deployment} did not finish within 5 minutes"
+          exit 1
