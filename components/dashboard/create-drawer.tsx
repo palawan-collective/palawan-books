@@ -2498,15 +2498,16 @@ function EmployeeDrawer({ open, onClose }: { open: boolean; onClose: () => void 
   const [payFrequency, setPayFrequency] = useState("monthly");
   const [taxRate, setTaxRate] = useState("20");
   const [bankAccountNumber, setBankAccountNumber] = useState("");
+  const [gcashNumber, setGcashNumber] = useState("");
   const [empStartDate, setEmpStartDate] = useState(new Date().toISOString().split("T")[0]);
-  const [empCurrency, setEmpCurrency] = useState("USD");
+  const [empCurrency, setEmpCurrency] = useState("PHP");
 
   useEffect(() => {
     if (!open) {
       setEmpName(""); setEmail(""); setEmployeeNumber(""); setPosition("");
       setSalary(""); setPayFrequency("monthly"); setTaxRate("20");
       setBankAccountNumber(""); setEmpStartDate(new Date().toISOString().split("T")[0]);
-      setEmpCurrency("USD");
+      setEmpCurrency("PHP");
     }
   }, [open]);
 
@@ -2530,6 +2531,7 @@ function EmployeeDrawer({ open, onClose }: { open: boolean; onClose: () => void 
           payFrequency,
           taxRate: Math.round(parseFloat(taxRate) * 100),
           bankAccountNumber: bankAccountNumber || null,
+          gcashNumber: gcashNumber || null,
           startDate: empStartDate,
           currency: empCurrency,
         }),
@@ -2594,7 +2596,7 @@ function EmployeeDrawer({ open, onClose }: { open: boolean; onClose: () => void 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Annual Salary *</Label>
-                  <CurrencyInput prefix="$" value={salary} onChange={setSalary} placeholder="75000.00" />
+                  <CurrencyInput prefix="₱" value={salary} onChange={setSalary} placeholder="75000.00" />
                 </div>
                 <div className="space-y-2">
                   <Label>Pay Frequency</Label>
@@ -2630,6 +2632,10 @@ function EmployeeDrawer({ open, onClose }: { open: boolean; onClose: () => void 
                 <div className="space-y-2">
                   <Label>Start Date *</Label>
                   <DatePicker value={empStartDate} onChange={setEmpStartDate} placeholder="Start date" />
+                </div>
+                <div className="space-y-2">
+                  <Label>GCash Number</Label>
+                  <Input value={gcashNumber} onChange={(e) => setGcashNumber(e.target.value)} placeholder="e.g. +63 912 345 6789" />
                 </div>
               </div>
             </div>
