@@ -749,13 +749,13 @@ function EditEntrySheet({
                   />
                 </div>
                 <CurrencyInput
-                  prefix="$"
+                  prefix="₱"
                   value={l.debit}
                   onChange={(v) => update(i, { debit: v, credit: v ? "" : l.credit })}
                   placeholder="Debit"
                 />
                 <CurrencyInput
-                  prefix="$"
+                  prefix="₱"
                   value={l.credit}
                   onChange={(v) => update(i, { credit: v, debit: v ? "" : l.debit })}
                   placeholder="Credit"

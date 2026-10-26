@@ -243,7 +243,7 @@ export default function DebitNoteDetailPage() {
                 <div className="space-y-2">
                   <Label>Amount</Label>
                   <CurrencyInput
-                    prefix="$"
+                    prefix="₱"
                     value={applyAmount}
                     onChange={setApplyAmount}
                     placeholder={minorUnitsToDecimal(dn.amountRemaining, dn.currencyCode)}
