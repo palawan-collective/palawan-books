@@ -1,31 +1,74 @@
+# =============================================================================
+# SUSIBooks - production stack (Coolify / any Docker host)
+# =============================================================================
+# Three services plus two one-shot helpers:
+#
+#   web         the Next.js standalone server (built from ./Dockerfile)
+#   postgres    the database, data in the pgdata volume
+#   minio       S3-compatible object storage for uploads (2303, receipts)
+#   minio-init  creates the bucket once, then exits
+#   migrate     runs the SQL migrations, then exits (profile: tools, on demand)
+#
+# Nothing is published to the host: Coolify's proxy reaches `web` over the
+# compose network on the exposed port. Set SERVICE_FQDN_WEB_3000 in Coolify's
+# environment UI and it generates the routing labels (see DEPLOYMENT.md).
+#
+# Required in the environment (Coolify UI, or a local .env.production):
+#   DATABASE_URL, AUTH_SECRET, NEXT_PUBLIC_APP_URL,
+#   POSTGRES_PASSWORD, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
+# =============================================================================
+
 services:
   web:
-    build: .
-    ports:
-      - "${PORT:-3000}:3000"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    expose:
+      - "3000"
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      # node is in the image; curl and wget are not guaranteed. 127.0.0.1 keeps
+      # the probe off the proxy path.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql://dubbl:dubbl@postgres:5432/dubbl}
-      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in .env.production}
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set NEXT_PUBLIC_APP_URL in .env.production}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL (postgresql://user:pass@postgres:5432/db)}
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set NEXT_PUBLIC_APP_URL (https://susi.merqato.digital)}
 
+      # Object storage. Defaults point at the minio service below.
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID (also the MinIO root user)}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY (also the MinIO root password, min 8 chars)}
+      S3_BUCKET: ${S3_BUCKET:-dubbl}
+
+      # Optional - the app runs without these.
       AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
       AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
       AUTH_APPLE_ID: ${AUTH_APPLE_ID:-}
       AUTH_APPLE_SECRET: ${AUTH_APPLE_SECRET:-}
-
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       STRIPE_PRO_PRICE_ID: ${STRIPE_PRO_PRICE_ID:-}
-
-      S3_REGION: ${S3_REGION:-us-east-1}
-      S3_ENDPOINT: ${S3_ENDPOINT:-}
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
-      S3_BUCKET: ${S3_BUCKET:-dubbl}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_SENDER_DOMAIN: ${EMAIL_SENDER_DOMAIN:-}
+      TRIGGER_PROJECT_REF: ${TRIGGER_PROJECT_REF:-}
+      TRIGGER_SECRET_KEY: ${TRIGGER_SECRET_KEY:-}
     env_file:
       - path: .env.production
         required: false
@@ -34,18 +77,79 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dubbl}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-dubbl}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dubbl}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dubbl} -d ${POSTGRES_DB:-dubbl}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  # MinIO's own images were pulled from Docker Hub and Quay (Sept 2026), so the
+  # stack runs pgsty/silo instead: a drop-in fork with the same S3 API, the same
+  # on-disk format, the same MINIO_ROOT_* variables and the same console.
+  # Pinned deliberately - do not track `latest` in production.
+  minio:
+    image: docker.io/pgsty/silo:RELEASE.2026-10-18T00-00-00Z
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY}
+    volumes:
+      - miniodata:/data
+    expose:
+      - "9000"
+      - "9001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # Creates the bucket once and exits. Without it the first upload fails with
+  # NoSuchBucket, which is easy to misread as an auth problem.
+  #
+  # The values are interpolated by compose (not read from the container's own
+  # environment) so a missing S3_BUCKET still falls back to "dubbl".
+  minio-init:
+    image: docker.io/pgsty/silo:RELEASE.2026-10-18T00-00-00Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        mc alias set local http://minio:9000 "${S3_ACCESS_KEY_ID}" "${S3_SECRET_ACCESS_KEY}" &&
+        mc mb --ignore-existing "local/${S3_BUCKET:-dubbl}" &&
+        mc anonymous set none "local/${S3_BUCKET:-dubbl}"
+    restart: "no"
+
+  # Migrations are not run by `web` on start: the runner image holds only the
+  # standalone build, not drizzle-kit. This builds the same source with the full
+  # dependency tree and runs scripts/db-migrate.ts.
+  #
+  #   docker compose -f docker-compose.prod.yml --profile tools run --rm migrate
+  #
+  # It sits behind a profile, so a normal deploy never starts it.
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: build
+    command: ["pnpm", "db:migrate"]
+    profiles: ["tools"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    restart: "no"
 
 volumes:
   pgdata:
+  miniodata:

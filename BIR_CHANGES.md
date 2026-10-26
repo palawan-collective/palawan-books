@@ -879,3 +879,48 @@ off-the-shelf bytes of the stored file without knowing that rule.
 
 Verification: `pnpm test` -> 137 passed, 0 failed, 0 skipped.
 
+## Phase 5.1b - deployment prep (Coolify)
+
+The prod compose file was written for a single-box test: one app container, one
+database, no object storage, and both published on the host. Filming the BIR
+2303 needs object storage, so uploads would have failed on the first tenant.
+
+| File | Change |
+|---|---|
+| `docker-compose.prod.yml` | `web` gains a healthcheck on `/api/health` (via `node -e fetch`, because the runner image has no curl), `expose` instead of `ports`, and waits for `minio` as well as `postgres`. `postgres` keeps its data in `pgdata` and publishes nothing. New `minio` service with a `miniodata` volume, new `minio-init` one-shot that creates the private bucket, new `migrate` service behind the `tools` profile. |
+| `.env.production.example` | Rewritten for this stack. It previously described a Vercel + Supabase deployment; it now lists the variables the compose file reads, with the defaults inline. |
+| `DEPLOYMENT.md` | New. Coolify resource, variables, domain, migrations, verification checklist, backups, rollback and troubleshooting. |
+
+### Object storage image
+
+`minio/minio` no longer exists. MinIO removed its Docker Hub images in September
+2026 and Quay answers 401 for anonymous pulls; both were reproduced here:
+
+```
+docker pull minio/minio:latest          -> pull access denied, repository does not exist
+docker pull quay.io/minio/minio:latest  -> 401 UNAUTHORIZED
+```
+
+The stack runs `pgsty/silo:RELEASE.2026-10-18T00-00-00Z`, a maintained fork with
+the same S3 API, the same on-disk format, the same `MINIO_ROOT_USER` /
+`MINIO_ROOT_PASSWORD` variables and the same `/minio/health/live` endpoint. It
+ships `mc` and `curl`, which is why the healthcheck and the bucket init can use
+them without a second image. The tag is pinned.
+
+### Migrations
+
+The runner image holds only the standalone build, so `web` cannot run
+`drizzle-kit`. `migrate` builds the `build` stage (full dependency tree) and runs
+`pnpm db:migrate`; it sits behind `profiles: ["tools"]`, so a normal deploy never
+starts it:
+
+```
+docker compose --profile tools run --rm migrate
+```
+
+### Domain
+
+`susi.merqato.digital`. The brief said `mergato`; the existing zone is
+`merqato.digital` (it already serves `command.merqato.digital`), and the guide
+flags the difference rather than silently picking one.
+
