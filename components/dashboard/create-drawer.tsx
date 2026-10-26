@@ -246,7 +246,7 @@ function ContactDrawer({ open, onClose }: { open: boolean; onClose: () => void }
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="drawer-contact-phone">Phone</Label>
-                  <Input id="drawer-contact-phone" name="phone" placeholder="+1 (555) 000-0000" />
+                  <Input id="drawer-contact-phone" name="phone" placeholder="+63 912 345 6789" />
                 </div>
               </div>
             </div>

@@ -176,7 +176,7 @@ export default function ContactDetailsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Phone</Label>
-                <Input name="phone" defaultValue={contact.phone || ""} placeholder="+1 (555) 000-0000" />
+                <Input name="phone" defaultValue={contact.phone || ""} placeholder="+63 912 345 6789" />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -195,7 +195,7 @@ export default function ContactDetailsPage() {
               </div>
               <div className="space-y-1.5">
                 <Label className="text-xs">Tax number / VAT</Label>
-                <Input name="taxNumber" defaultValue={contact.taxNumber || ""} placeholder="e.g. US12-3456789" />
+                <Input name="taxNumber" defaultValue={contact.taxNumber || ""} placeholder="e.g. BIR # 123-456-789" />
               </div>
             </div>
           </div>

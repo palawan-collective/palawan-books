@@ -488,7 +488,7 @@ export default function SettingsPage() {
             <Input
               value={form.taxId}
               onChange={(e) => setForm({ ...form, taxId: e.target.value })}
-              placeholder="e.g. US12-3456789"
+              placeholder="e.g. BIR # 123-456-789"
             />
           </div>
           <div className="space-y-1.5">
@@ -714,7 +714,7 @@ export default function SettingsPage() {
                 onChange={(e) =>
                   setForm({ ...form, addressCity: e.target.value })
                 }
-                placeholder="San Francisco"
+                placeholder="Puerto Princesa"
               />
             </div>
             <div className="space-y-1.5">
@@ -724,7 +724,7 @@ export default function SettingsPage() {
                 onChange={(e) =>
                   setForm({ ...form, addressState: e.target.value })
                 }
-                placeholder="California"
+                placeholder="Palawan"
               />
             </div>
           </div>
@@ -736,7 +736,7 @@ export default function SettingsPage() {
                 onChange={(e) =>
                   setForm({ ...form, addressPostalCode: e.target.value })
                 }
-                placeholder="94105"
+                placeholder="5300"
               />
             </div>
             <div className="space-y-1.5">
@@ -773,7 +773,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setForm({ ...form, contactPhone: e.target.value })
               }
-              placeholder="+1 (555) 123-4567"
+              placeholder="+63 912 345 6789"
             />
           </div>
           <div className="space-y-1.5">
