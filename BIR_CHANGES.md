@@ -1139,3 +1139,53 @@ gains a file:
 ```bash
 docker compose -f docker-compose.registry.yml --env-file .env --profile tools run --rm migrate
 ```
+
+## Deployment - the pipeline now deploys itself
+
+**Gap.** Publishing the image was only half the job: `WEB_IMAGE` /
+`MIGRATE_IMAGE` in Coolify still pointed at the previous commit, so a push
+needed a human to bump them. Meanwhile Coolify's own auto-deploy fired on the
+push itself - before the image existed - and restarted the stack on the old
+commit.
+
+**Change.** The last step of `.github/workflows/deploy.yml` closes the loop:
+
+1. `PATCH /api/v1/applications/<uuid>/envs/bulk` with `WEB_IMAGE` and
+   `MIGRATE_IMAGE` set to this commit's tags. Bulk upserts by key, so repeat
+   runs do not stack rows (checked: 62 env rows before and after a re-run).
+2. `POST /api/v1/deploy`, then poll `GET /api/v1/deployments/<id>` every 5 s
+   until `finished`. A `failed` / `cancelled` status, or 5 minutes without one,
+   fails the Actions run - the deploy can no longer fail quietly on the VPS.
+3. Plain `curl` and `jq`, no third-party action: three fields and a token did
+   not justify another supply-chain dependency.
+
+Coolify's auto-deploy is **off** for this app (`application_settings
+.is_auto_deploy_enabled = false`), so the workflow is the only trigger. Confirmed
+by the push at 06:21: no Coolify deployment appeared until the workflow called
+the API at 06:25.
+
+**Secrets** (repository → Settings → Secrets and variables → Actions):
+`COOLIFY_BASE_URL`, `COOLIFY_API_TOKEN`, `COOLIFY_APP_UUID`. Documented in
+`DEPLOYMENT.md` §10 together with a token-rotation procedure.
+
+**GHCR credential.** Replaced the 30-day token with `susibooks-ghcr-1y`
+(`read:packages` only, expires 2027-10-26) and re-ran `docker login` on the host.
+Fine-grained tokens are not usable here: their permission list has no entry for
+Packages on a user account (verified in the UI; both account and repository
+tabs), which is why the credential stays a classic PAT.
+
+**Verification** (run `40279339106`, commit `8fa293d`):
+
+| Check | Result |
+|---|---|
+| Workflow | `success` in 314 s, every step green including "Point Coolify at this commit and deploy". |
+| Coolify deployment | `bjpwhy54v9sisramjqsajucc`, `finished`, queued by the workflow at 06:25:28. |
+| Running image | `web-...-20261026T062539` runs `ghcr.io/sanvicpalawan/palawan-books:8fa293d69b963f7dd125c4eeac7caca29a42a6a9` - the commit that was pushed, with no manual step. |
+| Generated `.env` | `WEB_IMAGE` and `MIGRATE_IMAGE` both carry the `8fa293d` tags. |
+| Site | `/` 200, `/sign-in` 200, `/api/auth/session` 200, `/api/health` `{"status":"ok"}`. |
+| Data | 1 user, 1 organisation; `pgdata` volume untouched. |
+| Host | load 1.0 during the deploy, no sshd interruption. |
+
+**Cost to be aware of.** Every push now rebuilds and redeploys, including a docs
+commit - roughly 5 minutes of GitHub Actions plus a ~20 s restart on the VPS.
+
