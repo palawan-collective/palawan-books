@@ -3,10 +3,8 @@
 Target: **`https://susi.merqato.digital`** — a single Docker Compose stack on the
 UpCloud VPS, deployed by [Coolify](https://coolify.io) and fronted by Cloudflare.
 
-> **Spelling.** The brief said `susi.mergato.digital`. The existing zone is
-> `merqato.digital` (it already serves `command.merqato.digital`), so this guide
-> uses **`merqato`**. If you really own `mergato.digital`, swap the name
-> everywhere below — nothing else changes.
+> **Domain.** `susi.merqato.digital` — `merqato` with a **q**. The zone is
+> `merqato.digital`; it already serves `command.merqato.digital`.
 
 ---
 
@@ -17,11 +15,11 @@ one-shot helpers.
 
 | Service | Image / build | Purpose | Data |
 |---|---|---|---|
-| `web` | built from `./Dockerfile` | Next.js standalone server on port 3000 | none |
+| `web` | ghcr.io image, built by GitHub Actions from `./Dockerfile` (`runner` stage) | Next.js standalone server on port 3000 | none |
 | `postgres` | `postgres:16-alpine` | database | volume `pgdata` → `/var/lib/postgresql/data` |
 | `minio` | `pgsty/silo:RELEASE.2026-10-18T00-00-00Z` | S3 API for uploads (BIR 2303, receipts) | volume `miniodata` → `/data` |
 | `minio-init` | same as `minio` | creates the bucket once, then exits | none |
-| `migrate` | `./Dockerfile`, target `build` | runs the SQL migrations on demand | none |
+| `migrate` | ghcr.io image, `build` stage of `./Dockerfile` | runs the SQL migrations on demand | none |
 
 **Why not `minio/minio`?** MinIO removed its images from Docker Hub and Quay in
 September 2026; `minio/minio` and `quay.io/minio/minio` both fail to pull
@@ -41,6 +39,15 @@ is published on the host — no `5432`, no `9000`, no `3000`.
 - The GitHub repo connected to Coolify (`sanvicpalawan/palawan-books`), branch
   **`bir-compliance`**.
 - Cloudflare access to `merqato.digital`.
+- **A published image in ghcr.io.** Do not build on the VPS: the host is 2 vCPU
+  / 8 GB and a cold `next build` there has taken the whole machine down twice.
+  Push to `bir-compliance` and wait for the **Publish Image** workflow
+  (`.github/workflows/deploy.yml`) to finish; it publishes
+
+  | Tag | Contents | Used by |
+  |---|---|---|
+  | `<commit-sha>` and `latest` | `runner` stage, the standalone Next.js server | `web` |
+  | `migrate-<commit-sha>` and `migrate-latest` | `build` stage, full source + node_modules | `migrate` |
 - A generated `AUTH_SECRET`:
 
   ```bash
@@ -80,8 +87,23 @@ during first issuance is the usual cause of "certificate never issued".
    - Repository: `sanvicpalawan/palawan-books`
    - Branch: `bir-compliance`
    - Base directory: `/`
-   - Docker Compose file: `/docker-compose.prod.yml`
-3. Do **not** deploy yet — set the environment first.
+   - Docker Compose file: **`/docker-compose.registry.yml`**
+
+   That file runs the images published by GitHub Actions and compiles nothing.
+   `docker-compose.prod.yml` still exists for local builds; using it on Coolify
+   means every deploy compiles on the VPS.
+3. Add the registry credential so the host can pull the image:
+   **Settings → Private Registries → + Add**, then
+
+   | Field | Value |
+   |---|---|
+   | Name | `ghcr` |
+   | URL | `ghcr.io` |
+   | Username | your GitHub username (or `x-access-token`) |
+   | Password | a GitHub PAT with **`read:packages`** |
+
+   The GHCR package is private by default even though the repository is public.
+4. Do **not** deploy yet — set the environment first.
 
 > Every push to `bir-compliance` rebuilds the stack. Deploy from a branch you
 > control, not from a fork.
@@ -103,6 +125,14 @@ values are used both by Compose and by the containers.
 | `POSTGRES_PASSWORD` | strong password | Also part of `DATABASE_URL`. |
 | `S3_ACCESS_KEY_ID` | e.g. `susibooks-prod` | Also the object-storage root user. |
 | `S3_SECRET_ACCESS_KEY` | 8+ characters | Also the object-storage root password. |
+| `AUTH_TRUST_HOST` | `true` | **Required.** Auth.js v5 rejects requests from an untrusted host in production: every `/api/auth/*` call returns a 500 "Server error" page and nobody can sign in. `docker-compose.*.yml` already defaults it to `true`; set it explicitly so it survives copy-paste of an older compose file. |
+
+Pin the image to a commit rather than letting `latest` drift:
+
+| Variable | Value |
+|---|---|
+| `WEB_IMAGE` | `ghcr.io/sanvicpalawan/palawan-books:<commit-sha>` |
+| `MIGRATE_IMAGE` | `ghcr.io/sanvicpalawan/palawan-books:migrate-<commit-sha>` |
 
 If a password contains `@`, `:` or `/`, percent-encode it inside `DATABASE_URL`
 (`@` → `%40`) or use an alphanumeric password. Simplest: alphanumeric.
@@ -126,21 +156,34 @@ changing it early breaks delivery.
 
 ### Domain routing
 
-Add one more variable so Coolify builds the proxy labels:
+The domain goes on the **`web` service**, not in an environment variable. Two
+ways to set it — either works:
 
-| Variable | Value |
-|---|---|
-| `SERVICE_FQDN_WEB_3000` | `susi.merqato.digital` |
+**UI.** Resource → **Domains** → add `https://susi.merqato.digital` on `web`
+(port 3000).
 
-Coolify turns that into the Traefik router for the `web` service on container
-port 3000, and requests the certificate. Without it the stack deploys but no
-domain answers.
+**API.** `PATCH /api/v1/applications/<uuid>` with
 
-The name is Coolify's convention: `SERVICE_FQDN_<SERVICE>_<PORT>`, service name
-upper-cased. Use the port-suffixed form — the generic `SERVICE_FQDN_WEB` is not
-regenerated when you change the domain later. This only works on Coolify
-**v4.0.0-beta.411 or newer** for Compose-from-Git resources; on an older build
-set the domain in the service's **Domains** field instead.
+```json
+{ "docker_compose_domains": [{ "name": "web", "domain": "https://susi.merqato.digital" }] }
+```
+
+`docker_compose_domains` must be sent as a JSON **array**; a JSON-encoded string
+is rejected with `422 The docker compose domains field must be an array`.
+
+That is what generates the Traefik router:
+
+```
+traefik.http.routers.https-0-<app-uuid>-web-2567.rule      = Host(`susi.merqato.digital`)
+traefik.http.routers.https-0-<app-uuid>-web-2567.tls.certresolver = letsencrypt
+traefik.http.services.https-0-<app-uuid>-web-2567.loadbalancer.server.port = 3000
+```
+
+**`SERVICE_FQDN_WEB_3000` does not work on Coolify 4.5.0** for compose-from-git
+resources: the variable is consumed (it disappears from the generated `.env`),
+but no labels are produced, `COOLIFY_FQDN` stays empty and the domain answers
+nothing. Verified on 2026-10-26 against `susi.merqato.digital`; setting the
+domain through `docker_compose_domains` produced the router above.
 
 ---
 
@@ -148,9 +191,10 @@ set the domain in the service's **Domains** field instead.
 
 Press **Deploy**. What happens, in order:
 
-1. Docker builds `web` from `./Dockerfile` (multi-stage: install → `next build`
-   → standalone runner). Expect several minutes on first build; later builds
-   reuse the layer cache.
+1. `docker compose pull` fetches `web` and `migrate` from ghcr.io. There is no
+   build on the host — the image was already compiled by GitHub Actions, so this
+   is seconds, not minutes. If it fails with `unauthorized`, the registry
+   credential from step 4 is missing or the PAT lacks `read:packages`.
 2. `postgres` starts and reports healthy; the `pgdata` volume is created.
 3. `minio` starts, reports healthy on `/minio/health/live`; `miniodata` is
    created.
@@ -176,12 +220,15 @@ build, not `drizzle-kit`. That is why `migrate` is a separate service behind a
 ```bash
 ssh root@<vps-ip>
 cd /data/coolify/applications/<application-uuid>
-docker compose --profile tools run --rm migrate
+docker compose -f docker-compose.registry.yml \
+  --env-file .env --profile tools run --rm migrate
 ```
 
 `<application-uuid>` is the folder Coolify created for this resource (visible in
 the resource URL, or `ls /data/coolify/applications`). The generated `.env` in
 that folder already holds the variables from step 5, so nothing else is needed.
+If the registry package is private and the host is not logged in, run
+`docker login ghcr.io -u <github-user>` first.
 
 The command applies every file in `drizzle/` that the `__drizzle_migrations`
 table has not seen. Running it twice is safe.
@@ -252,9 +299,11 @@ Test a restore once, on a throwaway database, before you need it.
 
 ## 10. Updating and rolling back
 
-- **Update:** push to `bir-compliance` (or press Redeploy). Coolify rebuilds and
-  restarts `web`. Run `--profile tools run --rm migrate` afterwards if
-  `drizzle/` gained a file.
+- **Update:** push to `bir-compliance`, wait for the **Publish Image** workflow,
+  then either bump `WEB_IMAGE`/`MIGRATE_IMAGE` to the new sha (pinned, preferred)
+  or press **Redeploy** to pull `latest`. Coolify pulls and restarts `web`; the
+  host never compiles. Run the `migrate` profile afterwards if `drizzle/` gained
+  a file.
 - **Roll back:** Coolify keeps previous deployments — use the redeploy button on
   the last known-good one. Schema changes are forward-only; a code rollback
   across a migration may need a database restore, so take a dump before
@@ -273,8 +322,9 @@ Test a restore once, on a throwaway database, before you need it.
 | Uploads fail with `NoSuchBucket` | `minio-init` did not run | `docker compose up minio-init`, then retry |
 | Uploads fail with `InvalidAccessKeyId` | `S3_*` names wrong | `lib/s3.ts` reads `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`, not `S3_ACCESS_KEY` / `S3_SECRET_KEY` |
 | `minio` exits immediately | `S3_SECRET_ACCESS_KEY` shorter than 8 chars | use a longer value |
-| Build fails: `Failed to fetch \`Geist\` from Google Fonts` | the build host cannot reach `fonts.googleapis.com` | `next/font/google` downloads the fonts at build time. Allow egress on the build host and redeploy; a transient DNS/network blip gives the same error. |
-| Migrations fail on `--profile tools` | the `build` stage needs the full dependency install | run it on the VPS from the application directory, not from a laptop without the repo |
+| `Server error` page and `UntrustedHost` in the logs | `AUTH_TRUST_HOST` not set | set `AUTH_TRUST_HOST=true` in the environment and recreate `web` |
+| `unauthorized` / `denied` on pull | registry credential missing on the host | add `ghcr.io` in Coolify → Settings → Private Registries (PAT with `read:packages`) |
+| `manifest unknown` on pull | the image tag does not exist (workflow not finished, or wrong sha) | check the **Publish Image** run, then fix `WEB_IMAGE` / `MIGRATE_IMAGE` |
 | Emails silent | `RESEND_API_KEY` unset, or sender domain unverified | set the key; the sender domain must match `EMAIL_SENDER_DOMAIN` |
 
 ---
@@ -283,9 +333,9 @@ Test a restore once, on a throwaway database, before you need it.
 
 - **Trigger.dev is optional.** The app builds and serves with no `TRIGGER_*`
   variables. Without them, webhook retries are not scheduled.
-- **Simple Mode is advertised but not built.** The landing page shows the tile
-  (Phase 5.2). Do not put real traffic on the site until it ships, or mark the
-  copy as "coming soon".
+- **Simple Mode ships (Phase 5.2).** The dashboard renders `SimpleDashboard` when
+  `organization.uiMode` is `Simple`, which is the default for every
+  organisation, so new signups land on it without touching settings.
 - **Pricing is still in USD.** `lib/plans` holds `PLAN_PRICES` in dollars; the
   landing page renders those numbers with a peso sign. Fix before charging
   anyone.

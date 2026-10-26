@@ -49,6 +49,10 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL (postgresql://user:pass@postgres:5432/db)}
       AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:?Set NEXT_PUBLIC_APP_URL (https://susi.merqato.digital)}
+      # Auth.js v5 refuses requests from an untrusted host in production and
+      # answers every /api/auth/* call with a 500 "Server error" page. Dev mode
+      # trusts the host automatically, so this only ever bites a real deploy.
+      AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}
 
       # Object storage. Defaults point at the minio service below.
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
