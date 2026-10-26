@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import { SessionProvider } from "next-auth/react";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import { Toaster } from "sonner";
@@ -8,19 +8,39 @@ import { APP_NAME, APP_URL } from "@/config/brand";
 import "fumadocs-ui/style.css";
 import "./globals.css";
 
-const geistSans = Geist({
+// Fonts are vendored as .woff2 files in ./fonts so `next build` never reaches
+// out to fonts.googleapis.com — a self-hosted / offline Docker build must not
+// depend on Google's CDN being reachable.
+const geistSans = localFont({
+  src: [
+    { path: "./fonts/Geist-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Geist-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Geist-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/Geist-Bold.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  display: "swap",
+  fallback: ["system-ui", "Segoe UI", "sans-serif"],
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: [
+    { path: "./fonts/GeistMono-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/GeistMono-Medium.woff2", weight: "500", style: "normal" },
+  ],
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  display: "swap",
+  fallback: ["ui-monospace", "SFMono-Regular", "monospace"],
 });
 
-const playfairDisplay = Playfair_Display({
+const playfairDisplay = localFont({
+  src: [
+    { path: "./fonts/PlayfairDisplay-SemiBold.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/PlayfairDisplay-Bold.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-display",
-  subsets: ["latin"],
+  display: "swap",
+  fallback: ["Georgia", "serif"],
 });
 
 export const metadata: Metadata = {
