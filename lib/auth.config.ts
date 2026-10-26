@@ -4,6 +4,24 @@ import type { NextAuthConfig } from "next-auth";
 // Used by middleware. The full auth.ts extends this with adapter + authorize.
 export const authConfig: NextAuthConfig = {
   session: { strategy: "jwt" },
+  // Embedded-preview support (opt-in via AUTH_COOKIE_EMBED=1): when the app
+  // is shown inside another site's iframe (e.g. a hosted demo preview),
+  // browsers block the default SameSite=Lax auth cookies in that cross-site
+  // frame, so the CSRF cookie never reaches the login POST and Auth.js
+  // rejects correct credentials as "Invalid email or password". SameSite=None
+  // (with Secure, as required) lets sign-in work while embedded. Off by
+  // default; normal deployments keep the stricter Lax cookies. Lives here
+  // (not auth.ts) so middleware and the route handlers issue ONE consistent
+  // set of cookies.
+  ...(process.env.AUTH_COOKIE_EMBED === "1"
+    ? {
+        cookies: {
+          sessionToken: { options: { sameSite: "none" as const, secure: true, partitioned: true } },
+          csrfToken: { options: { sameSite: "none" as const, secure: true, partitioned: true } },
+          callbackUrl: { options: { sameSite: "none" as const, secure: true, partitioned: true } },
+        },
+      }
+    : {}),
   pages: {
     signIn: "/sign-in",
     newUser: "/onboarding",
