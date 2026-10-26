@@ -33,19 +33,18 @@ pnpm db:seed:cafe-moto    # builds the whole demo (~10 seconds)
 
 | Purpose | Email (sign-in is by email) | Password | Access |
 |---|---|---|---|
-| **Owner (requested login)** | `100cafemoto@palawan-books.demo` | `150XR!` | Everything |
-| General manager | `manager@palawan-books.demo` | `150XR!` | Admin; approves bills/expenses/payroll |
-| Bookkeeper | `bookkeeper@palawan-books.demo` | `150XR!` | Custom role: books & banking, no owner powers |
-| Front desk | `frontdesk@palawan-books.demo` | `150XR!` | Custom role: folios/receipts/contacts only |
-| Read-only partner | `viewer@palawan-books.demo` | `150XR!` | View-only (prove edits are refused) |
-| External accountant | `accountant@palawan-books.demo` | `150XR!` | Advisor role + advisor-access grant |
+| **Owner (requested login)** | `cafemoto@demo.com` | `CafeMoto150XR!` | Everything |
+| General manager | `manager@demo.com` | `CafeMoto150XR!` | Admin; approves bills/expenses/payroll |
+| Bookkeeper | `bookkeeper@demo.com` | `CafeMoto150XR!` | Custom role: books & banking, no owner powers |
+| Front desk | `frontdesk@demo.com` | `CafeMoto150XR!` | Custom role: folios/receipts/contacts only |
+| Read-only partner | `viewer@demo.com` | `CafeMoto150XR!` | View-only (prove edits are refused) |
+| External accountant | `accountant@demo.com` | `CafeMoto150XR!` | Advisor role + advisor-access grant |
 
-**About the requested username `100%cafemoto`:** the product signs in with an
-email address, and its email validator rejects `100%cafemoto@…`. The owner
-account therefore signs in as `100cafemoto@palawan-books.demo` while keeping
-`100%cafemoto` as the display identity. The password is exactly `150XR!` —
-login validation was relaxed to accept existing shorter passwords (the
-8-character minimum still applies when a password is *set*).
+**About the login:** the product signs in with an email address, so the
+requested username `100%cafemoto` (kept as the display name) cannot be typed
+into the sign-in form. The owner signs in as `cafemoto@demo.com`. The password
+keeps the requested `150XR!` inside a longer word — `CafeMoto150XR!` — so it
+also clears the 8-character minimum on the sign-up form.
 
 ## 3. What is inside (seeded counts)
 

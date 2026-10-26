@@ -1,7 +1,7 @@
 # 100% Cafe Moto — Testing Checklist
 
 Work top to bottom; each line names a real record in the demo. Sign in as the
-**owner** (`100cafemoto@palawan-books.demo` / `150XR!`) unless a step says
+**owner** (`cafemoto@demo.com` / `CafeMoto150XR!`) unless a step says
 otherwise. All six logins use the same password.
 
 ## Dashboard & navigation

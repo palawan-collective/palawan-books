@@ -31,20 +31,21 @@ export const P = (pesos: number): number => Math.round(pesos * 100);
  * The demo login the client asked for.
  *
  * The app signs in by EMAIL, not username, so the requested username
- * "100%cafemoto" cannot be typed into the sign-in form as-is (a bare "%"
- * is also rejected by the email validator). The login email therefore
- * embeds the username without the percent sign:
+ * "100%cafemoto" cannot be an email address. Per the client, the login
+ * email is kept as short and plain as possible, and the password keeps
+ * their "CafeMoto150XR!" inside a longer word so it clears every 8-character
+ * minimum the product (and its sign-up form) enforces:
  *
- *     email:    100cafemoto@palawan-books.demo
- *     password: the value below (exactly as requested)
+ *     email:    cafemoto@demo.com
+ *     password: CafeMotoCafeMoto150XR!
  *
  * DEMO ONLY. This password is published in the repo and in the demo guide.
  * Never seed it into a production database and change it before any real use.
  */
 export const CAFE_MOTO_LOGIN = {
   requestedUsername: "100%cafemoto",
-  email: "100cafemoto@palawan-books.demo",
-  password: "150XR!",
+  email: "cafemoto@demo.com",
+  password: "CafeMotoCafeMoto150XR!",
   displayName: "100% Cafe Moto — Owner (Demo)",
 } as const;
 
@@ -123,7 +124,7 @@ export const CAFE_MOTO_FACTS = {
 } as const;
 
 // ---------------------------------------------------------------------------
-// Demo user accounts (all MOCK people on @palawan-books.demo)
+// Demo user accounts (all MOCK people on @demo.com)
 // ---------------------------------------------------------------------------
 
 export interface DemoUserSeed {
@@ -154,14 +155,14 @@ export const CAFE_MOTO_USERS: DemoUserSeed[] = [
   {
     key: "manager",
     name: "Marco Villanueva (Demo GM)",
-    email: "manager@palawan-books.demo",
+    email: "manager@demo.com",
     role: "admin",
     note: "General manager. Approves bills, expenses and payroll. Linked to an employee record for self-service.",
   },
   {
     key: "bookkeeper",
     name: "Ana Dela Peña (Demo Bookkeeper)",
-    email: "bookkeeper@palawan-books.demo",
+    email: "bookkeeper@demo.com",
     role: "member",
     customRole: "Bookkeeper (Cafe Moto)",
     note: "Day-to-day bookkeeping without owner powers. Linked to an employee record.",
@@ -169,7 +170,7 @@ export const CAFE_MOTO_USERS: DemoUserSeed[] = [
   {
     key: "frontdesk",
     name: "Jenny Mercado (Demo Front Desk)",
-    email: "frontdesk@palawan-books.demo",
+    email: "frontdesk@demo.com",
     role: "member",
     customRole: "Front Desk (Cafe Moto)",
     note: "Front-desk supervisor: invoices, receipts, contacts — no payroll, no posting.",
@@ -177,7 +178,7 @@ export const CAFE_MOTO_USERS: DemoUserSeed[] = [
   {
     key: "viewer",
     name: "Rico Tan (Demo Partner, read-only)",
-    email: "viewer@palawan-books.demo",
+    email: "viewer@demo.com",
     role: "member",
     customRole: "Read-only",
     note: "Silent partner with view-only access, to test that mutating actions are refused.",
@@ -185,7 +186,7 @@ export const CAFE_MOTO_USERS: DemoUserSeed[] = [
   {
     key: "accountant",
     name: "Maria Clara Reyes, CPA (Demo External Accountant)",
-    email: "accountant@palawan-books.demo",
+    email: "accountant@demo.com",
     role: "member",
     customRole: "Advisor",
     note: "External accountant. Also granted advisor access (Settings → Advisors) for the advisor screens.",

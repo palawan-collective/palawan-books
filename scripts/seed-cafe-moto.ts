@@ -38,8 +38,8 @@ async function main() {
   console.log("Demo ready.");
   console.log(`  Organization : ${result.organizationId}`);
   console.log(`  Sign in      : ${result.loginEmail}  (requested username: ${result.requestedUsername})`);
-  console.log(`  Password     : ${process.env.CAFE_MOTO_PASSWORD ? "(your CAFE_MOTO_PASSWORD)" : "150XR!"}`);
-  console.log("  Other logins : manager@ / bookkeeper@ / frontdesk@ / viewer@ / accountant@ …palawan-books.demo (same password)");
+  console.log(`  Password     : ${process.env.CAFE_MOTO_PASSWORD ? "(your CAFE_MOTO_PASSWORD)" : "CafeMoto150XR!"}`);
+  console.log("  Other logins : manager@ / bookkeeper@ / frontdesk@ / viewer@ / accountant@ …demo.com (same password)");
   console.log(`  Already seeded next time? It is safe to re-run — the seeder will detect the org and stop.`);
   console.log("  Counts       :", JSON.stringify(result.counts, null, 2));
   if (result.apiKeyPlain) {

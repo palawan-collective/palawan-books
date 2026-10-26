@@ -1873,7 +1873,7 @@ async function seedBankingAndSettings(ctx: CafeMotoCtx, refs: OpsRefs): Promise<
         organizationId: ctx.orgId,
         role: "accountant",
         isActive: true,
-        inviteEmail: "accountant@palawan-books.demo",
+        inviteEmail: "accountant@demo.com",
         grantedBy: ctx.ownerUserId,
         acceptedAt: new Date(`${ctx.months[1].start}T09:00:00Z`),
       })
@@ -1888,7 +1888,7 @@ async function seedBankingAndSettings(ctx: CafeMotoCtx, refs: OpsRefs): Promise<
   await db.insert(invitation).values([
     {
       organizationId: ctx.orgId,
-      email: "new-cashier@palawan-books.demo",
+      email: "new-cashier@demo.com",
       role: "member",
       status: "pending",
       invitedById: ctx.ownerUserId,
@@ -1897,7 +1897,7 @@ async function seedBankingAndSettings(ctx: CafeMotoCtx, refs: OpsRefs): Promise<
     },
     {
       organizationId: ctx.orgId,
-      email: "reliever@palawan-books.demo",
+      email: "reliever@demo.com",
       role: "member",
       status: "expired",
       invitedById: ctx.ownerUserId,
@@ -2178,7 +2178,7 @@ async function seedBankingAndSettings(ctx: CafeMotoCtx, refs: OpsRefs): Promise<
     savedReportId: report1.id,
     frequency: "weekly",
     format: "pdf",
-    recipients: ["manager@palawan-books.demo"],
+    recipients: ["manager@demo.com"],
     dayOfWeek: 1,
     timeOfDay: "08:00",
     timezone: "Asia/Manila",

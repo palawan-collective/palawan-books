@@ -285,14 +285,14 @@ test("payroll: runs, payslips and TRAIN withholding maths", async () => {
 test("the requested owner login actually authenticates (bcrypt)", async () => {
   const owner = await one<{ password_hash: string }>(
     "select password_hash from users where email = $1",
-    ["100cafemoto@palawan-books.demo"]
+    ["cafemoto@demo.com"]
   );
-  assert.ok(await bcrypt.compare("150XR!", owner.password_hash));
+  assert.ok(await bcrypt.compare("CafeMoto150XR!", owner.password_hash));
   assert.equal(await bcrypt.compare("wrong-password", owner.password_hash), false);
   const memberRow = await one<{ role: string }>(
     `select m.role from member m join users u on u.id = m.user_id
       where m.organization_id = $1 and u.email = $2`,
-    [orgId, "100cafemoto@palawan-books.demo"]
+    [orgId, "cafemoto@demo.com"]
   );
   assert.equal(memberRow.role, "owner");
 });

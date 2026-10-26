@@ -42,12 +42,13 @@ test("business identity matches the client brief", () => {
   assert.match(CAFE_MOTO_ORG.contactPhone, /915 334 3901/);
 });
 
-test("requested login is preserved as far as the product allows", () => {
+test("demo login is short, plain and clears every length rule", () => {
   assert.equal(CAFE_MOTO_LOGIN.requestedUsername, "100%cafemoto");
-  assert.equal(CAFE_MOTO_LOGIN.password, "150XR!");
-  // Sign-in is by email and the product's email validator rejects
-  // "100%cafemoto@…" — the demo signs in with the same handle minus "%".
-  assert.equal(CAFE_MOTO_LOGIN.email, "100cafemoto@palawan-books.demo");
+  assert.equal(CAFE_MOTO_LOGIN.password, "CafeMoto150XR!");
+  assert.ok(CAFE_MOTO_LOGIN.password.length >= 8, "password must clear the sign-up minimum too");
+  assert.ok(CAFE_MOTO_LOGIN.password.includes("150XR!"), "keeps the client-requested password inside it");
+  // Sign-in is by email; the client asked for the shortest plain email.
+  assert.equal(CAFE_MOTO_LOGIN.email, "cafemoto@demo.com");
   const emails = CAFE_MOTO_USERS.map((u) => u.email);
   assert.ok(emails.includes(CAFE_MOTO_LOGIN.email));
   assert.equal(new Set(emails).size, emails.length, "demo logins must be unique");
