@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -198,7 +198,7 @@ export default function BankingPage() {
           {/* Preview stats */}
           <div className="w-full max-w-md grid grid-cols-2 gap-3 opacity-30">
             {[
-              { label: "Total Balance", value: "$0.00" },
+              { label: "Total Balance", value: "₱0.00" },
               { label: "Accounts", value: "0" },
             ].map(({ label, value }) => (
               <div key={label} className="rounded-xl border border-dashed p-4 text-center">
@@ -380,17 +380,17 @@ export default function BankingPage() {
                             <span className="truncate">{account.bankName}</span>
                           )}
                           {account.bankName && account.accountNumber && (
-                            <span className="text-border">·</span>
+                            <span className="text-border">Â·</span>
                           )}
                           {account.accountNumber && (
-                            <span className="font-mono tabular-nums">····{account.accountNumber.slice(-4)}</span>
+                            <span className="font-mono tabular-nums">Â·Â·Â·Â·{account.accountNumber.slice(-4)}</span>
                           )}
                           {!account.bankName && !account.accountNumber && (
                             <span>{ACCOUNT_TYPE_LABELS[account.accountType]}</span>
                           )}
                           {sortedGroups.length <= 1 && (
                             <>
-                              <span className="text-border">·</span>
+                              <span className="text-border">Â·</span>
                               <span>{ACCOUNT_TYPE_LABELS[account.accountType]}</span>
                             </>
                           )}
@@ -460,3 +460,4 @@ export default function BankingPage() {
     </ContentReveal>
   );
 }
+

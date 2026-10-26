@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
@@ -124,7 +124,7 @@ export default function PaymentsPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search);
 
-  useDocumentTitle("Sales · Payments");
+  useDocumentTitle("Sales Â· Payments");
 
   const [methodFilter, setMethodFilter] = useState("all");
   const [dateFrom, setDateFrom] = useState("");
@@ -252,7 +252,7 @@ export default function PaymentsPage() {
         <StatCard title="Payments" value={filtered.length.toString()} icon={Banknote} />
         <StatCard
           title="Avg Payment"
-          value={filtered.length > 0 ? formatMoney(Math.round(totalAmount / filtered.length)) : "$0.00"}
+          value={filtered.length > 0 ? formatMoney(Math.round(totalAmount / filtered.length)) : "₱0.00"}
           icon={Banknote}
         />
       </div>
@@ -352,3 +352,4 @@ export default function PaymentsPage() {
     </ContentReveal>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo } from "react";
 import { useDebounce } from "@/lib/hooks/use-debounce";
@@ -403,9 +403,9 @@ export default function FixedAssetsPage() {
           {/* Preview stat cards (empty) */}
           <div className="w-full max-w-lg grid grid-cols-1 sm:grid-cols-3 gap-3 opacity-40">
             {[
-              { label: "Total cost", value: "$0.00" },
-              { label: "Current value", value: "$0.00" },
-              { label: "Value used up", value: "$0.00" },
+              { label: "Total cost", value: "₱0.00" },
+              { label: "Current value", value: "₱0.00" },
+              { label: "Value used up", value: "₱0.00" },
             ].map(({ label, value }) => (
               <div
                 key={label}
@@ -518,7 +518,7 @@ export default function FixedAssetsPage() {
               <div className="flex items-center gap-1.5">
                 <span className="inline-block size-2 rounded-full bg-emerald-500" />
                 <span className="text-muted-foreground">
-                  Current value · {formatMoney(totalNBV)}
+                  Current value Â· {formatMoney(totalNBV)}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -529,7 +529,7 @@ export default function FixedAssetsPage() {
                   )}
                 />
                 <span className="text-muted-foreground">
-                  Value used up · {formatMoney(totalAccDep)}
+                  Value used up Â· {formatMoney(totalAccDep)}
                 </span>
               </div>
             </div>
@@ -629,3 +629,4 @@ export default function FixedAssetsPage() {
     </ContentReveal>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useDebounce } from "@/lib/hooks/use-debounce";
@@ -107,7 +107,7 @@ export default function LoansPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search);
 
-  useDocumentTitle("Accounting · Loans");
+  useDocumentTitle("Accounting Â· Loans");
 
   const PAGE_SIZE = 50;
   const orgId = typeof window !== "undefined" ? localStorage.getItem("activeOrgId") : null;
@@ -265,7 +265,7 @@ export default function LoansPage() {
                     <div className="size-7" />
                     <p className="text-sm font-semibold">Paid off over time</p>
                   </div>
-                  <span className="font-mono text-sm font-bold">$0.00</span>
+                  <span className="font-mono text-sm font-bold">₱0.00</span>
                 </div>
               </div>
             </div>
@@ -396,3 +396,4 @@ export default function LoansPage() {
     </ContentReveal>
   );
 }
+

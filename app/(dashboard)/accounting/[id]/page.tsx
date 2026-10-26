@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -521,7 +521,7 @@ export default function EntryDetailPage() {
                       ? "text-emerald-600 dark:text-emerald-400"
                       : "text-red-600 dark:text-red-400"
                   )}>
-                    {isBalanced ? "$0.00" : formatMoney(Math.round(Math.abs(totalDebit - totalCredit) * 100))}
+                    {isBalanced ? "₱0.00" : formatMoney(Math.round(Math.abs(totalDebit - totalCredit) * 100))}
                   </span>
                 </div>
               </div>
@@ -587,7 +587,7 @@ export default function EntryDetailPage() {
               <div>
                 <p className="text-[11px] text-muted-foreground">Lines</p>
                 <p className="text-sm mt-0.5">
-                  {entry.lines.length} journal {entry.lines.length === 1 ? "line" : "lines"} ·{" "}
+                  {entry.lines.length} journal {entry.lines.length === 1 ? "line" : "lines"} Â·{" "}
                   {entry.lines.filter((l) => parseFloat(l.debitAmount) > 0).length} debits,{" "}
                   {entry.lines.filter((l) => parseFloat(l.creditAmount) > 0).length} credits
                 </p>
@@ -613,7 +613,7 @@ export default function EntryDetailPage() {
 }
 
 // ---------------------------------------------------------------------------
-// Edit draft entry — full header + line replace (PUT /api/v1/entries/[id]).
+// Edit draft entry â€” full header + line replace (PUT /api/v1/entries/[id]).
 // ---------------------------------------------------------------------------
 interface EditLine {
   accountId: string;
@@ -789,10 +789,11 @@ function EditEntrySheet({
         <div className="sticky bottom-0 flex items-center justify-end gap-2 border-t bg-background/80 px-4 py-3 sm:px-6 backdrop-blur-sm shrink-0">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={save} disabled={saving || !balanced} className="bg-emerald-600 hover:bg-emerald-700">
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? "Savingâ€¦" : "Save changes"}
           </Button>
         </div>
       </SheetContent>
     </Sheet>
   );
 }
+

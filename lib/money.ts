@@ -28,7 +28,7 @@ export function decimalToCents(value: string | number, decimals = 2): number {
  */
 export function decimalToMinorUnits(
   value: string | number,
-  currency = "USD"
+  currency = "PHP"
 ): number {
   return decimalToCents(value, getCurrencyMinorUnits(currency));
 }
@@ -44,8 +44,8 @@ export function minorUnitsToDecimal(units: number, currency = "USD"): string {
  */
 export function formatMoney(
   cents: number,
-  currency = "USD",
-  locale = "en-US"
+  currency = "PHP",
+  locale = "en-PH"
 ): string {
   const minorUnits = getCurrencyMinorUnits(currency);
   const amount = cents / Math.pow(10, minorUnits);

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useDebounce } from "@/lib/hooks/use-debounce";
@@ -66,7 +66,7 @@ const methodLabels: Record<string, string> = {
   other: "Other",
 };
 
-// Plain-language status labels (end users aren't accountants — avoid "void").
+// Plain-language status labels (end users aren't accountants â€” avoid "void").
 const statusLabels: Record<string, string> = {
   draft: "draft",
   sent: "sent",
@@ -517,9 +517,9 @@ export default function InvoicesPage() {
           {/* Preview stat cards (empty) */}
           <div className="w-full max-w-lg grid grid-cols-1 sm:grid-cols-3 gap-3 opacity-40">
             {[
-              { label: "Outstanding", value: "$0.00" },
-              { label: "Overdue", value: "$0.00" },
-              { label: "Paid this month", value: "$0.00" },
+              { label: "Outstanding", value: "₱0.00" },
+              { label: "Overdue", value: "₱0.00" },
+              { label: "Paid this month", value: "₱0.00" },
             ].map(({ label, value }) => (
               <div key={label} className="rounded-lg border border-dashed p-3 text-center">
                 <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
@@ -573,7 +573,7 @@ export default function InvoicesPage() {
                     <span className="text-muted-foreground">{label}</span>
                   </div>
                   <span className="font-mono tabular-nums">
-                    {aging[key]?.count || 0} · {formatMoney(aging[key]?.amount || 0)}
+                    {aging[key]?.count || 0} Â· {formatMoney(aging[key]?.amount || 0)}
                   </span>
                 </div>
               ))}
@@ -702,7 +702,7 @@ export default function InvoicesPage() {
           )}
         </div>
 
-        {/* Bulk-actions toolbar — appears once one or more rows are ticked. */}
+        {/* Bulk-actions toolbar â€” appears once one or more rows are ticked. */}
         {!refetching && !pendingSearch && selectedIds.size > 0 && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
             <Checkbox
@@ -793,3 +793,4 @@ export default function InvoicesPage() {
     </ContentReveal>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useDebounce } from "@/lib/hooks/use-debounce";
@@ -115,7 +115,7 @@ export default function SalesReceiptsPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search);
 
-  useDocumentTitle("Sales · Cash Sales");
+  useDocumentTitle("Sales Â· Cash Sales");
 
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -243,7 +243,7 @@ export default function SalesReceiptsPage() {
             <div>
               <h2 className="text-lg font-semibold tracking-tight">Cash Sales</h2>
               <p className="mt-1 text-sm text-muted-foreground max-w-md">
-                Record over-the-counter sales that are paid for on the spot — no invoice, no waiting for payment.
+                Record over-the-counter sales that are paid for on the spot â€” no invoice, no waiting for payment.
               </p>
             </div>
             <Button
@@ -291,7 +291,7 @@ export default function SalesReceiptsPage() {
                     <div className="size-7" />
                     <p className="text-sm font-semibold">Nothing owed</p>
                   </div>
-                  <span className="font-mono text-sm font-bold">$0.00</span>
+                  <span className="font-mono text-sm font-bold">₱0.00</span>
                 </div>
               </div>
             </div>
@@ -302,7 +302,7 @@ export default function SalesReceiptsPage() {
               {[
                 {
                   title: "Counter or till sale",
-                  desc: "A walk-in customer buys something and pays right away — cash or card.",
+                  desc: "A walk-in customer buys something and pays right away â€” cash or card.",
                   color: "border-l-emerald-400",
                 },
                 {
@@ -462,3 +462,4 @@ export default function SalesReceiptsPage() {
     </ContentReveal>
   );
 }
+
