@@ -37,7 +37,7 @@ export const P = (pesos: number): number => Math.round(pesos * 100);
  * minimum the product (and its sign-up form) enforces:
  *
  *     email:    cafemoto@demo.com
- *     password: CafeMotoCafeMoto150XR!
+ *     password: CafeMoto150XR!
  *
  * DEMO ONLY. This password is published in the repo and in the demo guide.
  * Never seed it into a production database and change it before any real use.
@@ -45,7 +45,7 @@ export const P = (pesos: number): number => Math.round(pesos * 100);
 export const CAFE_MOTO_LOGIN = {
   requestedUsername: "100%cafemoto",
   email: "cafemoto@demo.com",
-  password: "CafeMotoCafeMoto150XR!",
+  password: "CafeMoto150XR!",
   displayName: "100% Cafe Moto — Owner (Demo)",
 } as const;
 
