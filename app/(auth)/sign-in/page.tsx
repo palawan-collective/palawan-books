@@ -13,6 +13,7 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const isDev = process.env.NODE_ENV === "development";
+const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -69,6 +70,7 @@ function SignInContent() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [devLoading, setDevLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [providers, setProviders] = useState<ProvidersConfig | null>(null);
   // Two-factor: once the server asks for a code we reveal the input and keep it
   // across retries.
@@ -110,6 +112,22 @@ function SignInContent() {
       setLoading(false);
     } else {
       router.push(callbackUrl);
+    }
+  }
+
+  async function handleDemoLogin() {
+    setError("");
+    setDemoLoading(true);
+    try {
+      const res = await fetch("/api/demo-login", { method: "POST" });
+      if (!res.ok) throw new Error("Demo entry failed — is the demo seeded?");
+      const { organizationId } = await res.json();
+      if (organizationId) localStorage.setItem("activeOrgId", organizationId);
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Demo entry failed");
+      setDemoLoading(false);
     }
   }
 
@@ -156,6 +174,31 @@ function SignInContent() {
           Sign in to your account
         </p>
       </motion.div>
+
+      {isDemoMode && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.02 }}
+        >
+          <Button
+            type="button"
+            className="h-12 w-full rounded-lg text-base font-semibold"
+            onClick={handleDemoLogin}
+            disabled={demoLoading}
+          >
+            {demoLoading ? "Opening…" : "Enter the Cafe Moto Demo →"}
+          </Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            One click — no email, no password.
+          </p>
+          <div className="my-5 flex items-center gap-3">
+            <Separator className="flex-1" />
+            <span className="text-[11px] text-muted-foreground">or sign in below</span>
+            <Separator className="flex-1" />
+          </div>
+        </motion.div>
+      )}
 
       {isDev && (
         <motion.div

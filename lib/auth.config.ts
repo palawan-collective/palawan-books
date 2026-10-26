@@ -61,6 +61,8 @@ export const authConfig: NextAuthConfig = {
         pathname.startsWith("/sign-in") ||
         pathname.startsWith("/sign-up") ||
         pathname.startsWith("/api/auth") ||
+        // One-click demo entry; the route itself 403s unless DEMO_AUTOLOGIN=1 (never in production).
+        pathname.startsWith("/api/demo-login") ||
         pathname.startsWith("/api/health") ||
         pathname.startsWith("/api/stripe/webhook") ||
         pathname.startsWith("/api/currencies") ||
