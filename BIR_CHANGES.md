@@ -986,7 +986,7 @@ pins down.
 | `lib/documents/pdf-generator.ts` | Same row in the printable-HTML fallback, so the HTML and the PDF cannot disagree. |
 | `app/api/v1/invoices/[id]/pdf/route.ts` | Threads `ewtAmount` into both document builders. |
 | `components/dashboard/line-items-editor.tsx` | New optional `onTotalsChange` callback so the parent can derive figures from the editor's own tax arithmetic instead of re-implementing it. |
-| `components/dashboard/create-drawer.tsx` | "Client will withhold 2% EWT" checkbox in `InvoiceDrawer`, with a live breakdown (Subtotal / VAT / Less 2% EWT / Total Amount Due) computed in centavos exactly as the API does. |
+| `components/dashboard/create-drawer.tsx` | "Client will withhold 2% EWT" checkbox in `InvoiceDrawer`, with a live breakdown (Subtotal / VAT / Less 2% EWT / Total Amount Due) computed in centavos exactly as the API does and formatted in the organization's own currency (read on open, PHP default), so a Philippine book prints ₱ rather than a bare number. |
 | `tests/bir/ewt.test.ts` | New. Six tests, including the PHP 1,000 + PHP 120 case and an explicit assertion that the answer is not PHP 22.40. |
 
 No core dubbl table, ledger posting path or `lib/api/audit.ts` was touched: the

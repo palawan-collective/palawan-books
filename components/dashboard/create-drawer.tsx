@@ -557,6 +557,10 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
   const [isEwtWithheld, setIsEwtWithheld] = useState(false);
   // Live totals from the line editor, used only for the EWT preview.
   const [liveTotals, setLiveTotals] = useState({ subtotal: 0, taxTotal: 0, total: 0 });
+  // The organization's currency, so the EWT breakdown shows pesos as pesos.
+  // PHP is the right default for this product; the org PATCH default is only
+  // overwritten once the real value arrives.
+  const [currencyCode, setCurrencyCode] = useState("PHP");
   const [lines, setLines] = useState<LineItem[]>([
     { description: "", quantity: "1", unitPrice: "", accountId: "", taxRateId: "" },
   ]);
@@ -579,6 +583,23 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
   const ewtPreviewCents = isEwtWithheld
     ? Math.round((Math.round(liveTotals.subtotal * 100) * 200) / 10000)
     : 0;
+
+  // The organization's own currency, read when the drawer opens. The breakdown
+  // below must print ₱ on a Philippine book — an unlabelled number in a money
+  // field is worse than no number.
+  useEffect(() => {
+    if (!open) return;
+    const orgId = localStorage.getItem("activeOrgId");
+    const headers: Record<string, string> = {};
+    if (orgId) headers["x-organization-id"] = orgId;
+    fetch("/api/v1/organization", { headers })
+      .then((r) => r.json())
+      .then((data) => {
+        const currency = data?.organization?.defaultCurrency;
+        if (typeof currency === "string" && currency.length > 0) setCurrencyCode(currency);
+      })
+      .catch(() => {});
+  }, [open]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -774,21 +795,23 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
                 <div className="rounded-lg border bg-muted/20 px-3 py-2 text-sm">
                   <div className="flex justify-between gap-6 font-mono tabular-nums">
                     <span className="text-muted-foreground">Subtotal</span>
-                    <span>{(liveTotals.subtotal).toFixed(2)}</span>
+                    <span>{formatMoney(Math.round(liveTotals.subtotal * 100), currencyCode)}</span>
                   </div>
                   {liveTotals.taxTotal > 0 && (
                     <div className="flex justify-between gap-6 font-mono tabular-nums">
                       <span className="text-muted-foreground">VAT (12%)</span>
-                      <span>{liveTotals.taxTotal.toFixed(2)}</span>
+                      <span>{formatMoney(Math.round(liveTotals.taxTotal * 100), currencyCode)}</span>
                     </div>
                   )}
                   <div className="flex justify-between gap-6 font-mono tabular-nums">
                     <span className="text-muted-foreground">Less: 2% EWT</span>
-                    <span>−{(ewtPreviewCents / 100).toFixed(2)}</span>
+                    <span>−{formatMoney(ewtPreviewCents, currencyCode)}</span>
                   </div>
                   <div className="mt-1 flex justify-between gap-6 border-t pt-1 font-mono font-semibold tabular-nums">
                     <span>Total Amount Due (Client Pays)</span>
-                    <span>{(liveTotals.total - ewtPreviewCents / 100).toFixed(2)}</span>
+                    <span>
+                      {formatMoney(Math.round(liveTotals.total * 100) - ewtPreviewCents, currencyCode)}
+                    </span>
                   </div>
                 </div>
               )}
