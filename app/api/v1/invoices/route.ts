@@ -13,6 +13,7 @@ import { assertNotLocked } from "@/lib/api/period-lock";
 import { logAudit } from "@/lib/api/audit";
 import { checkMonthlyLimit, checkMultiCurrency } from "@/lib/api/check-limit";
 import { preloadTaxRates, computeLineAmounts } from "@/lib/api/tax-calculator";
+import { invoiceTotalsWithEwt } from "@/lib/bir/ewt";
 import { z } from "zod";
 import { currencyCodeSchema } from "@/lib/currency/zod";
 import { resolveDocumentCurrency } from "@/lib/currency/resolve-currency";
@@ -66,6 +67,9 @@ const createSchema = z.object({
   // VAT included"). The server back-computes net and tax; the customer pays the
   // price typed, and `total` is that price, not price + 12% on top of it.
   isTaxInclusive: z.boolean().optional().default(false),
+  // Client will withhold 2% EWT (BIR 2307) and pay the net of it. The tax is
+  // taken on the NET subtotal, never on the VAT-inclusive total.
+  isEwtWithheld: z.boolean().optional().default(false),
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -258,7 +262,18 @@ export async function POST(request: Request) {
     });
 
     const taxTotal = processedLines.reduce((sum, l) => sum + l.taxAmount, 0);
-    const total = subtotal + taxTotal;
+    // `total` is the face value of the invoice (net + VAT). When the client
+    // withholds 2% EWT, `amountDue` — the receivable — is reduced by it: that
+    // money is never remitted by the customer, it is credited by the BIR.
+    const {
+      total,
+      ewtAmount,
+      amountDue,
+    } = invoiceTotalsWithEwt({
+      subtotal,
+      taxTotal,
+      isEwtWithheld: parsed.isEwtWithheld,
+    });
 
     // Credit-limit check: outstanding = sum of non-void invoice.amountDue, less
     // any unapplied customer credit, plus the invoice being created. Compared to
@@ -308,7 +323,10 @@ export async function POST(request: Request) {
           );
         const currentOutstanding =
           Number(dueRow?.total || 0) - Number(creditRow?.total || 0);
-        const projectedOutstanding = currentOutstanding + total;
+        // Outstanding is what the customer will actually owe us. With EWT that
+        // is `amountDue`, not the invoice face value — the withheld 2% is a tax
+        // credit, not a receivable.
+        const projectedOutstanding = currentOutstanding + amountDue;
         if (projectedOutstanding > creditLimit) {
           creditLimitWarning = {
             creditLimit,
@@ -343,8 +361,10 @@ export async function POST(request: Request) {
         taxTotal,
         total,
         isTaxInclusive: parsed.isTaxInclusive,
+        isEwtWithheld: parsed.isEwtWithheld,
+        ewtAmount,
         amountPaid: 0,
-        amountDue: total,
+        amountDue,
         currencyCode,
         invoiceType: parsed.invoiceType,
         depositPercent: parsed.depositPercent ?? null,

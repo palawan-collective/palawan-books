@@ -131,6 +131,8 @@ export async function POST(
               subtotal: found.subtotal,
               taxTotal: found.taxTotal,
               total: found.total,
+              ewtAmount: found.ewtAmount,
+              amountDue: found.amountDue,
               notes: found.notes,
             },
             { name: org?.name || "" },
@@ -191,6 +193,7 @@ export async function POST(
           total: found.total,
           taxTotal: found.taxTotal,
           subtotal: found.subtotal,
+          ewtAmount: found.ewtAmount,
           lines: found.lines.map((l) => ({
             accountId: l.accountId,
             amount: l.amount,

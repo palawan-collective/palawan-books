@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,6 +41,13 @@ interface LineItemsEditorProps {
   // The prices typed already include tax, so the summary shows the net as the
   // remainder and the total as the prices typed.
   taxInclusive?: boolean;
+  /**
+   * Reports the editor's live subtotal/tax/total (in major units) so the parent
+   * form can derive its own figures — e.g. the 2% EWT withholding, which is
+   * taken on the NET — without re-implementing the tax arithmetic and silently
+   * disagreeing with what gets saved.
+   */
+  onTotalsChange?: (totals: { subtotal: number; taxTotal: number; total: number }) => void;
 }
 
 // Format a basis-point rate as a percentage (2000 -> "20", 1750 -> "17.5").
@@ -62,7 +69,7 @@ function reclaimHint(rate: TaxRateOption): string | null {
   return "reclaimable";
 }
 
-export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext, taxInclusive }: LineItemsEditorProps) {
+export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext, taxInclusive, onTotalsChange }: LineItemsEditorProps) {
   const [taxRates, setTaxRates] = useState<TaxRateOption[]>([]);
 
   // Fetch the org's tax rates once (org via x-organization-id, mirroring the
@@ -124,6 +131,16 @@ export function LineItemsEditor({ lines, onChange, accountTypeFilter, taxContext
   const taxTotal = lines.reduce((sum, l) => sum + lineTax(l), 0);
   const subtotal = taxInclusive ? grossTyped - taxTotal : grossTyped;
   const total = taxInclusive ? grossTyped : grossTyped + taxTotal;
+
+  // Publish the totals to the parent through a ref so a new callback identity
+  // each render cannot re-trigger the effect in a loop.
+  const onTotalsChangeRef = useRef(onTotalsChange);
+  useEffect(() => {
+    onTotalsChangeRef.current = onTotalsChange;
+  }, [onTotalsChange]);
+  useEffect(() => {
+    onTotalsChangeRef.current?.({ subtotal, taxTotal, total });
+  }, [subtotal, taxTotal, total]);
 
   return (
     <div className="space-y-3">

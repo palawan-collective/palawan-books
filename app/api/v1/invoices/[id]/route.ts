@@ -10,6 +10,7 @@ import { notDeleted, softDelete } from "@/lib/db/soft-delete";
 import { toBaseAmounts } from "@/lib/currency/base-amount";
 import { decimalToMinorUnits } from "@/lib/money";
 import { preloadTaxRates, calcTax } from "@/lib/api/tax-calculator";
+import { invoiceTotalsWithEwt } from "@/lib/bir/ewt";
 import { z } from "zod";
 
 const lineSchema = z.object({
@@ -173,12 +174,21 @@ export async function PATCH(
       });
 
       const taxTotal = processedLines.reduce((sum, l) => sum + l.taxAmount, 0);
-      const total = subtotal + taxTotal;
+      // EWT survives a line edit: it is recomputed on the NEW net, so an amended
+      // invoice never keeps withholding from a subtotal that no longer exists.
+      const totals = invoiceTotalsWithEwt({
+        subtotal,
+        taxTotal,
+        isEwtWithheld: existing.isEwtWithheld,
+      });
       patch.subtotal = subtotal;
       patch.taxTotal = taxTotal;
-      patch.total = total;
-      // Draft invoices are unpaid, so amountDue tracks the new total.
-      patch.amountDue = total - existing.amountPaid;
+      patch.total = totals.total;
+      patch.ewtAmount = totals.ewtAmount;
+      // Draft invoices are unpaid, so amountDue tracks the new total, less any
+      // EWT the client withholds — that money is claimed as a tax credit, never
+      // collected as cash.
+      patch.amountDue = totals.amountDue - existing.amountPaid;
 
       await db.delete(invoiceLine).where(eq(invoiceLine.invoiceId, id));
       await db.insert(invoiceLine).values(processedLines);

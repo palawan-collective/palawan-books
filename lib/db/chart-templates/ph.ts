@@ -20,6 +20,7 @@ import type { AccountTemplate } from "./types";
  *   1500  Input VAT            (must be subType "input_vat")
  *   2200  Output VAT           (must be subType "output_vat")
  *   2240  VAT suspense / return clearing
+ *   1260  Creditable withholding tax receivable (2% EWT / BIR 2307)
  *   1300  Inventory            |  5000  Cost of goods sold
  *   1250  Undeposited funds    |  2410  Customer deposits
  *   2150  Goods received not invoiced
@@ -60,6 +61,11 @@ export const PH_ACCOUNTS: AccountTemplate[] = [
   { code: "1140", name: "OTA & Payment Gateway Clearing", type: "asset", subType: "current" },
   { code: "1200", name: "Accounts Receivable – Guests", type: "asset", subType: "current" },
   { code: "1250", name: "Undeposited Funds", type: "asset", subType: "current" },
+  // 2% EWT a VAT-registered client withholds (BIR 2307) and remits to the BIR on
+  // our behalf. An asset, never an expense: the withheld pesos are credited
+  // against income tax due. journal-automation posts here BY CODE, so this code
+  // must not be reused for anything else.
+  { code: "1260", name: "Creditable Withholding Tax Receivable", type: "asset", subType: "current" },
   { code: "1300", name: "F&B Inventory", type: "asset", subType: "current" },
   { code: "1400", name: "Prepaid Expenses", type: "asset", subType: "current" },
   { code: "1420", name: "Prepaid Rent", type: "asset", subType: "current" },

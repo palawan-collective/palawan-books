@@ -51,6 +51,8 @@ interface InvoiceData {
   total: number;
   amountPaid?: number;
   amountDue?: number;
+  /** 2% EWT withheld by the client (BIR 2307), computed on the net subtotal. */
+  ewtAmount?: number;
   currencyCode: string;
   reference?: string | null;
   notes?: string | null;
@@ -531,6 +533,19 @@ export function generateInvoiceHtml(
       </tr>`
     : "";
 
+  // BIR 2307: state the 2% EWT the client withholds, and that it comes off the
+  // NET — the customer must know what to actually pay and what to certificate.
+  const ewtAmount = invoice.ewtAmount ?? 0;
+  const ewtRow = ewtAmount > 0
+    ? `<tr>
+        <td colspan="3" style="text-align:right;padding:3px 6px 3px 0;color:#6b7280;font-size:12px;border-top:0.5px solid #e5e7eb;">Less: 2% EWT withheld (BIR 2307)</td>
+        <td style="text-align:right;padding:3px 0;font-size:12px;border-top:0.5px solid #e5e7eb;">-${formatMoney(ewtAmount, invoice.currencyCode)}</td>
+      </tr>
+      <tr>
+        <td colspan="4" style="text-align:right;padding:2px 0;font-size:10px;color:#6b7280;">Withheld on the net amount, not on VAT. Please issue BIR Form 2307 for ${formatMoney(ewtAmount, invoice.currencyCode)}.</td>
+      </tr>`
+    : "";
+
   const bankDetailsText = template.bankDetails
     ? replaceTemplatePlaceholders(template.bankDetails, templateVars)
     : "";
@@ -636,6 +651,7 @@ export function generateInvoiceHtml(
         <td style="text-align:right;padding:3px 0;font-size:12px;border-top:0.5px solid #e5e7eb;">${formatMoney(invoice.total, invoice.currencyCode)}</td>
       </tr>
       ${vatInclusiveRow}
+      ${ewtRow}
       ${paidRow}
       <tr>
         <td colspan="3" style="text-align:right;padding:3px 6px 3px 0;font-weight:600;font-size:12px;border-top:0.5px solid #e5e7eb;">Amount due</td>

@@ -62,6 +62,9 @@ const updateSchema = z
     defaultPaymentTerms: z.string().nullable().optional(),
     industrySector: z.string().nullable().optional(),
     referralSource: z.string().nullable().optional(),
+    // Simple / Pro dashboard mode. A visual filter only: the journals posted are
+    // identical, so switching never rewrites the books.
+    uiMode: z.enum(["Pro", "Simple"]).optional(),
     // Getting-started checklist: client sends true to mark onboarding done
     // (stored as now()), or null to re-open it. Coerced to a Date below.
     onboardingCompleted: z.boolean().optional(),

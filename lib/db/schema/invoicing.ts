@@ -101,6 +101,14 @@ export const invoice = pgTable("invoice", {
   // 250,000-cent invoice at 12% looks identical whether its prices were gross or
   // net.
   isTaxInclusive: boolean("is_tax_inclusive").notNull().default(false),
+  // Expanded Withholding Tax (BIR Form 2307). When true the customer deducts a
+  // 2% EWT from what they pay and issues a 2307 for the withheld amount. The
+  // tax is computed on the NET (subtotal) — never on the VAT-inclusive gross —
+  // and the withheld pesos become a CREDITABLE asset (1260), not an expense.
+  isEwtWithheld: boolean("is_ewt_withheld").notNull().default(false),
+  // Stored, not derived: the rate or the net can change on later edits, and a
+  // BIR document must keep the figure it was issued with.
+  ewtAmount: integer("ewt_amount").notNull().default(0),
   amountPaid: integer("amount_paid").notNull().default(0),
   amountDue: integer("amount_due").notNull().default(0),
   currencyCode: text("currency_code").notNull().default("USD"),

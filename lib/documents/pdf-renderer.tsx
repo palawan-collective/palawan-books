@@ -69,6 +69,12 @@ export interface PdfInvoiceData {
    * amount shown already contains VAT.
    */
   isTaxInclusive?: boolean;
+  /**
+   * 2% EWT the client withholds (BIR 2307) — computed on the NET subtotal, never
+   * on the VAT-inclusive total. Printed as a deduction so the customer knows
+   * exactly what to pay and so the 2307 they receive matches the document.
+   */
+  ewtAmount?: number;
   amountPaid?: number;
   amountDue?: number;
   currencyCode: string;
@@ -202,6 +208,10 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
   const title = labels?.title ?? getInvoiceTitle(org.countryCode, !!org.taxId);
   const amountDue = inv.amountDue ?? inv.total;
   const amountPaid = inv.amountPaid ?? 0;
+  // 2% EWT withheld by the customer (BIR 2307). Never assume it is `total −
+  // amountDue`: amountPaid also moves amountDue, so the figure must come from
+  // the document.
+  const ewtAmount = inv.ewtAmount ?? 0;
   const hasDiscount = inv.lines.some((l) => l.discountPercent && l.discountPercent > 0);
 
   // A Philippine invoice identifies both parties by TIN + branch. When a valid
@@ -360,6 +370,20 @@ function InvoiceDocument({ invoice: inv, org, contact, template, labels }: Invoi
               <Text style={s.vatInclusive}>
                 VAT Inclusive (VAT {fmtMoney(inv.taxTotal, inv.currencyCode)})
               </Text>
+            )}
+            {ewtAmount > 0 && (
+              <>
+                <View style={s.totalRow}>
+                  <Text style={s.totalLabel}>Less: 2% EWT withheld (BIR 2307)</Text>
+                  <Text style={s.totalValue}>
+                    -{fmtMoney(ewtAmount, inv.currencyCode)}
+                  </Text>
+                </View>
+                <Text style={s.vatInclusive}>
+                  Withheld on the net amount, not on VAT. Please issue BIR Form
+                  2307 for {fmtMoney(ewtAmount, inv.currencyCode)}.
+                </Text>
+              </>
             )}
             {amountPaid > 0 && (
               <View style={s.totalRow}>

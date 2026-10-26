@@ -551,6 +551,12 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
   // Hostel-style pricing: "₱2,500 a night, VAT included". When on, the unit
   // prices typed are gross and the server back-computes net + tax.
   const [isTaxInclusive, setIsTaxInclusive] = useState(false);
+  // BIR 2307: the customer withholds 2% EWT from what they pay and issues a
+  // certificate for it. The 2% is taken on the NET (subtotal), never on the
+  // VAT-inclusive total — see lib/bir/ewt.ts.
+  const [isEwtWithheld, setIsEwtWithheld] = useState(false);
+  // Live totals from the line editor, used only for the EWT preview.
+  const [liveTotals, setLiveTotals] = useState({ subtotal: 0, taxTotal: 0, total: 0 });
   const [lines, setLines] = useState<LineItem[]>([
     { description: "", quantity: "1", unitPrice: "", accountId: "", taxRateId: "" },
   ]);
@@ -559,13 +565,20 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
     if (!open) {
       setContactId(""); setReference(""); setNotes("");
       setIsDepositRetainer(false); setInvoiceType("deposit"); setDepositPercent("");
-      setForApproval(false); setIsTaxInclusive(false);
+      setForApproval(false); setIsTaxInclusive(false); setIsEwtWithheld(false);
       setIssueDate(new Date().toISOString().split("T")[0]);
       const d = new Date(); d.setDate(d.getDate() + 30);
       setDueDate(d.toISOString().split("T")[0]);
       setLines([{ description: "", quantity: "1", unitPrice: "", accountId: "", taxRateId: "" }]);
     }
   }, [open]);
+
+  // EWT preview — same integer-centavo arithmetic the API applies, so the number
+  // shown is the number saved. Taken on the NET subtotal, never on the VAT
+  // inclusive total (₱1,000 net + ₱120 VAT withholds ₱20, not ₱22.40).
+  const ewtPreviewCents = isEwtWithheld
+    ? Math.round((Math.round(liveTotals.subtotal * 100) * 200) / 10000)
+    : 0;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -593,6 +606,7 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
           depositPercent: isDepositRetainer ? depositBasisPoints : null,
           ...(forApproval ? { submitForApproval: true } : {}),
           ...(isTaxInclusive ? { isTaxInclusive: true } : {}),
+          isEwtWithheld,
           lines: lines.map((l) => ({
             description: l.description,
             quantity: parseFloat(l.quantity) || 1,
@@ -739,7 +753,45 @@ function InvoiceDrawer({ open, onClose }: { open: boolean; onClose: () => void }
                 accountTypeFilter={["revenue"]}
                 taxContext="sales"
                 taxInclusive={isTaxInclusive}
+                onTotalsChange={setLiveTotals}
               />
+              <label className="flex items-start gap-3 rounded-lg border bg-muted/30 px-3 py-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isEwtWithheld}
+                  onChange={(e) => setIsEwtWithheld(e.target.checked)}
+                  className="mt-0.5 size-4 accent-emerald-600"
+                />
+                <span className="space-y-0.5">
+                  <span className="block text-sm font-medium">Client will withhold 2% EWT</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    The client deducts 2% expanded withholding tax and issues BIR Form 2307. Taken on
+                    the net amount, not on VAT.
+                  </span>
+                </span>
+              </label>
+              {isEwtWithheld && (
+                <div className="rounded-lg border bg-muted/20 px-3 py-2 text-sm">
+                  <div className="flex justify-between gap-6 font-mono tabular-nums">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span>{(liveTotals.subtotal).toFixed(2)}</span>
+                  </div>
+                  {liveTotals.taxTotal > 0 && (
+                    <div className="flex justify-between gap-6 font-mono tabular-nums">
+                      <span className="text-muted-foreground">VAT (12%)</span>
+                      <span>{liveTotals.taxTotal.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between gap-6 font-mono tabular-nums">
+                    <span className="text-muted-foreground">Less: 2% EWT</span>
+                    <span>−{(ewtPreviewCents / 100).toFixed(2)}</span>
+                  </div>
+                  <div className="mt-1 flex justify-between gap-6 border-t pt-1 font-mono font-semibold tabular-nums">
+                    <span>Total Amount Due (Client Pays)</span>
+                    <span>{(liveTotals.total - ewtPreviewCents / 100).toFixed(2)}</span>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="h-px bg-border" />

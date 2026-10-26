@@ -31,6 +31,7 @@ import { formatMoney } from "@/lib/money";
 import { devDelay } from "@/lib/dev-delay";
 import { BrandLoader } from "@/components/dashboard/brand-loader";
 import { ErrorState } from "@/components/dashboard/error-state";
+import { SimpleDashboard } from "@/components/dashboard/simple-dashboard";
 import { cn } from "@/lib/utils";
 import { useCreateDrawer } from "@/components/dashboard/create-drawer";
 import { CashFlowWidget } from "@/components/dashboard/cash-flow-widget";
@@ -296,10 +297,35 @@ export default function DashboardPage() {
   // Getting-started checklist: show while the org has never completed onboarding.
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [dismissingOnboarding, setDismissingOnboarding] = useState(false);
+  // Organization presentation mode. null = not loaded yet, which is why the Pro
+  // data fetches wait for it: a Simple-mode org must never trigger a dashboard
+  // full of ledgers behind the scenes.
+  const [uiMode, setUiMode] = useState<"Pro" | "Simple" | null>(null);
+  const [orgCurrency, setOrgCurrency] = useState("PHP");
 
   useDocumentTitle("Dashboard \u00B7 Overview");
 
   useEffect(() => {
+    const id = localStorage.getItem("activeOrgId");
+    const headers: Record<string, string> = {};
+    if (id) headers["x-organization-id"] = id;
+
+    fetch("/api/v1/organization", { headers })
+      .then((r) => r.json())
+      .then((data) => {
+        const org = data?.organization;
+        if (!org) return;
+        setUiMode(org.uiMode === "Pro" ? "Pro" : "Simple");
+        if (org.defaultCurrency) setOrgCurrency(org.defaultCurrency);
+        if (!org.onboardingCompletedAt) setShowOnboarding(true);
+      })
+      // Fail OPEN: if the org can't be read, show the full dashboard rather than
+      // hiding a user's books behind a mode we merely failed to confirm.
+      .catch(() => setUiMode("Pro"));
+  }, []);
+
+  useEffect(() => {
+    if (uiMode !== "Pro") return;
     const id = localStorage.getItem("activeOrgId");
     const headers: Record<string, string> = {};
     if (id) headers["x-organization-id"] = id;
@@ -389,17 +415,7 @@ export default function DashboardPage() {
       .then((data) => setActionAlerts(data))
       .catch(() => {});
 
-    // Decide whether to show the getting-started checklist (org never onboarded).
-    fetch("/api/v1/organization", { headers })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.organization && !data.organization.onboardingCompletedAt) {
-          setShowOnboarding(true);
-        }
-      })
-      .catch(() => {});
-
-  }, []);
+  }, [uiMode]);
 
   const dismissOnboarding = () => {
     setDismissingOnboarding(true);
@@ -432,6 +448,12 @@ export default function DashboardPage() {
   const topExpenses = [...pnl.expenses]
     .sort((a, b) => b.balance - a.balance)
     .slice(0, 4);
+
+  // Simple Mode: no charts, no ledgers, no journal. Two numbers and three
+  // buttons. Same books underneath — the drawers it opens are Pro mode's.
+  if (uiMode === "Simple") {
+    return <SimpleDashboard firstName={firstName} currencyCode={orgCurrency} />;
+  }
 
   return (
     <MotionConfig reducedMotion="never">

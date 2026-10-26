@@ -190,6 +190,9 @@ const CONTROL_ACCOUNTS = {
   purchasePriceVariance: { code: "5050", name: "Purchase Price Variance", type: "expense" as const, subType: "cogs" },
   customerDeposits: { code: "2410", name: "Customer Deposits", type: "liability" as const, subType: "current" },
   undepositedFunds: { code: "1250", name: "Undeposited Funds", type: "asset" as const, subType: "current" },
+  // 2% EWT withheld by a BIR-registered client (Form 2307). An asset, not an
+  // expense — it becomes a credit against income tax due.
+  creditableWithholding: { code: "1260", name: "Creditable Withholding Tax Receivable", type: "asset" as const, subType: "current" },
 };
 
 /**
@@ -377,6 +380,14 @@ export async function createInvoiceJournalEntry(
     total: number;
     taxTotal: number;
     subtotal: number;
+    /**
+     * 2% EWT the client withholds (BIR 2307). Computed on `subtotal`, never on
+     * the VAT-inclusive `total` — see lib/bir/ewt.ts. When present it is debited
+     * to 1260 (Creditable Withholding Tax Receivable) and taken off the AR leg,
+     * because that money never reaches the seller's bank; the BIR credits it
+     * against income tax due.
+     */
+    ewtAmount?: number;
     lines: { accountId: string | null; amount: number; taxAmount: number }[];
     date: string;
     currencyCode?: string;
@@ -440,7 +451,39 @@ export async function createInvoiceJournalEntry(
   // DR Accounts Receivable for the sum of the offsetting credit legs, so the
   // entry balances in document currency even if a line lacks an account or the
   // tax account is missing — otherwise FX conversion would scale the imbalance.
-  const arTotal = lines.reduce((s, l) => s + (l.creditAmount ?? 0), 0);
+  const creditedTotal = lines.reduce((s, l) => s + (l.creditAmount ?? 0), 0);
+
+  // DR Creditable Withholding Tax Receivable (1260) for the 2% EWT the customer
+  // keeps back and pays to the BIR on our behalf. It is an asset, not an
+  // expense: the 2307 certificate is credited against income tax due. Clamped
+  // to the credited total so a bad caller cannot unbalance the entry.
+  const ewtAmount = Math.max(
+    0,
+    Math.min(invoiceData.ewtAmount ?? 0, creditedTotal)
+  );
+  if (ewtAmount > 0) {
+    const orgRow = await exec.query.organization.findFirst({
+      where: eq(organization.id, ctx.organizationId),
+      columns: { defaultCurrency: true },
+    });
+    const cwtAccount = await ensureControlAccount(
+      ctx.organizationId,
+      "creditableWithholding",
+      orgRow?.defaultCurrency ?? "USD",
+      exec
+    );
+    if (cwtAccount) {
+      lines.push({
+        journalEntryId: entry.id,
+        accountId: cwtAccount.id,
+        description: `EWT withheld on ${invoiceData.invoiceNumber}`,
+        debitAmount: ewtAmount,
+        creditAmount: 0,
+      });
+    }
+  }
+
+  const arTotal = creditedTotal - ewtAmount;
   if (arTotal > 0) {
     lines.unshift({
       journalEntryId: entry.id,

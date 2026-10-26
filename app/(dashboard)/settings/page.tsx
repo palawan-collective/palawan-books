@@ -130,6 +130,11 @@ export default function SettingsPage() {
   const [birUploading, setBirUploading] = useState(false);
   const [birVerifying, setBirVerifying] = useState(false);
   const birFileInputRef = useRef<HTMLInputElement>(null);
+  // Dashboard presentation mode. Saved on click rather than with the Save
+  // button, because it changes only what is displayed — never an entry — so a
+  // mis-click is undone by clicking the other option.
+  const [uiMode, setUiMode] = useState<"Pro" | "Simple">("Simple");
+  const [savingMode, setSavingMode] = useState(false);
 
   useDocumentTitle("Settings · General");
 
@@ -164,6 +169,7 @@ export default function SettingsPage() {
           setPeppolScheme(o.peppolScheme || "");
           setBir2303Url(o.bir2303Url || null);
           setIsBirVerified(o.isBirVerified ?? false);
+          setUiMode(o.uiMode === "Pro" ? "Pro" : "Simple");
           setForm({
             name: o.name,
             country: o.country ?? "",
@@ -310,6 +316,36 @@ export default function SettingsPage() {
     ? getCountryByCode(form.countryCode)
     : null;
 
+  async function changeUiMode(mode: "Pro" | "Simple") {
+    if (mode === uiMode) return;
+    const orgId = localStorage.getItem("activeOrgId");
+    if (!orgId) return;
+    const previous = uiMode;
+    setUiMode(mode); // optimistic: the dashboard re-reads it on next visit
+    setSavingMode(true);
+    try {
+      const res = await fetch("/api/v1/organization", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-organization-id": orgId,
+        },
+        body: JSON.stringify({ uiMode: mode }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      toast.success(
+        mode === "Simple"
+          ? "Simple mode on — your dashboard is now Sales, Expenses and BIR taxes"
+          : "Pro mode on — full ledgers and reports are back"
+      );
+    } catch (err) {
+      setUiMode(previous);
+      toast.error(err instanceof Error ? err.message : "Could not change mode");
+    } finally {
+      setSavingMode(false);
+    }
+  }
+
   return (
     <div className="space-y-10">
       {/* Organization */}
@@ -321,6 +357,43 @@ export default function SettingsPage() {
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder="Acme Inc."
           />
+        </div>
+      </Section>
+
+      <div className="h-px bg-border" />
+
+      {/* Dashboard mode */}
+      <Section
+        title="Dashboard mode"
+        description="Simple mode shows three buttons and this month's totals — no ledgers, journals or charts. The books underneath are the same either way, so switch whenever you like."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(["Simple", "Pro"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => changeUiMode(mode)}
+              disabled={savingMode}
+              aria-pressed={uiMode === mode}
+              className={cn(
+                "rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                uiMode === mode
+                  ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40"
+                  : "hover:bg-muted/50",
+                savingMode && "opacity-60"
+              )}
+            >
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                {mode}
+                {uiMode === mode && <Check className="size-4 text-emerald-600" />}
+              </span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {mode === "Simple"
+                  ? "Log a sale, log an expense, see this month's totals. Best for sari-sari stores, tour operators and small hostels."
+                  : "Full double-entry: chart of accounts, journals, ledgers, aged reports and financial statements."}
+              </span>
+            </button>
+          ))}
         </div>
       </Section>
 

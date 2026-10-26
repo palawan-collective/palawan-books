@@ -924,3 +924,159 @@ docker compose --profile tools run --rm migrate
 `merqato.digital` (it already serves `command.merqato.digital`), and the guide
 flags the difference rather than silently picking one.
 
+
+---
+
+## Phase 5.2 - local fonts, native EWT, Simple Mode
+
+Three separate pieces of work, one commit.
+
+### 1. Fonts are now self-hosted (`next/font/local`)
+
+`next/font/google` downloads the font files at BUILD time. The Docker build for
+this stack failed exactly once on that:
+
+```
+Failed to fetch `Geist` from Google Fonts.
+```
+
+A retry succeeded, which is the worst possible outcome: an intermittent build
+dependency on a third party we do not control, in the one artifact that has to
+be reproducible on a Coolify box at 2am.
+
+The eight `.woff2` files are now vendored in `app/fonts/` and loaded with
+`next/font/local`. Nothing in the build reaches `fonts.googleapis.com`.
+
+| File | Change |
+|---|---|
+| `app/fonts/Geist-{Regular,Medium,SemiBold,Bold}.woff2` | New. Geist Sans 400/500/600/700 (Vercel's `geist` package, OFL-1.1). |
+| `app/fonts/GeistMono-{Regular,Medium}.woff2` | New. Geist Mono 400/500. |
+| `app/fonts/PlayfairDisplay-{SemiBold,Bold}.woff2` | New. Playfair Display 600/700 (OFL-1.1), used by the landing hero, pricing and 404 via `--font-display`. |
+| `app/layout.tsx` | `next/font/google` imports replaced with three `localFont()` declarations. Same CSS variables (`--font-geist-sans`, `--font-geist-mono`, `--font-display`) and same `display: "swap"`, plus explicit system fallbacks, so no component or Tailwind theme token changed. |
+
+Only the weights the app actually uses are shipped: 400/500/600/700 sans, 400/500
+mono, 600/700 display. `font-extrabold` (the three auth headings) resolves to
+700 — Geist has no 800 file in the published package, and synthesised bold on a
+heading is invisible next to a 33 kB download.
+
+### 2. Native 2% EWT (BIR Form 2307)
+
+A VAT-registered corporate client does not pay the invoice total: it withholds
+2% expanded withholding tax, remits it to the BIR, and hands over a 2307. Until
+now the only way to model that was a manual journal entry that then disagreed
+with the invoice.
+
+**The 2% comes off the NET, never the VAT-inclusive gross.** On a PHP 1,000
+service with PHP 120 of VAT the client withholds PHP 20.00, not PHP 22.40 —
+withholding on the gross over-withholds money the seller can never credit, since
+the 2307 only certifies tax on the net. This is the constraint the test suite
+pins down.
+
+| File | Change |
+|---|---|
+| `lib/bir/ewt.ts` | New. `computeEwt(netCents, rateBp = 200)` and `invoiceTotalsWithEwt({ subtotal, taxTotal, isEwtWithheld })` -> `{ subtotal, taxTotal, total, ewtAmount, amountDue }`. Integer centavos, rounded half-up like the rest of the money code. |
+| `lib/db/schema/invoicing.ts` | `invoice.isEwtWithheld` (boolean, default false) and `invoice.ewtAmount` (integer, default 0). The amount is STORED, not derived: an amended invoice or a changed rate must not rewrite a document that was already issued. |
+| `drizzle/0012_simple_mode_ewt.sql` | New migration. Hand-trimmed: `drizzle-kit generate` also re-emitted `address_barangay`, `tax_type`, `psic_code`, `bir_2303_url` and `is_bir_verified` because `0011` was written by hand without a snapshot, and running that against an existing database would have failed with "column already exists". Only the four intended statements remain. |
+| `app/api/v1/invoices/route.ts` | `isEwtWithheld` accepted on create; totals come from `invoiceTotalsWithEwt`, so `total` stays net + VAT and `amountDue` is the gross less EWT. The credit-limit projection now uses `amountDue` too — the withheld 2% is a tax credit, not a receivable. |
+| `app/api/v1/invoices/[id]/route.ts` | Editing the lines recomputes the withholding on the NEW net, so an amended invoice never keeps tax from a subtotal that no longer exists. |
+| `lib/api/journal-automation.ts` | `createInvoiceJournalEntry` takes `ewtAmount`, debits it to 1260 and takes it off the AR leg (AR is still derived from the credit legs, so the entry balances to the centavo). New `creditableWithholding` entry in `CONTROL_ACCOUNTS`, so the account is created on demand for orgs whose chart predates it. |
+| `app/api/v1/invoices/[id]/send/route.ts` | Passes `found.ewtAmount` into the posting. The emailed PDF attachment now also carries `amountDue` and `ewtAmount` (it previously rendered "amount due = total", which with EWT would have asked the client for money they never pay). |
+| `lib/db/chart-templates/ph.ts` | New asset `1260 - Creditable Withholding Tax Receivable`, and 1260 added to the reserved-codes list in the header comment, because `journal-automation` now addresses it by code alone. |
+| `lib/documents/pdf-renderer.tsx` | `PdfInvoiceData.ewtAmount`; a "Less: 2% EWT withheld (BIR 2307)" row under the total plus a line telling the client to issue a 2307 for that amount. |
+| `lib/documents/pdf-generator.ts` | Same row in the printable-HTML fallback, so the HTML and the PDF cannot disagree. |
+| `app/api/v1/invoices/[id]/pdf/route.ts` | Threads `ewtAmount` into both document builders. |
+| `components/dashboard/line-items-editor.tsx` | New optional `onTotalsChange` callback so the parent can derive figures from the editor's own tax arithmetic instead of re-implementing it. |
+| `components/dashboard/create-drawer.tsx` | "Client will withhold 2% EWT" checkbox in `InvoiceDrawer`, with a live breakdown (Subtotal / VAT / Less 2% EWT / Total Amount Due) computed in centavos exactly as the API does. |
+| `tests/bir/ewt.test.ts` | New. Six tests, including the PHP 1,000 + PHP 120 case and an explicit assertion that the answer is not PHP 22.40. |
+
+No core dubbl table, ledger posting path or `lib/api/audit.ts` was touched: the
+only schema work is additive, and every posting still goes through the existing
+`createInvoiceJournalEntry`. The 2307 is not (yet) generated as a separate
+document — the invoice states the withheld amount, which is what the client needs
+in order to issue it.
+
+### 3. Simple Mode
+
+`organization.uiMode` (`Pro` | `Simple`, default `Simple`). Small businesses —
+sari-sari stores, tour operators, the 12-room guesthouses this product is aimed
+at — do not know what a debit is, and a dashboard full of ledgers is why they go
+back to a notebook.
+
+| File | Change |
+|---|---|
+| `lib/db/schema/auth.ts` | `ui_mode` enum (`Pro`/`Simple`) and `organization.uiMode`, not null, default `Simple`. |
+| `components/dashboard/simple-dashboard.tsx` | New. Greeting ("Kumusta! Here is your business today."), this month's sales and expenses, and three large buttons. |
+| `app/(dashboard)/dashboard/page.tsx` | Reads the org's mode first and renders `SimpleDashboard` when it is Simple. The Pro data fetches (seven report calls) now wait for a confirmed Pro mode, so a Simple org never loads the ledgers behind the scenes. |
+| `app/(dashboard)/settings/page.tsx` | "Dashboard mode" section with Simple / Pro options, saved on click rather than with the Save button (it only changes what is displayed). |
+| `app/api/v1/organization/route.ts` | `uiMode` in the PATCH schema; it flows through the existing spread. |
+
+**No duplicate components.** "Log a Sale" calls `useCreateDrawer().open("invoice")`
+and "Log an Expense" calls `open("bill")` — the exact `InvoiceDrawer` and
+`BillDrawer` Pro mode uses, from the same provider. "View BIR Taxes" links to
+`/reports/bir`, the existing four-tab report page. The double-entry behind them
+is unchanged; Simple Mode is a render filter and nothing else.
+
+If the org cannot be read, the dashboard falls back to Pro rather than hiding a
+user's books behind a mode we failed to confirm.
+
+### Notable consequence
+
+`uiMode` defaults to `Simple`, as specified, so **every existing organization —
+including the dev org "Palawan Collective" — becomes Simple on migration**. That
+is the intended default for the product, but it does mean the next dashboard load
+shows three buttons instead of the ledgers. Switch back via Settings →
+Dashboard mode. The migration was applied to the local dev database
+(`pnpm tsx --env-file=.env.local scripts/db-migrate.ts`); production has not been
+migrated.
+
+### Verification (Phase 5.2)
+
+**EWT math on the net — `tests/bir/ewt.test.ts`:**
+
+```
+✔ EWT is 2% of the NET subtotal, not of the VAT-inclusive gross (1.2911ms)
+✔ no withholding leaves the document untouched (0.1989ms)
+✔ EWT still uses the net when the invoice prices were tax-inclusive (0.1392ms)
+✔ rounds to the nearest centavo on awkward amounts (0.0963ms)
+✔ never withholds from a zero, negative or non-numeric base (0.1363ms)
+✔ rate is parameterised but defaults to the 2% service rate (0.1594ms)
+ℹ tests 6
+ℹ pass 6
+ℹ fail 0
+```
+
+The first test asserts `ewtAmount === 2000` for a 100000 net / 12000 VAT
+invoice, `!== 2240`, `amountDue === 110000`, and repeats the arithmetic as
+`round(NET * 2 / 100)` so a future refactor cannot switch the base to `total`
+without failing.
+
+**GL routing, against the real dev database in a rolled-back transaction**
+(net 100,000 / VAT 12,000 / EWT 2,000 centavos):
+
+```
+CODE  ACCOUNT                          DEBIT     CREDIT
+1000  Cash on Hand - Front Desk            0     100000
+1200  Accounts Receivable - Guests     110000          0
+1260  Creditable Withholding Tax Rec     2000          0
+2200  Output VAT (12%) Payable              0      12000
+      TOTALS                            112000     112000
+
+balanced: true
+AR (1200) debit = gross less EWT (110000): true
+1260 Creditable WHT Receivable debit = 2000: true
+revenue credited net (100000): true
+output VAT credited (12000): true
+
+(transaction rolled back - nothing written)
+verification journal entries left behind: 0
+```
+
+**Gates:**
+
+| Gate | Result |
+|---|---|
+| `pnpm test` | 143 passed, 0 failed, 0 skipped (137 before; +6 EWT). |
+| `npx tsc --noEmit` | exit 0. |
+| `pnpm lint` | 0 errors, 162 warnings (warnings unchanged from baseline). |
+| `pnpm build` | Compiled successfully, 480/480 static pages. Same Windows-only `EINVAL` on copying `[externals]_node:fs_promises_*.js` into `.next/standalone` — a colon in a filename, Linux unaffected. |
+| Docker image build (`docker-compose.prod.yml`, service `web`) | Built. Zero `googleapis` / `next/font` fetches in the log. |

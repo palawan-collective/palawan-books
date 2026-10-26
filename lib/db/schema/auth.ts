@@ -19,6 +19,13 @@ export const memberRoleEnum = pgEnum("member_role", [
   "member",
 ]);
 
+// How much of the bookkeeping surface the organization sees. "Simple" is the
+// default because the typical Philippine MSME (sari-sari store, tour operator,
+// small hostel) does not know debits from credits and only needs to record what
+// came in and what went out. "Pro" is the full double-entry UI. The mode is a
+// visual filter only — the journals posted are identical either way.
+export const uiModeEnum = pgEnum("ui_mode", ["Pro", "Simple"]);
+
 // NextAuth tables
 export const users = pgTable("users", {
   id: uuid("id")
@@ -141,6 +148,10 @@ export const organization = pgTable("organization", {
   contactWebsite: text("contact_website"),
   defaultPaymentTerms: text("default_payment_terms"),
   industrySector: text("industry_sector"),
+  // 'Simple' hides charts, ledgers and journals behind a three-button dashboard;
+  // 'Pro' shows everything. Stored per organization, not per user, so the owner
+  // and the bookkeeper see the same book.
+  uiMode: uiModeEnum("ui_mode").notNull().default("Simple"),
   referralSource: text("referral_source"),
   onboardingCompletedAt: timestamp("onboarding_completed_at", { mode: "date" }), // null = show getting-started checklist
   billApprovalThreshold: integer("bill_approval_threshold"), // cents, null = no approval needed
