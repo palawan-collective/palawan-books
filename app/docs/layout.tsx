@@ -17,14 +17,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         ),
         url: "/",
       }}
-      links={[
-        { text: "App", url: "/dashboard" },
-        {
-          text: "GitHub",
-          url: "https://github.com/dubbl-org/dubbl",
-          external: true,
-        },
-      ]}
+      links={[{ text: "Open the app", url: "/dashboard" }]}
     >
       {children}
     </DocsLayout>

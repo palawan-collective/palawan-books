@@ -1,30 +1,34 @@
 ---
-title: Tax and Compliance
-description: Manage tax rates, tax periods, and jurisdiction-specific tax reports.
+title: Tax and BIR
+description: VAT, withholding tax, tax periods and the quarterly 2550Q.
 ---
 
 import { Cards, Card } from "fumadocs-ui/components/card";
 import { Callout } from "fumadocs-ui/components/callout";
 
-Dubbl supports multi-jurisdiction tax management with tools for tracking tax obligations, filing returns, and managing currencies.
+SUSIBooks keeps the tax side of your books in the open: what you charged, what you can
+claim back, and what is due for the period.
 
-<Callout type="warn">
-  Tax regulations change frequently. Always verify current rules with a qualified tax professional. If you notice outdated tax information in Dubbl or this documentation, please [open an issue](https://github.com/dubbl-org/dubbl/issues) or submit a pull request.
+<Callout type="warn" title="Not tax advice">
+  Tax rules change, and every business has its own registration and exemptions. Check
+  your figures against your accountant or the current BIR issuances before you file.
 </Callout>
 
 <Cards>
-  <Card title="Currencies" description="Multi-currency support and exchange rates" href="/docs/tax/currencies" />
-  <Card title="Tax Periods" description="Define and manage tax reporting periods" href="/docs/tax/tax-periods" />
-  <Card title="VAT Return" description="UK and EU Value Added Tax returns" href="/docs/tax/vat-return" />
-  <Card title="BAS" description="Australian Business Activity Statement" href="/docs/tax/bas" />
-  <Card title="Sales Tax" description="US state and local sales tax" href="/docs/tax/sales-tax" />
-  <Card title="Schedule C" description="US Schedule C worksheet for sole proprietors" href="/docs/tax/schedule-c" />
+  <Card title="VAT Return (2550Q)" description="Output VAT, input VAT, and the quarterly boxes" href="/docs/tax/vat-return" />
+  <Card title="Tax Periods" description="Open, close and lock a filing period" href="/docs/tax/tax-periods" />
+  <Card title="Currencies" description="Selling in another currency, and the rates used" href="/docs/tax/currencies" />
+  <Card title="Tax Rates" description="The VAT and withholding codes behind every line" href="/docs/modules/tax-rates" />
 </Cards>
 
-## Tax Rates
+## The short version
 
-Tax rates are configured per organization and can be applied to invoices, bills, and expenses. See [Tax Rates](/docs/modules/tax-rates) for setup details.
+- **Output VAT** is charged on VATable sales — 12% on your invoices.
+- **Input VAT** is what you paid on valid VAT invoices from your suppliers.
+- **VAT payable** is the difference, per quarter, reported on the 2550Q.
+- **Withholding tax** (often 2% for services) is deducted by your customer, not by you.
+  Record it against the sale so the receivable clears at the right amount.
 
-## Navigation
-
-Access tax features from **Tax** in the sidebar. The tax dashboard shows an overview of your current tax obligations and upcoming deadlines.
+Closing a period locks it. If you need to post something into a closed month, reopen it
+deliberately — SUSIBooks will not let a payment or an invoice quietly land in a locked
+period.

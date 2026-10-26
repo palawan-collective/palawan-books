@@ -1,11 +1,3 @@
 {
-  "pages": [
-    "index",
-    "currencies",
-    "tax-periods",
-    "vat-return",
-    "bas",
-    "sales-tax",
-    "schedule-c"
-  ]
+  "pages": ["index", "tax-periods", "vat-return", "currencies"]
 }

@@ -1,22 +1,27 @@
 ---
 title: Settings
-description: Configure your Dubbl organization, integrations, and preferences.
+description: Company details, invoice templates, staff and the audit trail.
 ---
 
 import { Cards, Card } from "fumadocs-ui/components/card";
 
-The Settings section lets you customize Dubbl for your organization. Navigate to **Settings** in the sidebar footer.
+Settings is where the company itself is described — the details that end up printed on
+your invoices and reports.
 
 <Cards>
-  <Card title="Organization" description="Organization details, billing, and team members" href="/docs/settings/organization" />
-  <Card title="Cost Centers" description="Class and department tracking" href="/docs/settings/cost-centers" />
-  <Card title="Tags" description="Tags and categorization for transactions" href="/docs/settings/tags" />
-  <Card title="Reminders" description="Automated payment reminders (dunning)" href="/docs/settings/reminders" />
-  <Card title="Workflows" description="Approval workflows for expenses, requisitions, and more" href="/docs/settings/workflows" />
-  <Card title="Document Templates" description="Customize invoice and quote templates" href="/docs/settings/document-templates" />
-  <Card title="API Keys" description="Manage API keys for integrations" href="/docs/settings/api-keys" />
-  <Card title="Audit Log" description="View the complete audit trail" href="/docs/settings/audit-log" />
-  <Card title="Backups & Recovery" description="Automated snapshots, manual backups, and point-in-time restore" href="/docs/settings/backups" />
-  <Card title="Trash & Recovery" description="View, restore, and permanently delete soft-deleted records" href="/docs/settings/trash" />
-  <Card title="Billing" description="Manage your subscription and plan limits" href="/docs/settings/billing" />
+  <Card title="Organisation" description="Registered name, TIN, address and fiscal year" href="/docs/settings/organization" />
+  <Card title="Document Templates" description="What your invoices and quotes look like" href="/docs/settings/document-templates" />
+  <Card title="Tags" description="Label transactions for your own reporting" href="/docs/settings/tags" />
+  <Card title="Audit Log" description="Every change, who made it and when" href="/docs/settings/audit-log" />
+  <Card title="Trash" description="Restore something deleted by mistake" href="/docs/settings/trash" />
+  <Card title="Teams" description="Who can see and change what" href="/docs/modules/teams" />
 </Cards>
+
+## Worth knowing
+
+- **Your company details are used everywhere.** If the TIN or registered name is wrong,
+  every invoice you issue is wrong. Fix it before your first sale, not after.
+- **Nothing is truly deleted straight away.** Removed invoices, contacts and entries go
+  to Trash, so a mistake is a restore rather than a rebuild.
+- **The audit log is permanent.** Issued invoices, voids and payments are recorded, which
+  is what an audit or a BIR inspection expects to see.

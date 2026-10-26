@@ -10,23 +10,11 @@
     "recurring",
     "payments",
     "bills",
-    "purchase-orders",
-    "purchase-requisitions",
-    "landed-costs",
     "banking",
     "expenses",
-    "projects",
-    "crm",
-    "documents",
     "inventory",
-    "warehouses",
-    "stock-takes",
-    "assembly-bom",
-    "fixed-assets",
-    "payroll",
-    "teams",
-    "budgets",
     "reports",
-    "tax-rates"
+    "tax-rates",
+    "teams"
   ]
 }

@@ -1,69 +1,54 @@
 ---
 title: Tax Filing Preparation
-description: How to use dubbl reports to prepare for tax filing.
+description: Getting your books ready for a BIR filing.
 ---
 
-This guide explains how to use dubbl's reports and tax features to organize your financial data for tax season.
+import { Callout } from "fumadocs-ui/components/callout";
 
-> **Disclaimer:** Tax rules vary by jurisdiction and change frequently. This guide provides general workflow guidance. Always consult a qualified tax professional for filing advice. If you notice outdated information, please [open an issue](https://github.com/dubbl-org/dubbl/issues).
+<Callout type="warn" title="Not tax advice">
+  This is a workflow guide, not a filing service. Confirm the numbers and the form with
+  your accountant or BIR before you submit.
+</Callout>
 
-## Before You Start
+## Before you start
 
-1. **Reconcile all bank accounts** - Ensure your books match your bank statements for the full tax year
-2. **Review open invoices and bills** - Decide whether to include accrued amounts
-3. **Categorize all transactions** - Check for uncategorized entries that could affect your reports
+1. **Reconcile every bank account** for the period, so the books match the statements.
+2. **Clear uncategorised transactions** — unmatched bank lines do not appear in reports.
+3. **Check open invoices and bills** — a draft invoice is not a sale yet, and a missing
+   bill is a deduction you are throwing away.
 
-## Step 1: Generate Year-End Reports
+## Step 1: The reports you need
 
-Navigate to **Reports** and generate the following for your tax year:
+Under **Reports**:
 
-### Profit & Loss
-Shows total revenue and expenses for the year. This is the primary report for most tax filings.
+- **Profit & Loss** — income and expenses for the period
+- **Balance Sheet** — position at period end
+- **VAT summary / 2550Q** — output VAT, input VAT, net payable
+- **Sales book and purchase book** — the listings an inspection asks for
 
-### Balance Sheet
-Shows your financial position at year-end. Useful for businesses that report assets and liabilities.
+## Step 2: The filings these feed
 
-### Tax Summary
-Summarizes taxable income and deductible expenses by category.
+- **Quarterly VAT (2550Q)** — from the VAT summary. See [VAT Return](/docs/tax/vat-return).
+- **Withholding tax (0619E / 1601EQ)** — tax your customers withheld on your sales.
+- **Income tax (quarterly and annual)** — from the P&L and balance sheet.
 
-### Expense Analytics
-Detailed breakdown of expenses, helpful for itemizing deductions.
+## Step 3: Hand it to your accountant
 
-## Step 2: Use Tax-Specific Tools
+- Export any report to CSV from the report page.
+- Or give read-only access under **Settings → Advisors**, so your accountant sees the
+  books without being able to change them.
 
-Depending on your jurisdiction:
+## Step 4: Close the period
 
-- **US sole proprietors** - Use the [Schedule C Worksheet](/docs/tax/schedule-c) to map expenses to IRS categories
-- **UK/EU businesses** - Generate a [VAT Return](/docs/tax/vat-return) for the final period
-- **Australian businesses** - Complete the [BAS](/docs/tax/bas) for the final quarter
-- **US sellers** - Review [Sales Tax](/docs/tax/sales-tax) collected by jurisdiction
-
-## Step 3: Export Your Data
-
-All reports can be exported for sharing with your accountant:
-
-- Use the **Export** button on any report page
-- Provide your accountant with read-only access via **Settings > Advisors**
-
-## Step 4: Close the Tax Period
-
-After filing:
-
-1. Navigate to **Tax > Periods**
-2. Close the period for the filed year
-3. This locks transactions and prevents accidental modifications
+Under **Tax → Tax Periods**, close the period once it is filed. Closed periods refuse
+new transactions, so a later entry cannot change a return that has already gone in.
 
 ## Checklist
 
-- [ ] All bank accounts reconciled
-- [ ] All transactions categorized
-- [ ] Profit & Loss report reviewed
-- [ ] Tax-specific worksheets generated
-- [ ] Data exported or shared with accountant
-- [ ] Tax period closed after filing
-
-## Related
-
-- [Tax and Compliance](/docs/tax) - Tax features overview
-- [For Solopreneurs](/docs/concepts/for-solopreneurs) - Tax basics
-- [Solopreneur Setup](/docs/guides/solopreneur-setup) - Initial setup guide
+- [ ] Bank accounts reconciled
+- [ ] No uncategorised transactions
+- [ ] Draft invoices reviewed and issued or deleted
+- [ ] Profit & Loss reviewed
+- [ ] VAT summary checked against the quarter's invoices
+- [ ] Reports exported or accountant given access
+- [ ] Period closed after filing

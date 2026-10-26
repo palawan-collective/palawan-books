@@ -73,7 +73,7 @@ Use these placeholders in any content field. They are replaced with actual value
 |----------|-------------|
 | `{{orgName}}` | Your organization name |
 | `{{orgAddress}}` | Organization address |
-| `{{orgTaxId}}` | Organization tax ID / VAT number |
+| `{{orgTaxId}}` | Organization TIN |
 | `{{orgPhone}}` | Organization phone number |
 | `{{orgEmail}}` | Organization email |
 | `{{orgRegistrationNumber}}` | Business registration number |
@@ -83,7 +83,7 @@ Use these placeholders in any content field. They are replaced with actual value
 | `{{contactName}}` | Customer name |
 | `{{contactEmail}}` | Customer email |
 | `{{contactAddress}}` | Customer billing address |
-| `{{contactTaxNumber}}` | Customer tax / VAT number |
+| `{{contactTaxNumber}}` | Customer TIN |
 | `{{reference}}` | Invoice reference / PO number |
 | `{{subtotal}}` | Formatted subtotal |
 | `{{taxTotal}}` | Formatted tax amount |
@@ -99,49 +99,54 @@ Click the **Preview** option from the template's menu to see how a sample invoic
 The generated PDF follows a clean, minimal design:
 
 1. **Accent bar** - 4px colored bar at the top
-2. **Invoice title** - "Invoice" (or "Tax Invoice" for AU/NZ)
+2. **Invoice title** - "Invoice"
 3. **Metadata** - Invoice number, date of issue, date due
 4. **Seller / Bill to** - Two-column layout with organization and customer details
 5. **Due summary** - "$X due YYYY-MM-DD" in large text
 6. **Line items** - Table with description, qty, unit price, amount
 7. **Totals** - Right-aligned: subtotal, tax, total, amount paid, amount due
 8. **Additional content** - Bank details, payment instructions, notes
-9. **Footer** - Invoice number and amount due, with dubbl branding
+9. **Footer** - Invoice number and amount due, with your logo and company details
 
-## Country-Specific Behavior
+## Country-Specific Behaviour
 
-The invoice automatically adapts based on your organization's country setting.
+For a Philippine organization the invoice PDF carries what BIR asks for, and the
+template controls only the look — not those fields.
 
-### Tax ID Labels
+### What appears on a Philippine invoice
 
-| Country | Label Used |
-|---------|-----------|
-| EU / UK | VAT |
-| Australia | ABN |
-| New Zealand | GST |
-| Canada | GST/HST |
-| Other | Tax ID |
+| Field | Source |
+|-------|--------|
+| Seller registered name, address, TIN | Organization settings |
+| Buyer name, address, TIN | Contact record |
+| Invoice number and serial | BIR numbering sequence |
+| VATable sale, VAT amount, zero-rated, exempt | Line tax treatment |
+| Withholding tax, when applied | Line tax treatment |
+| Due date and payment terms | Invoice |
 
 ### Invoice Title
 
-For Australian and New Zealand organizations with a tax ID set, the title changes from "Invoice" to "Tax Invoice".
+The title stays "Invoice". "Official Receipt" language belongs on collections, which
+SUSIBooks records as payments rather than separate documents.
 
 ## Compliance Warnings
 
-When viewing an invoice, you may see compliance warnings based on your organization's country. These flag missing information that may be legally required.
+When viewing an invoice, SUSIBooks flags missing information that an inspection would
+ask about.
 
-| Country | Required Fields | Severity |
-|---------|----------------|----------|
-| EU countries | Organization address, VAT number | Error |
-| UK | Organization address, VAT number | Error |
-| Australia | ABN | Warning |
-| New Zealand | GST number | Warning |
-| Canada | GST/HST number | Warning |
-| Other | Organization address, Tax ID | Warning |
+| Situation | What is flagged | Severity |
+|-----------|----------------|----------|
+| Company not BIR-verified | TIN, Form 2303 or verification missing | Error — invoice cannot be finalised |
+| No TIN on the organization | Tax ID missing | Warning |
+| No business address | Organization address missing | Warning |
+| Line without description, quantity or price | Incomplete line item | Warning |
 
-For EU B2B invoices (when the contact has a tax number), the contact's address is also recommended.
+For a business customer, record their TIN on the contact — a B2B invoice without the
+buyer's TIN is the first thing an examiner queries.
 
-Compliance warnings are informational only and do not block invoice creation. You can check compliance via:
+Compliance warnings are informational except the BIR verification gate, which does
+block finalising, printing and BIR reports until it is cleared. You can check status
+via:
 
 - The invoice detail page (warning banner at top)
 - API: `GET /api/v1/invoices/{id}/compliance`

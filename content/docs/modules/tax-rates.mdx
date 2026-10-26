@@ -11,7 +11,7 @@ Navigate to **Settings → Tax Rates** to manage your organization's tax rates.
 
 | Field | Description |
 |-------|-------------|
-| Name | Descriptive name (e.g., "GST 10%") |
+| Name | Descriptive name (e.g., "VAT 12%") |
 | Rate | Rate in basis points (1000 = 10.00%) |
 | Type | Sales, Purchase, or Both |
 | Default | Whether this is the default rate |
@@ -40,5 +40,5 @@ When a tax rate is applied to a line item:
 1. Tax amount is calculated: `lineAmount × rate / 10000`
 2. The tax is tracked separately in the transaction totals
 3. Journal entries debit/credit the appropriate tax accounts:
-   - Sales tax → Tax Payable (2200)
-   - Purchase tax → Input Tax Credits (1500)
+   - Sales tax (output VAT) → Output VAT Payable (2200)
+   - Purchase tax (input VAT) → Input VAT (1500)

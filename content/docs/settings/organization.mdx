@@ -1,46 +1,50 @@
 ---
 title: Organization Settings
-description: Manage your organization details, billing, and team members.
+description: Your company's legal details, BIR registration, and who has access.
 ---
 
-## General Settings
+## Company details
 
-Navigate to **Settings** to configure your organization.
-
-### Organization Details
+Navigate to **Settings → Organisation**. These values print on every document, so get
+them right once.
 
 | Field | Description |
 |---|---|
-| Name | Your organization's display name |
-| Country | Primary country of operation |
-| Base Currency | Default currency for reports |
-| Financial Year Start | First month of your financial year |
-| Tax ID | Your business tax identification number |
+| Name | Registered business name, as on your BIR Certificate of Registration |
+| TIN | Your 9-digit Taxpayer Identification Number |
+| Business address | The address BIR has on file |
+| Country | Philippines |
+| Base currency | PHP — the currency your reports are stated in |
+| Financial year start | January, for most Philippine businesses |
 
-## Billing
+## BIR registration
 
-Navigate to **Settings > Billing** to manage your subscription, view invoices, and update payment methods.
+SUSIBooks will not finalise an invoice until your BIR registration is on file:
 
-## Team Members
+1. Enter your **TIN** (nine digits).
+2. Upload your **BIR Form 2303** (Certificate of Registration).
+3. Confirm the document matches your details — this marks the company verified.
 
-Navigate to **Settings > Members** to manage who has access to your organization.
+While any of the three is missing the company is **BIR pending**: drafts are allowed,
+but finalising, printing and BIR reports are blocked. A banner at the top of the
+dashboard tells you the current state.
 
-### Inviting Members
+## Team members
 
-1. Click **Invite Member**
-2. Enter the email address
-3. Select a role
-4. The invited user receives an email to join
+**Settings → Members** manages who can get in.
 
-### Roles
+1. Click **Invite Member**.
+2. Enter their email address.
+3. Choose a role.
 
 | Role | Permissions |
 |---|---|
-| Owner | Full access, can delete the organization |
-| Admin | Full access except organization deletion |
+| Owner | Everything, including deleting the organization |
+| Admin | Everything except deletion |
 | Member | Standard access to all modules |
-| Viewer | Read-only access |
+| Viewer | Read-only |
 
 ## Advisors
 
-Navigate to **Settings > Advisors** to invite external advisors (accountants, bookkeepers) with controlled access to your books.
+**Settings → Advisors** gives your accountant or bookkeeper access limited to what they
+need — typically read-only plus reports — without making them a full member.

@@ -1,84 +1,125 @@
 ---
 title: Getting Started
-description: Set up Dubbl and start managing your finances in minutes.
+description: Set up your company and issue your first BIR-format invoice.
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
-import { Tabs, Tab } from "fumadocs-ui/components/tabs";
 
-## Prerequisites
-
-- **Node.js** 20+ and npm
-- **PostgreSQL** 15+ (or use Docker)
-- **S3-compatible storage** (optional, for file uploads)
-
-## Installation
-
-```bash
-git clone https://github.com/dubbl-org/dubbl.git
-cd dubbl
-pnpm install
-```
-
-## Environment Variables
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` with your configuration:
-
-```bash title=".env"
-# Database
-DATABASE_URL=postgresql://user:password@localhost:5432/dubbl
-
-# Auth
-AUTH_SECRET=your-random-secret-here
-AUTH_URL=http://localhost:3000
-
-# Stripe (optional)
-STRIPE_SECRET_KEY=sk_test_...
-STRIPE_WEBHOOK_SECRET=whsec_...
-
-# S3 Storage (optional)
-S3_BUCKET=dubbl-uploads
-S3_REGION=us-east-1
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
-S3_ENDPOINT=https://s3.amazonaws.com
-```
-
-## Database Setup
-
-<Tabs items={["Fresh Database", "With Demo Data"]}>
-  <Tab value="Fresh Database">
-    ```bash
-    pnpm db:push
-    ```
-  </Tab>
-  <Tab value="With Demo Data">
-    ```bash
-    pnpm db:push
-    pnpm db:seed
-    ```
-  </Tab>
-</Tabs>
-
-## Start Development
-
-```bash
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-<Callout type="info">
-  If you ran the seed script, log in with **demo@dubbl.dev** / **password123**. This gives you a fully populated demo organization with chart of accounts, contacts, invoices, bills, bank accounts, projects, and more.
+<Callout title="Ten minutes, once">
+  Everything below is a one-time setup. After this, your day-to-day work is invoices,
+  expenses, and a monthly bank reconciliation.
 </Callout>
 
-## Next Steps
+## 1. Sign in and create your company
 
-- [Self-Hosting Guide](/docs/self-hosting) - Deploy to production with Docker
-- [Chart of Accounts](/docs/modules/chart-of-accounts) - Set up your accounts
-- [Invoicing](/docs/modules/invoicing) - Create and send invoices
-- [Accounting Concepts](/docs/concepts) - Learn double-entry basics
+Open the app and sign in with your email. You will be asked to create an organisation —
+that is your company's set of books.
+
+Fill in what goes on your invoices:
+
+- **Registered name** exactly as it appears on your BIR Certificate of Registration
+- **TIN** and, if you have branches, the branch code
+- **Business address**
+- **Fiscal year** — January to December for most Philippine businesses
+
+You can change all of this later under **Settings → Organisation**.
+
+## 2. Upload your BIR Form 2303
+
+Before SUSIBooks will let you finalise an invoice, it needs proof that your documents
+are BIR-registered:
+
+1. **Settings → Organisation** — enter your 9-digit TIN.
+2. Upload a scan or photo of your **BIR Form 2303** (Certificate of Registration).
+3. Confirm it. That locks the registration on file.
+
+Until all three are done your company is **BIR pending**: you can create and edit
+drafts, but you cannot finalise an invoice, print one, or run a BIR report. That is
+deliberate — an invoice from an unregistered taxpayer is worse than no invoice.
+
+<Callout type="info" title="Why the 2303 and not just a TIN">
+  Anyone can type nine digits. The 2303 is the document BIR actually issued to you,
+  and it is what an inspector asks to see.
+</Callout>
+
+## 3. Check your chart of accounts
+
+SUSIBooks starts you with a Philippine chart of accounts: cash, bank, receivables,
+payables, 12% output VAT, input VAT, withholding tax, and the usual expense accounts.
+
+Leave it alone unless you have a reason. If your accountant uses specific account
+codes, rename or add accounts now — before you enter transactions.
+
+See [Chart of Accounts](/docs/modules/chart-of-accounts) for how the accounts fit together.
+
+## 4. Add a bank account
+
+Under **Accounting → Banking**, add the bank account you actually use. This is what
+bank reconciliation works against, and where customer payments land in your books.
+
+Upload a statement (CSV or Excel) whenever you want to reconcile. SUSIBooks matches
+what it can and leaves the rest for you to confirm.
+
+## 5. Add your customers and suppliers
+
+**Contacts** holds both. A customer needs a name and, for BIR purposes, a TIN if they
+are a business. Suppliers need the same if you will be claiming input VAT.
+
+## 6. Issue your first invoice
+
+Go to **Invoicing → New invoice**:
+
+1. Pick the customer.
+2. Add lines — description, quantity, price, and the account the sale belongs to.
+3. Choose the VAT treatment: **12% VAT**, **VAT-exempt**, or **zero-rated**.
+4. Add the issue date and due date.
+5. Save, then send or download the PDF.
+
+The invoice carries your TIN, the customer's TIN, the serial number, and the
+"VATable sale / VAT amount" breakdown that BIR requires.
+
+<Callout type="warn" title="Invoice numbers are permanent">
+  Once an invoice is issued its number cannot be reused or renumbered. To cancel one,
+  void it with a reason — the number stays in the register, marked as void. That is
+  what BIR expects, and SUSIBooks enforces it.
+</Callout>
+
+## 7. Record a payment
+
+When a customer pays, open the invoice and record the payment. Choose the method and
+the bank account. The invoice moves to **paid** and the money posts to your bank
+account and clears the receivable in one step.
+
+For deposits or partial payments, record the amount received — the invoice stays
+**partial** until the balance is zero.
+
+## 8. Record expenses and bills
+
+Use **Expenses** for a receipt you already paid (fuel, supplies, rent) and
+**Bills** for a supplier invoice you will pay later. Both feed the same reports.
+
+If you are VAT-registered, mark the input VAT on purchases where you have a valid
+VAT invoice — that is what offsets your output VAT come filing time.
+
+## 9. Look at your numbers
+
+The reports you will actually use:
+
+- **Profit & Loss** — income minus expenses for a period
+- **Balance Sheet** — what you own and owe on a date
+- **Cash Flow** — money in and out
+- **VAT summary / 2550Q** — what you owe BIR for the quarter
+
+See [Tax and BIR](/docs/tax) for the filing side.
+
+## 10. Invite your bookkeeper
+
+**Settings → Teams** lets you add people with roles. A bookkeeper can enter
+transactions without being able to change company settings, and everything they do is
+recorded in the audit log.
+
+<Callout type="info" title="Bringing in old data">
+  If you are moving from another system, you do not need to retype years of history.
+  Read [Import and Export](/docs/guides/import-export) — you bring in your chart of
+  accounts, contacts, an opening balance, and this year's transactions.
+</Callout>
