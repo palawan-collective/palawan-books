@@ -12,7 +12,7 @@ import {
 } from "@react-email/components";
 import * as React from "react";
 import { getPublicAppUrl, toSiteUrl } from "@/lib/public-url";
-import { APP_NAME } from "@/config/brand";
+import { APP_NAME, APP_TAGLINE } from "@/config/brand";
 
 interface LayoutProps {
   preview: string;
@@ -35,9 +35,9 @@ export function EmailLayout({ preview, children, unsubscribeUrl }: LayoutProps) 
               <tr>
                 <td style={{ verticalAlign: "middle", paddingRight: "10px" }}>
                   <Img
-                    src={`${APP_URL}/logo.png`}
+                    src={`${APP_URL}/logo-mark.png`}
                     width="32"
-                    height="26"
+                    height="32"
                     alt={APP_NAME}
                     style={{ display: "block" }}
                   />
@@ -71,11 +71,12 @@ export function EmailLayout({ preview, children, unsubscribeUrl }: LayoutProps) 
                 </>
               )}
             </Text>
+            {/* The upstream vendor's registered company details used to sit
+                here. Printing another company's registration on our mail would
+                be a false statement, so the line is brand-only until our own
+                entity details are decided. */}
             <Text style={companyText}>
-              Mindroot Ltd · Company No. 16543299
-            </Text>
-            <Text style={companyText}>
-              Registered in England and Wales · 71-75 Shelton Street, London, WC2H 9JQ
+              {APP_NAME} · {APP_TAGLINE}
             </Text>
           </Section>
         </Container>

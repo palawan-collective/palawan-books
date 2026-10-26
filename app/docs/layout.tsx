@@ -11,7 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       nav={{
         title: (
           <div className="flex items-center gap-2">
-            <Logo className="h-6 w-7" />
+            <Logo className="h-6 w-auto" />
             <span className="font-semibold tracking-tight">{APP_NAME}</span>
           </div>
         ),

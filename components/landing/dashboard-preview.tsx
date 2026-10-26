@@ -44,18 +44,18 @@ function Sparkline({ trend }: { trend: "up" | "down" | "stable" }) {
 /* ------------------------------------------------------------------ */
 
 const kpis = [
-  { label: "Revenue", value: "$84,200", change: "+12.5%", up: true, trend: "up" as const },
-  { label: "Expenses", value: "$41,800", change: "+3.2%", up: false, trend: "up" as const },
-  { label: "Net Profit", value: "$42,400", change: "+18.7%", up: true, trend: "up" as const },
-  { label: "Cash Balance", value: "$48,250", change: "+2.1%", up: true, trend: "stable" as const },
+  { label: "Sales", value: "₱184,200", change: "+12.5%", up: true, trend: "up" as const },
+  { label: "Expenses", value: "₱96,800", change: "-3.2%", up: false, trend: "down" as const },
+  { label: "VAT due", value: "₱9,850", change: "+1.4%", up: true, trend: "stable" as const },
+  { label: "Cash on hand", value: "₱48,250", change: "+2.1%", up: true, trend: "up" as const },
 ];
 
 const transactions = [
-  { date: "Mar 01", desc: "Client Invoice #1024", amount: "+$12,500", type: "income" },
-  { date: "Feb 28", desc: "Office Rent — Q1", amount: "-$3,200", type: "expense" },
-  { date: "Feb 27", desc: "Software Subscription", amount: "-$299", type: "expense" },
-  { date: "Feb 26", desc: "Consulting Revenue", amount: "+$8,000", type: "income" },
-  { date: "Feb 25", desc: "Equipment Purchase", amount: "-$1,450", type: "expense" },
+  { date: "Sep 03", desc: "Invoice INV-0104 — El Nido Tours", amount: "+₱12,500", type: "income" },
+  { date: "Sep 02", desc: "Shop rent — September", amount: "-₱8,000", type: "expense" },
+  { date: "Sep 01", desc: "Meralco bill", amount: "-₱3,180", type: "expense" },
+  { date: "Aug 30", desc: "Walk-in tour — 4 guests", amount: "+₱4,200", type: "income" },
+  { date: "Aug 29", desc: "Supplier — San Miguel", amount: "-₱5,400", type: "expense" },
 ];
 
 const linePoints = [
@@ -85,9 +85,9 @@ export function DashboardPreview() {
 
       <Container className="relative">
         <SectionHeader
-          badge="Product"
-          title="Your finances at a glance"
-          subtitle="A real-time dashboard for your finances, projects, inventory, and team - all in one place."
+          badge="The dashboard"
+          title="One screen, the numbers that matter"
+          subtitle="Sales, expenses, VAT due and cash on hand — in pesos, updated as you record them. The ledgers are underneath if you want them."
         />
 
         <ScrollReveal>
@@ -152,7 +152,7 @@ export function DashboardPreview() {
                 >
                   <div className="mb-4 flex items-center justify-between">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      Revenue Trend
+                      Sales trend
                     </p>
                     <span className="rounded-md bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
                       6 months

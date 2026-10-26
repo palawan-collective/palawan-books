@@ -7,18 +7,23 @@
  *
  * Set these in `.env.local` (or the deployment's environment):
  *
- *   NEXT_PUBLIC_APP_NAME     display name, e.g. "Palawan Books"
+ *   NEXT_PUBLIC_APP_NAME     display name, e.g. "SUSIBooks"
+ *   NEXT_PUBLIC_APP_TAGLINE  the line under the name, e.g. "Financial Clarity"
  *   NEXT_PUBLIC_APP_URL      public base URL used in metadata and emails
  *   NEXT_PUBLIC_SUPPORT_EMAIL where a customer writes for help
  *   EMAIL_SENDER_DOMAIN      the verified sending domain for transactional mail
  *
- * The defaults are Palawan Books so a fresh clone is correctly branded without
+ * The defaults are SUSIBooks so a fresh clone is correctly branded without
  * configuration. Nothing here changes a database name, a Stripe metadata key or
  * a webhook header: brand ≠ protocol, and renaming those would break paid
  * subscriptions already in flight.
  */
 
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Palawan Books";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME?.trim() || "SUSIBooks";
+
+/** The line that sits under the wordmark. Not a legal name, not a claim. */
+export const APP_TAGLINE =
+  process.env.NEXT_PUBLIC_APP_TAGLINE?.trim() || "Financial Clarity";
 
 /** URL-safe form for file names (backups, exports). */
 export const APP_SLUG = APP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -35,7 +40,7 @@ export const SUPPORT_EMAIL =
  */
 export const EMAIL_SENDER_DOMAIN = process.env.EMAIL_SENDER_DOMAIN || "dubbl.dev";
 
-/** `Palawan Books <invoices@…>` — display name branded, envelope untouched. */
+/** `SUSIBooks <invoices@…>` — display name branded, envelope untouched. */
 export function senderAddress(mailbox: string): string {
   return `${APP_NAME} <${mailbox}@${EMAIL_SENDER_DOMAIN}>`;
 }

@@ -2,17 +2,12 @@
 
 import { motion } from "motion/react";
 import {
-  CreditCard,
-  Building2,
-  FileText,
+  ArrowRight,
+  BadgeCheck,
   Check,
   ChevronDown,
-  TrendingUp,
-  TrendingDown,
-  ArrowRight,
-  BarChart3,
-  DollarSign,
-  Percent,
+  Download,
+  FileCheck2,
 } from "lucide-react";
 import { GrainGradient } from "@paper-design/shaders-react";
 import { Container } from "@/components/shared/container";
@@ -21,31 +16,17 @@ import { ScrollReveal } from "@/components/shared/scroll-reveal";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
-/*  Step 1: Connect — Real integration settings panel                 */
+/*  Step 1: Registration — upload the COR, we read the rest            */
 /* ------------------------------------------------------------------ */
 
-const integrations = [
-  {
-    name: "QuickBooks CSV",
-    icon: FileText,
-    status: "connected" as const,
-    description: "Accounts imported",
-  },
-  {
-    name: "Bank Statement",
-    icon: Building2,
-    status: "connected" as const,
-    description: "CSV imported",
-  },
-  {
-    name: "Xero Export",
-    icon: CreditCard,
-    status: "pending" as const,
-    description: "Ready to import",
-  },
+const registrationFields = [
+  { label: "Registered name", value: "El Nido Island Tours" },
+  { label: "TIN", value: "009-483-215-00000" },
+  { label: "Branch code", value: "00000" },
+  { label: "Tax type", value: "VAT (12%)" },
 ];
 
-function ConnectVisual() {
+function RegisterVisual() {
   return (
     <div className="rounded-xl rounded-b-none bg-card p-4">
       {/* Panel header */}
@@ -57,95 +38,70 @@ function ConnectVisual() {
         className="mb-3 flex items-center justify-between"
       >
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Integrations
+          BIR registration
         </span>
-        <span className="text-[10px] text-muted-foreground">2 of 3 imported</span>
+        <span className="text-[10px] text-muted-foreground">BIR 2303 on file</span>
       </motion.div>
 
-      {/* Integration rows */}
-      <div className="space-y-2">
-        {integrations.map((item, i) => (
+      {/* Uploaded document */}
+      <motion.div
+        initial={{ opacity: 0, x: -14 }}
+        whileInView={{ opacity: 1, x: 0 }}
+        viewport={{ once: false }}
+        transition={{ delay: 0.3, duration: 0.4 }}
+        className="mb-2 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 px-3 py-2.5 dark:border-emerald-900 dark:bg-emerald-950/30"
+      >
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
+          <FileCheck2 className="size-3.5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-foreground">BIR Form 2303 (COR)</p>
+          <p className="text-[10px] text-muted-foreground">bir-2303-el-nido.pdf · 412 KB</p>
+        </div>
+        <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+          <BadgeCheck className="size-3" /> Verified
+        </span>
+      </motion.div>
+
+      {/* Fields we read from it */}
+      <div className="space-y-1.5">
+        {registrationFields.map((field, i) => (
           <motion.div
-            key={item.name}
-            initial={{ opacity: 0, x: -14 }}
-            whileInView={{ opacity: 1, x: 0 }}
+            key={field.label}
+            initial={{ opacity: 0, y: 6 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: false }}
-            transition={{ delay: 0.3 + i * 0.12, duration: 0.4 }}
-            className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5"
+            transition={{ delay: 0.4 + i * 0.08, duration: 0.3 }}
+            className="flex items-center justify-between rounded-md bg-muted/40 px-3 py-1.5"
           >
-            {/* Icon */}
-            <div
-              className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-lg",
-                item.status === "connected"
-                  ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"
-                  : "bg-muted text-muted-foreground"
-              )}
-            >
-              <item.icon className="size-3.5" />
-            </div>
-
-            {/* Name + description */}
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-foreground">{item.name}</p>
-              <p className="text-[10px] text-muted-foreground">{item.description}</p>
-            </div>
-
-            {/* Status indicator + toggle */}
-            <div className="flex items-center gap-2">
-              <span
-                className={cn(
-                  "text-[10px] font-medium",
-                  item.status === "connected"
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-amber-500 dark:text-amber-400"
-                )}
-              >
-                {item.status === "connected" ? "Active" : "Pending"}
-              </span>
-              {/* Toggle switch */}
-              <div
-                className={cn(
-                  "relative h-4 w-7 rounded-full transition-colors",
-                  item.status === "connected"
-                    ? "bg-emerald-500"
-                    : "bg-muted-foreground/20"
-                )}
-              >
-                <div
-                  className={cn(
-                    "absolute top-0.5 size-3 rounded-full bg-card shadow-sm transition-transform",
-                    item.status === "connected" ? "left-3.5" : "left-0.5"
-                  )}
-                />
-              </div>
-            </div>
+            <span className="text-[10px] text-muted-foreground">{field.label}</span>
+            <span className="font-mono text-[10px] font-semibold text-foreground">
+              {field.value}
+            </span>
           </motion.div>
         ))}
       </div>
 
-      {/* Connect more button */}
       <motion.div
-        initial={{ opacity: 0, y: 6 }}
-        whileInView={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
         viewport={{ once: false }}
-        transition={{ delay: 0.7, duration: 0.35 }}
+        transition={{ delay: 0.8, duration: 0.3 }}
         className="mt-3 flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-2 text-[10px] font-medium text-muted-foreground"
       >
-        <span>+ Import another CSV</span>
+        <span>+ Replace document</span>
       </motion.div>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/*  Step 2: Categorize — Real transaction categorization form          */
+/*  Step 2: Log a sale — one form, VAT included, books handled         */
 /* ------------------------------------------------------------------ */
 
-function CategorizeVisual() {
+function LogSaleVisual() {
   return (
     <div className="rounded-xl rounded-b-none bg-card p-4">
-      {/* Transaction being categorized */}
       <motion.div
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
@@ -154,28 +110,23 @@ function CategorizeVisual() {
         className="mb-3"
       >
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Categorize Transaction
+          New sale
         </span>
       </motion.div>
 
-      {/* Transaction row */}
+      {/* Amount, as the customer paid it */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: false }}
         transition={{ delay: 0.3, duration: 0.4 }}
-        className="mb-3 flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2.5"
+        className="mb-3 rounded-lg border border-border bg-card px-3 py-2.5"
       >
-        <div>
-          <p className="text-xs font-semibold text-foreground">AWS Cloud Services</p>
-          <p className="text-[10px] text-muted-foreground">Mar 1, 2026</p>
-        </div>
-        <span className="text-sm font-bold tabular-nums text-foreground">
-          -$2,450.00
-        </span>
+        <p className="text-[10px] text-muted-foreground">Amount received</p>
+        <p className="text-lg font-bold tabular-nums text-foreground">₱12,500.00</p>
       </motion.div>
 
-      {/* Category selector dropdown */}
+      {/* What it was for */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -184,20 +135,20 @@ function CategorizeVisual() {
         className="mb-2.5"
       >
         <label className="mb-1 block text-[10px] font-medium text-muted-foreground">
-          Category
+          What was it for?
         </label>
         <div className="flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2">
           <div className="flex items-center gap-2">
-            <div className="size-2 rounded-full bg-blue-400" />
+            <div className="size-2 rounded-full bg-emerald-500" />
             <span className="text-xs font-medium text-foreground">
-              Software & Tools
+              Island hopping tour · 4 guests
             </span>
           </div>
           <ChevronDown className="size-3 text-muted-foreground" />
         </div>
       </motion.div>
 
-      {/* Debit / Credit assignment */}
+      {/* The accounts, filled in for them */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -211,7 +162,7 @@ function CategorizeVisual() {
           </label>
           <div className="rounded-lg border border-emerald-300 bg-emerald-50/50 px-3 py-2 dark:border-emerald-800 dark:bg-emerald-950/30">
             <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              6200 &middot; Software
+              1020 · Cash
             </span>
           </div>
         </div>
@@ -221,13 +172,13 @@ function CategorizeVisual() {
           </label>
           <div className="rounded-lg border border-border bg-card px-3 py-2">
             <span className="text-xs font-semibold text-foreground">
-              1000 &middot; Cash
+              4100 · Tours
             </span>
           </div>
         </div>
       </motion.div>
 
-      {/* Balanced indicator */}
+      {/* Balanced + VAT split */}
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         whileInView={{ opacity: 1, scale: 1 }}
@@ -237,7 +188,7 @@ function CategorizeVisual() {
       >
         <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
         <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-          Balanced · $2,450.00
+          Balanced · VAT ₱1,339.29 of ₱12,500.00
         </span>
       </motion.div>
     </div>
@@ -245,46 +196,19 @@ function CategorizeVisual() {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Step 3: Insights — Real mini dashboard with KPIs + chart           */
+/*  Step 3: File — the books the BIR asks for, ready to hand over      */
 /* ------------------------------------------------------------------ */
 
-const kpis = [
-  {
-    label: "Revenue",
-    value: "$84.2k",
-    change: "+12.4%",
-    trend: "up" as const,
-    icon: DollarSign,
-  },
-  {
-    label: "Expenses",
-    value: "$41.8k",
-    change: "+3.1%",
-    trend: "up" as const,
-    icon: BarChart3,
-  },
-  {
-    label: "Margin",
-    value: "50.3%",
-    change: "+4.2%",
-    trend: "up" as const,
-    icon: Percent,
-  },
+const birReports = [
+  { name: "Sales Book", detail: "112 entries · Q3 2026", amount: "₱418,250.00" },
+  { name: "Purchase Book", detail: "64 entries · Q3 2026", amount: "₱196,480.00" },
+  { name: "2550Q (VAT)", detail: "Jul – Sep 2026", amount: "₱24,170.00" },
+  { name: "Trial Balance", detail: "as of 30 Sep 2026", amount: "Balanced" },
 ];
 
-const chartBars = [
-  { month: "Sep", revenue: 58, expense: 34 },
-  { month: "Oct", revenue: 72, expense: 38 },
-  { month: "Nov", revenue: 65, expense: 36 },
-  { month: "Dec", revenue: 80, expense: 41 },
-  { month: "Jan", revenue: 76, expense: 39 },
-  { month: "Feb", revenue: 84, expense: 42 },
-];
-
-function InsightsVisual() {
+function FileVisual() {
   return (
     <div className="rounded-xl rounded-b-none bg-card p-4">
-      {/* Dashboard header */}
       <motion.div
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
@@ -293,107 +217,43 @@ function InsightsVisual() {
         className="mb-3 flex items-center justify-between"
       >
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Overview
+          BIR reports
         </span>
         <span className="rounded-md border border-border bg-card px-2 py-0.5 text-[10px] text-muted-foreground">
-          Last 6 months
+          Q3 2026
         </span>
       </motion.div>
 
-      {/* KPI boxes */}
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        {kpis.map((kpi, i) => (
+      <div className="space-y-1.5">
+        {birReports.map((report, i) => (
           <motion.div
-            key={kpi.label}
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            key={report.name}
+            initial={{ opacity: 0, x: -10 }}
+            whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: false }}
-            transition={{ delay: 0.3 + i * 0.1, duration: 0.4 }}
-            className="rounded-lg border border-border bg-card px-2.5 py-2"
+            transition={{ delay: 0.3 + i * 0.1, duration: 0.35 }}
+            className="flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2"
           >
-            <div className="mb-1 flex items-center gap-1">
-              <kpi.icon className="size-2.5 text-muted-foreground" />
-              <span className="text-[9px] font-medium text-muted-foreground">
-                {kpi.label}
-              </span>
+            <div>
+              <p className="text-xs font-semibold text-foreground">{report.name}</p>
+              <p className="text-[10px] text-muted-foreground">{report.detail}</p>
             </div>
-            <p className="text-sm font-bold tabular-nums text-foreground leading-none">
-              {kpi.value}
-            </p>
-            <div className="mt-1 flex items-center gap-0.5">
-              {kpi.trend === "up" ? (
-                <TrendingUp className="size-2.5 text-emerald-500" />
-              ) : (
-                <TrendingDown className="size-2.5 text-rose-500" />
-              )}
-              <span
-                className={cn(
-                  "text-[9px] font-semibold",
-                  kpi.trend === "up"
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-rose-500"
-                )}
-              >
-                {kpi.change}
-              </span>
-            </div>
+            <span className="font-mono text-[11px] font-semibold tabular-nums text-foreground">
+              {report.amount}
+            </span>
           </motion.div>
         ))}
       </div>
 
-      {/* Mini bar chart */}
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
+        initial={{ opacity: 0, y: 6 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: false }}
-        transition={{ delay: 0.65, duration: 0.4 }}
-        className="rounded-lg border border-border bg-card p-3"
+        transition={{ delay: 0.75, duration: 0.35 }}
+        className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 py-2 text-[10px] font-semibold text-white"
       >
-        <div className="mb-2 flex items-center gap-3">
-          <div className="flex items-center gap-1">
-            <div className="size-1.5 rounded-full bg-emerald-500" />
-            <span className="text-[9px] text-muted-foreground">Revenue</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <div className="size-1.5 rounded-full bg-rose-400" />
-            <span className="text-[9px] text-muted-foreground">Expenses</span>
-          </div>
-        </div>
-
-        {/* Chart area */}
-        <div className="flex items-end gap-1.5 h-16">
-          {chartBars.map((bar, i) => (
-            <div key={bar.month} className="flex flex-1 flex-col items-center gap-0.5">
-              <div className="flex w-full items-end justify-center gap-px h-12">
-                {/* Revenue bar */}
-                <motion.div
-                  initial={{ height: 0 }}
-                  whileInView={{ height: `${(bar.revenue / 84) * 100}%` }}
-                  viewport={{ once: false }}
-                  transition={{
-                    delay: 0.8 + i * 0.08,
-                    duration: 0.5,
-                    ease: "easeOut",
-                  }}
-                  className="w-[5px] rounded-t-sm bg-emerald-500"
-                />
-                {/* Expense bar */}
-                <motion.div
-                  initial={{ height: 0 }}
-                  whileInView={{ height: `${(bar.expense / 84) * 100}%` }}
-                  viewport={{ once: false }}
-                  transition={{
-                    delay: 0.85 + i * 0.08,
-                    duration: 0.5,
-                    ease: "easeOut",
-                  }}
-                  className="w-[5px] rounded-t-sm bg-rose-400"
-                />
-              </div>
-              <span className="text-[8px] text-muted-foreground">{bar.month}</span>
-            </div>
-          ))}
-        </div>
+        <Download className="size-3" />
+        Download CSV
       </motion.div>
     </div>
   );
@@ -406,21 +266,24 @@ function InsightsVisual() {
 const steps = [
   {
     step: 1,
-    title: "Connect",
-    subtitle: "Import your data from QuickBooks, Xero, FreshBooks, Wave, or any CSV file.",
-    visual: <ConnectVisual />,
+    title: "Upload your COR",
+    subtitle:
+      "Drop in your BIR Form 2303 and we copy the TIN, branch code, RDO and tax type for you.",
+    visual: <RegisterVisual />,
   },
   {
     step: 2,
-    title: "Categorize",
-    subtitle: "Organize your data across accounting, inventory, projects, and more.",
-    visual: <CategorizeVisual />,
+    title: "Log the day's takings",
+    subtitle:
+      "Record a sale or a receipt in seconds. The double-entry, the VAT split and the books happen behind the screen.",
+    visual: <LogSaleVisual />,
   },
   {
     step: 3,
-    title: "Insights",
-    subtitle: "See your entire business clearly with real-time dashboards and reports.",
-    visual: <InsightsVisual />,
+    title: "Hand over the books",
+    subtitle:
+      "Sales Book, Purchase Book and 2550Q figures, ready for your bookkeeper or the BIR portal.",
+    visual: <FileVisual />,
   },
 ];
 
@@ -473,8 +336,8 @@ export function HowItWorks() {
       <Container>
         <SectionHeader
           badge="How it works"
-          title="Three steps to get started"
-          subtitle="From connection to insight in minutes, not months."
+          title="Compliant books, without the accounting course"
+          subtitle="Three steps from a shoebox of receipts to records the BIR can read."
         />
 
         <div className="relative grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -526,6 +389,10 @@ export function HowItWorks() {
             </ScrollReveal>
           ))}
         </div>
+
+        <p className={cn("mt-8 text-center text-xs text-muted-foreground")}>
+          Already keeping books elsewhere? Import them from CSV instead of starting over.
+        </p>
       </Container>
     </section>
   );

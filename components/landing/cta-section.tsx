@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { Container } from "@/components/shared/container";
 import { ScrollReveal } from "@/components/shared/scroll-reveal";
+import { SUPPORT_EMAIL } from "@/config/brand";
 import Link from "next/link";
 
 export function CTASection() {
@@ -46,29 +47,30 @@ export function CTASection() {
         <ScrollReveal>
           <div className="text-center">
             <h2 className="text-3xl font-bold tracking-tight text-white md:text-4xl lg:text-5xl">
-              Start managing your business today
+              Stop dreading the BIR
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/60">
-              Self-host in minutes, extend via API and MCP, and own your
-              data. Forever free.
+              Upload your COR, log today&apos;s sales, and let the books take
+              care of themselves. If an auditor asks tomorrow, the records are
+              already there.
             </p>
             <p className="mt-6 text-sm text-white/40">
-              Open source &middot; Self-hostable &middot; Free forever
+              Built for Philippine MSMEs &middot; Books in pesos &middot; Audit-ready
             </p>
             <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
               <Link
                 href="/sign-up"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-8 text-sm font-medium text-white transition-colors hover:bg-emerald-500"
               >
-                Get Started
+                Start your books
                 <ArrowRight className="size-4" />
               </Link>
-              <Link
-                href="/contact"
+              <a
+                href={`mailto:${SUPPORT_EMAIL}`}
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-8 text-sm font-medium text-white transition-colors hover:bg-white/5"
               >
-                Contact Sales
-              </Link>
+                Talk to us
+              </a>
             </div>
           </div>
         </ScrollReveal>

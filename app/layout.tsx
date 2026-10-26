@@ -25,27 +25,23 @@ const playfairDisplay = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: `${APP_NAME} · Accounting & Business Management`,
+    default: `${APP_NAME} · BIR-Compliant Accounting for Philippine Businesses`,
     template: `%s · ${APP_NAME}`,
   },
   description:
-    "Double-entry accounting with invoicing, bills, payroll, inventory, projects and CRM. API-first, MCP-ready, with BIR-compliant books for Philippine businesses.",
+    "BIR-compliant accounting for Philippine small businesses: track sales and expenses, issue sequential invoices, and generate Sales Books, Purchase Books and 2550Q data in one click.",
   metadataBase: new URL(APP_URL),
   keywords: [
-    "small business accounting",
-    "double-entry bookkeeping",
-    "invoicing software",
-    "accounts payable",
-    "accounts receivable",
-    "general ledger",
-    "ERP",
-    "payroll software",
-    "inventory management",
-    "project management",
-    "CRM",
+    "Philippine accounting software",
     "BIR compliant accounting",
-    "Philippines accounting software",
+    "BIR Form 2303",
+    "Sales Book Philippines",
+    "Purchase Book Philippines",
+    "2550Q VAT return",
+    "invoice software Philippines",
+    "bookkeeping for small business Philippines",
     "VAT return Philippines",
+    "percentage tax Philippines",
   ],
   authors: [{ name: APP_NAME, url: APP_URL }],
   creator: APP_NAME,
@@ -54,29 +50,29 @@ export const metadata: Metadata = {
     locale: "en_PH",
     url: APP_URL,
     siteName: APP_NAME,
-    title: `${APP_NAME} · Accounting & Business Management`,
+    title: `${APP_NAME} · BIR-Compliant Accounting for Philippine Businesses`,
     description:
-      "Double-entry accounting with invoicing, bills, payroll, inventory, projects and CRM, with BIR-compliant books for Philippine businesses.",
+      "Track sales and expenses, issue BIR-sequenced invoices, and generate Sales Books, Purchase Books and 2550Q data. Accounting clarity for Philippine MSMEs.",
     images: [
       {
         url: "/og.jpg",
         width: 1200,
         height: 630,
-        alt: `${APP_NAME} — accounting for Philippine businesses`,
+        alt: `${APP_NAME} — BIR-compliant accounting for Philippine businesses`,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${APP_NAME} · Accounting & Business Management`,
+    title: `${APP_NAME} · BIR-Compliant Accounting for Philippine Businesses`,
     description:
-      "Double-entry accounting with invoicing, bills, payroll, inventory, projects and CRM, with BIR-compliant books for Philippine businesses.",
+      "Track sales and expenses, issue BIR-sequenced invoices, and generate Sales Books, Purchase Books and 2550Q data. Accounting clarity for Philippine MSMEs.",
     images: [
       {
         url: "/og.jpg",
         width: 1200,
         height: 630,
-        alt: `${APP_NAME} — accounting for Philippine businesses`,
+        alt: `${APP_NAME} — BIR-compliant accounting for Philippine businesses`,
       },
     ],
   },
@@ -92,7 +88,7 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: "/logo.svg",
+    icon: "/logo-mark.png",
     apple: "/web-app-manifest-192x192.png",
   },
   manifest: "/manifest.json",

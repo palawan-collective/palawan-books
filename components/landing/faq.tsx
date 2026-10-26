@@ -6,47 +6,58 @@ import {
 } from "@/components/ui/accordion";
 import { Container } from "@/components/shared/container";
 import { SectionHeader } from "@/components/shared/section-header";
-import { APP_NAME } from "@/config/brand";
+import { APP_NAME, SUPPORT_EMAIL } from "@/config/brand";
 
 const faqs = [
   {
-    question: `Is ${APP_NAME} free to use?`,
+    question: "Is this BIR-compliant?",
     answer:
-      "You can create an organization and keep your books without paying for the core accounting features. Storage-heavy plans are billed, and the source is available under the Apache 2.0 licence if you would rather run it yourself.",
+      "Yes. SUSIBooks enforces sequential invoicing, immutable audit trails, and generates standard BIR reports.",
   },
   {
-    question: `Can I self-host ${APP_NAME}?`,
-    answer: `Yes. ${APP_NAME} runs on Node.js with Postgres, so it can be deployed with Docker on your own server. Self-hosting is a licence right, not an add-on.`,
-  },
-  {
-    question: `Does ${APP_NAME} support multi-currency?`,
-    answer: `${APP_NAME} handles transactions in any currency with exchange-rate conversion, including realised and unrealised gain/loss tracking.`,
-  },
-  {
-    question: `How does double-entry bookkeeping work in ${APP_NAME}?`,
-    answer: `Every transaction must have balanced debits and credits, and that is enforced at the database level rather than by convention. ${APP_NAME} supports multi-leg journal entries for complex transactions.`,
-  },
-  {
-    question: "Can I migrate from QuickBooks or Xero?",
-    answer: `${APP_NAME} supports CSV import with column mapping for QuickBooks, Xero, FreshBooks and Wave. You can import accounts, contacts, invoices, bills, journal entries, products and bank transactions.`,
-  },
-  {
-    question: "Is there an API?",
-    answer: `${APP_NAME} is API-first: what the interface does, the REST API can do. It also speaks the Model Context Protocol (MCP), so AI assistants can read and act on your business data through a structured interface rather than screen-scraping.`,
-  },
-  {
-    question: "How do I contribute?",
+    question: "Do I need an accountant?",
     answer:
-      "The upstream project is open source. Its GitHub repository carries the contributing guidelines, the open issues and the development setup guide.",
+      "No. SUSIBooks handles the double-entry math in the background, so you can focus on running your business.",
   },
   {
-    question: `Is ${APP_NAME} suitable for a larger business?`,
-    answer: `${APP_NAME} includes audit trails, role-based access control and support for multiple organizations. Beyond accounting it covers inventory, projects, payroll and CRM, so a business does not need a second system for those.`,
-  },
-  {
-    question: "What is MCP support?",
+    question: `What does ${APP_NAME} actually do?`,
     answer:
-      "MCP (Model Context Protocol) is an open standard that lets AI assistants call external tools. The built-in MCP tools cover contacts, invoices, inventory, projects and more, so an agent can work with your data through a defined interface instead of clicking around the UI.",
+      "It keeps the books the BIR asks for: a Sales Book, a Purchase Book, VAT or percentage tax figures, and a trial balance. You record sales and expenses; the debits and credits are worked out for you.",
+  },
+  {
+    question: "What is BIR Form 2303, and why do you ask for it?",
+    answer:
+      "It is your Certificate of Registration — the COR the BIR gives you. Uploading it lets us copy your registered name, TIN, branch code, RDO and tax type instead of asking you to type them, and it is what unlocks invoice finalising and BIR report printing.",
+  },
+  {
+    question: "What if I'm not VAT-registered?",
+    answer:
+      "VAT, percentage tax and exempt taxpayers are all supported. Choose your tax type once and the invoices, reports and totals follow it.",
+  },
+  {
+    question: "Can I still work in Excel?",
+    answer:
+      "Every report exports to CSV, so you can open the Sales Book or Purchase Book in Excel or hand the file to your bookkeeper. Imports work the other way too — bring in accounts, contacts and invoices from a spreadsheet.",
+  },
+  {
+    question: "What happens if I make a mistake on an invoice?",
+    answer:
+      "You cancel it with a reason instead of deleting it. The invoice keeps its number, stays visible in the register as cancelled, and drops out of the totals — which is exactly how an auditor expects a book of accounts to behave.",
+  },
+  {
+    question: "Who is this for?",
+    answer:
+      "Philippine MSMEs: tour operators, resorts and guesthouses, restaurants, retail shops, clinics, agencies and freelancers who invoice businesses. If you file 2550Q, 2551Q or just need clean books, it fits.",
+  },
+  {
+    question: "Is my data safe?",
+    answer:
+      "Your records live in your own database, every change is logged, and invoices are never quietly edited. We handle personal data under the Data Privacy Act (RA 10173) — see the privacy policy for what we collect and how to ask for a copy or deletion.",
+  },
+  {
+    question: "What does it cost?",
+    answer:
+      "Plans and limits are on the pricing page, and you can start without a card. Storage adds are billed separately from the books.",
   },
 ];
 
@@ -59,19 +70,17 @@ export function FAQ() {
           <div>
             <SectionHeader
               badge="FAQs"
-              title="Frequently asked questions"
+              title="Questions Filipino businesses ask us"
               align="left"
               className="mb-6"
             />
             <p className="text-sm text-muted-foreground">
-              Can&apos;t find what you&apos;re looking for? Reach out on{" "}
+              Can&apos;t find what you&apos;re looking for? Email{" "}
               <a
-                href="https://github.com/dubbl-org/dubbl/discussions"
-                target="_blank"
-                rel="noopener noreferrer"
+                href={`mailto:${SUPPORT_EMAIL}`}
                 className="text-emerald-600 underline underline-offset-4 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300"
               >
-                GitHub Discussions
+                {SUPPORT_EMAIL}
               </a>
               .
             </p>

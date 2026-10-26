@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Github, Twitter, ShieldCheck } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { Container } from "@/components/shared/container";
 import { Separator } from "@/components/ui/separator";
-import { APP_NAME } from "@/config/brand";
+import { APP_NAME, APP_TAGLINE, SUPPORT_EMAIL } from "@/config/brand";
 
 type FooterLink = {
   label: string;
@@ -13,45 +13,30 @@ type FooterLink = {
 
 const footerLinks: Record<string, FooterLink[]> = {
   Product: [
-    { label: "Pricing", href: "/pricing" },
     { label: "Features", href: "/#features" },
-    { label: "Integrations", href: "/#integrations" },
-    { label: "Self-Hosting", href: "/docs/self-hosting" },
-    { label: "Changelog", href: "https://github.com/dubbl-org/dubbl/releases", external: true },
+    { label: "Pricing", href: "/pricing" },
+    { label: "BIR & tax filing", href: "/docs/guides/tax-filing-prep" },
+    { label: "Multi-currency", href: "/docs/guides/multi-currency" },
   ],
   Resources: [
     { label: "Documentation", href: "/docs" },
     { label: "Getting Started", href: "/docs/getting-started" },
-    { label: "Migration Guide", href: "/docs/guides/import-export" },
-    { label: "Jurisdiction Guide", href: "/docs/guides/jurisdictions" },
-    { label: "API Reference", href: "/docs/api-reference" },
-  ],
-  Guides: [
-    { label: "Multi-Currency", href: "/docs/guides/multi-currency" },
-    { label: "Stripe Integration", href: "/docs/guides/stripe-integration" },
-    { label: "Tax Filing Prep", href: "/docs/guides/tax-filing-prep" },
-    { label: "Backups & Recovery", href: "/docs/settings/backups" },
-    { label: "MCP for AI Agents", href: "/docs/guides/mcp" },
+    { label: "Migrate your data", href: "/docs/guides/import-export" },
+    { label: "Backups & recovery", href: "/docs/settings/backups" },
   ],
   Developers: [
-    { label: "GitHub", href: "https://github.com/dubbl-org/dubbl", external: true },
-    { label: "Contributing", href: "/docs/contributing" },
+    { label: "API Reference", href: "/docs/api-reference" },
+    { label: "MCP for AI Agents", href: "/docs/guides/mcp" },
     { label: "Developer Guide", href: "/docs/guides/developer-guide" },
-    { label: "API Keys", href: "/docs/settings/api-keys" },
-    { label: "Status", href: "https://status.dubbl.dev", external: true },
+    { label: "Self-Hosting", href: "/docs/self-hosting" },
   ],
   Company: [
     { label: "Privacy Policy", href: "/privacy" },
     { label: "Terms of Service", href: "/terms" },
     { label: "Audit Log", href: "/docs/settings/audit-log" },
-    { label: "Security", href: "/docs/self-hosting" },
+    { label: "Contact", href: `mailto:${SUPPORT_EMAIL}`, external: true },
   ],
 };
-
-const socialLinks = [
-  { icon: Github, href: "https://github.com/dubbl-org/dubbl", label: "GitHub" },
-  { icon: Twitter, href: "https://x.com/DubblHQ", label: "X" },
-];
 
 export function Footer() {
   return (
@@ -60,30 +45,24 @@ export function Footer() {
         {/* Top section */}
         <div className="grid grid-cols-2 gap-10 md:grid-cols-6 md:gap-8">
           {/* Brand column */}
-          <div className="col-span-2 md:col-span-1">
+          <div className="col-span-2 md:col-span-2">
             <div className="flex items-center gap-2">
-              <Logo />
+              <Logo className="h-9 w-9" />
               <span className="text-lg font-bold tracking-tight text-white">
                 {APP_NAME}
               </span>
             </div>
-            <p className="mt-3 max-w-[220px] text-sm leading-relaxed text-white/50">
-              Open source business management platform for modern teams.
+            <p className="mt-3 max-w-[260px] text-sm leading-relaxed text-white/50">
+              BIR-compliant books for Philippine businesses. Track sales,
+              manage expenses, and keep records an auditor can read.
             </p>
-            <div className="mt-5 flex items-center gap-2.5">
-              {socialLinks.map((link) => (
-                <a
-                  key={link.label}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex size-9 items-center justify-center rounded-lg border border-white/10 text-white/40 transition-colors hover:border-white/20 hover:text-white/70"
-                  aria-label={link.label}
-                >
-                  <link.icon className="size-4" />
-                </a>
-              ))}
-            </div>
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className="mt-5 inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs text-white/50 transition-colors hover:border-white/20 hover:text-white/80"
+            >
+              <Mail className="size-3.5" />
+              {SUPPORT_EMAIL}
+            </a>
           </div>
 
           {/* Link groups */}
@@ -126,7 +105,7 @@ export function Footer() {
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex flex-col gap-1">
             <p className="text-xs text-white/40">
-              &copy; 2026 {APP_NAME}. Apache 2.0 License.
+              &copy; 2026 {APP_NAME} &middot; {APP_TAGLINE}
             </p>
             {/* The company identification that stood here belonged to the
                 upstream vendor. It is removed rather than re-branded: printing
@@ -136,7 +115,7 @@ export function Footer() {
           <div className="flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5">
             <ShieldCheck className="size-3.5 text-emerald-400" />
             <span className="text-xs font-medium text-white/60">
-              Open Source &middot; Self-Hostable
+              Built for Philippine MSMEs
             </span>
           </div>
         </div>

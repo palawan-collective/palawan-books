@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Mail,
   FileBox,
-  Github,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -18,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { cn } from "@/lib/utils";
 import { PLAN_LIMITS, PLAN_PRICES, STORAGE_PLANS } from "@/lib/plans";
-import { APP_NAME } from "@/config/brand";
+import { SUPPORT_EMAIL } from "@/config/brand";
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -147,8 +146,8 @@ export default function PricingPage() {
             </span>
           </h1>
           <p className="mx-auto mt-5 max-w-lg text-lg leading-relaxed text-muted-foreground">
-            Two simple plans. Storage add-ons when you need them. Self-host for
-            free with zero limits.
+            Two simple plans. Storage add-ons when you need them. Start on the
+            free plan, no card required.
           </p>
 
           <div className="relative mt-8 grid grid-cols-2 rounded-full border bg-muted/50 p-1 w-fit mx-auto">
@@ -474,7 +473,7 @@ export default function PricingPage() {
           </div>
         </motion.div>
 
-        {/* Self-hosting callout */}
+        {/* Support callout */}
         <motion.div
           className="mt-20"
           initial={{ opacity: 0, y: 24 }}
@@ -485,31 +484,27 @@ export default function PricingPage() {
             <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-lg">
                 <div className="flex items-center gap-2 mb-3">
-                  <Github className="size-5 text-emerald-600 dark:text-emerald-400" />
+                  <Mail className="size-5 text-emerald-600 dark:text-emerald-400" />
                   <span className="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                    Open Source
+                    Need a hand?
                   </span>
                 </div>
                 <h3 className="text-xl font-semibold text-foreground">
-                  Self-host with zero limits
+                  We will set the books up with you
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  {APP_NAME} is Apache 2.0 licensed. Self-hosted instances unlock
-                  every feature with no user caps and no telemetry. Cloud plans
-                  fund development.
+                  Moving off a spreadsheet, registering your first branch, or
+                  getting your BIR 2303 uploaded — email us and a person answers,
+                  not a bot.
                 </p>
               </div>
               <Button
                 variant="outline"
                 asChild
               >
-                <a
-                  href="https://github.com/dubbl-org/dubbl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Github className="mr-2 size-4" />
-                  View on GitHub
+                <a href={`mailto:${SUPPORT_EMAIL}`}>
+                  <Mail className="mr-2 size-4" />
+                  Email us
                 </a>
               </Button>
             </div>
@@ -642,8 +637,8 @@ export default function PricingPage() {
                 a: "Yes. Pay for 10 months, get 12. Switch to annual in your billing settings at any time.",
               },
               {
-                q: "Is self-hosting really free?",
-                a: "Yes. Apache 2.0 licensed. No feature limits, no user caps, no telemetry. Ever.",
+                q: "Is my data still mine if I stop paying?",
+                a: "Yes. Every report exports to CSV and cancelling never deletes your records — export them first, or ask us for a copy.",
               },
               {
                 q: "Can I add storage separately?",
@@ -694,14 +689,14 @@ export default function PricingPage() {
 
             <div className="relative">
               <h2 className="text-3xl font-bold tracking-tight text-white md:text-4xl lg:text-5xl">
-                Start managing your business today
+                Stop dreading the BIR
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-lg text-white/60">
-                Self-host in minutes, extend via API and MCP, and own your
-                data. Forever free.
+                Upload your COR, log today&apos;s sales, and let the books take
+                care of themselves.
               </p>
               <p className="mt-6 text-sm text-white/40">
-                Open source &middot; Self-hostable &middot; Free forever
+                Built for Philippine MSMEs &middot; Books in pesos &middot; Audit-ready
               </p>
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <Link
@@ -711,12 +706,12 @@ export default function PricingPage() {
                   Get Started
                   <ArrowRight className="size-4" />
                 </Link>
-                <Link
-                  href="/contact"
+                <a
+                  href={`mailto:${SUPPORT_EMAIL}`}
                   className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/20 px-8 text-sm font-medium text-white transition-colors hover:bg-white/5"
                 >
-                  Contact Sales
-                </Link>
+                  Talk to us
+                </a>
               </div>
             </div>
           </div>

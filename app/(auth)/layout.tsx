@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "motion/react";
 import { Logo } from "@/components/shared/logo";
 import { APP_NAME } from "@/config/brand";
@@ -8,12 +9,12 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Container } from "@/components/shared/container";
 import { OrbitalDecoration } from "@/components/shared/orbital-decoration";
 import { GrainGradient } from "@paper-design/shaders-react";
-import { BookOpen, Server, Code2, ArrowUpRight } from "lucide-react";
+import { BadgeCheck, FileSpreadsheet, ShieldCheck, ArrowUpRight } from "lucide-react";
 
 const features = [
-  { text: "Double-entry", icon: BookOpen },
-  { text: "Self-hosted", icon: Server },
-  { text: "API-first", icon: Code2 },
+  { text: "BIR 2303 ready", icon: BadgeCheck },
+  { text: "BIR reports", icon: FileSpreadsheet },
+  { text: "Audit trail", icon: ShieldCheck },
 ];
 
 const networkNodes = [
@@ -21,14 +22,14 @@ const networkNodes = [
   { label: "Accounts", x: 30, y: 6 },
   { label: "Contacts", x: 8, y: 38 },
   { label: "Expenses", x: 28, y: 44 },
-  { label: "P&L Report", x: 52, y: 12 },
-  { label: "Tax filing", x: 75, y: 8 },
+  { label: "Sales Book", x: 52, y: 12 },
+  { label: "2550Q", x: 75, y: 8 },
   { label: "Clients", x: 88, y: 16 },
   { label: "Bills", x: 70, y: 40 },
   { label: "Payroll", x: 10, y: 72 },
   { label: "Receipts", x: 45, y: 75 },
   { label: "Inventory", x: 78, y: 72 },
-  { label: "Multi-currency", x: 88, y: 52 },
+  { label: "Purchase Book", x: 88, y: 52 },
   { label: "Balance sheet", x: 55, y: 50 },
   { label: "Journal entries", x: 18, y: 24 },
 ];
@@ -97,28 +98,18 @@ export default function AuthLayout({
                 speed={0.2}
               />
               <div className="relative flex flex-col items-center gap-1.5 py-8">
-                <svg
-                  viewBox="0 0 40 32"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="h-8 w-auto"
-                >
-                  <path
-                    d="M18 4h8a10 10 0 0 1 10 10v4a10 10 0 0 1-10 10h-8V4z"
-                    fill="white"
-                    fillOpacity="0.35"
-                  />
-                  <path
-                    d="M4 4h8a10 10 0 0 1 10 10v4a10 10 0 0 1-10 10H4V4z"
-                    fill="white"
-                    fillOpacity="0.9"
-                  />
-                </svg>
+                <Image
+                  src="/logo-mark.png"
+                  alt=""
+                  width={256}
+                  height={256}
+                  className="h-9 w-9 object-contain"
+                />
                 <span className="text-lg font-bold tracking-tight text-white">
                   {APP_NAME}
                 </span>
                 <p className="text-xs text-white/60">
-                  Open source bookkeeping, done right
+                  BIR-compliant books for Philippine businesses
                 </p>
               </div>
             </div>
@@ -217,23 +208,13 @@ export default function AuthLayout({
                     {/* Frosted card */}
                     <div className="relative rounded-2xl border border-white/20 bg-white/10 px-10 py-8 shadow-2xl shadow-black/10 backdrop-blur-xl">
                       <div className="flex flex-col items-center gap-3">
-                        <svg
-                          viewBox="0 0 40 32"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                          className="h-10 w-auto"
-                        >
-                          <path
-                            d="M18 4h8a10 10 0 0 1 10 10v4a10 10 0 0 1-10 10h-8V4z"
-                            fill="white"
-                            fillOpacity="0.35"
-                          />
-                          <path
-                            d="M4 4h8a10 10 0 0 1 10 10v4a10 10 0 0 1-10 10H4V4z"
-                            fill="white"
-                            fillOpacity="0.9"
-                          />
-                        </svg>
+                        <Image
+                          src="/logo-mark.png"
+                          alt=""
+                          width={256}
+                          height={256}
+                          className="h-12 w-12 object-contain"
+                        />
                         <span className="text-2xl font-bold tracking-tight text-white">
                           {APP_NAME}
                         </span>
@@ -276,7 +257,7 @@ export default function AuthLayout({
               <ArrowUpRight className="size-3" />
             </Link>
             <span className="text-border">&middot;</span>
-            <span>Trusted by teams worldwide</span>
+            <span>Built for Philippine MSMEs</span>
           </div>
         </Container>
       </main>

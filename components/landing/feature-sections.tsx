@@ -9,13 +9,12 @@ import {
   Check,
   FileText,
   Building2,
-  Globe,
+  ShieldCheck,
 } from "lucide-react";
 import { GrainGradient } from "@paper-design/shaders-react";
 import { Container } from "@/components/shared/container";
 import { APP_NAME } from "@/config/brand";
 import { ScrollReveal } from "@/components/shared/scroll-reveal";
-import { AnimatedCounter } from "@/components/shared/animated-counter";
 import { cn } from "@/lib/utils";
 
 /* -------------------------------------------------------------------------- */
@@ -80,10 +79,10 @@ function BankTimelineMockup() {
 
 function MissingRecordsMockup() {
   const rows = [
-    { id: "INV-1041", vendor: "Acme Corp", amount: "$3,200", status: "ok" },
+    { id: "INV-1041", vendor: "El Nido Tours", amount: "₱3,200", status: "ok" },
     { id: "INV-1042", vendor: "—", amount: "—", status: "missing" },
-    { id: "INV-1043", vendor: "Globex Inc", amount: "$890", status: "ok" },
-    { id: "INV-1044", vendor: "—", amount: "$1,475", status: "partial" },
+    { id: "INV-1043", vendor: "Lagen Resort", amount: "₱890", status: "ok" },
+    { id: "INV-1044", vendor: "—", amount: "₱1,475", status: "partial" },
   ];
 
   return (
@@ -177,19 +176,19 @@ function ProblemSection() {
               <div className="mb-5">
                 <span className="inline-flex items-center gap-2 rounded-full border border-red-300/60 bg-red-900/30 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
                   <span className="inline-block size-1.5 rounded-full bg-red-300" />
-                  The Problem
+                  The problem
                 </span>
               </div>
               <h2 className="text-3xl font-bold tracking-tight text-white md:text-4xl lg:text-5xl">
-                You&apos;re managing your business across{" "}
+                It&apos;s quarter-end, and the BIR wants{" "}
                 <span className="text-red-950">
-                  too many disconnected tools
+                  the Sales Book
                 </span>
               </h2>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-red-100">
-                Separate tools for accounting, project tracking, inventory,
-                payroll, and CRM. Context switching kills productivity and data
-                never lines up.
+                Sales in a notebook, official receipts in a shoebox, VAT worked
+                out from memory. Nothing is wrong until the figures have to be
+                rebuilt — and nobody can prove they are right.
               </p>
             </div>
           </div>
@@ -223,27 +222,27 @@ function ProblemSection() {
                 {/* Grid of cells — fills naturally */}
                 <div className="grid auto-rows-fr grid-cols-6 md:grid-cols-8">
                   {[
-                    "$142,500", "#REF!", "$—", "MISMATCH", "$156,800", "#N/A", "$178,300", "#VALUE!",
-                    "$—", "$138,200", "#DIV/0!", "$161,400", "#NULL!", "$174,900", "ERR:502", "$—",
-                    "#NAME?", "$89,200", "$—", "$3,200", "CONFLICT", "#SPILL!", "$45,100", "NaN",
-                    "$—", "#REF!", "$67,800", "MISSING", "$—", "#ERROR!", "$12,350", "$—",
-                    "$92,100", "DUPLICATE", "$—", "#N/A", "$55,670", "$—", "TIMEOUT", "$78,400",
-                    "#VALUE!", "$—", "$34,500", "OVERWRITE", "$—", "#REF!", "$—", "$23,100",
-                    "$67,200", "#SPILL!", "$—", "$44,800", "#REF!", "$—", "MISMATCH", "$91,300",
-                    "$—", "$15,700", "#NAME?", "$—", "$82,400", "NaN", "$—", "#NULL!",
-                    "#ERROR!", "$—", "$56,100", "CONFLICT", "$—", "$73,200", "#DIV/0!", "$—",
-                    "$—", "$28,900", "$—", "#VALUE!", "$48,600", "MISSING", "$—", "ERR:502",
-                    "$33,700", "#REF!", "TIMEOUT", "$—", "$61,500", "$—", "#N/A", "DUPLICATE",
-                    "$—", "$77,400", "$—", "#SPILL!", "$—", "OVERWRITE", "$19,800", "$—",
-                    "$41,200", "#NULL!", "$—", "$88,300", "#REF!", "NaN", "$—", "#VALUE!",
-                    "$—", "MISSING", "$52,900", "$—", "#NAME?", "$—", "$66,700", "CONFLICT",
-                    "#DIV/0!", "$—", "$71,800", "#SPILL!", "$—", "$95,200", "$—", "#ERROR!",
-                    "$—", "$36,400", "DUPLICATE", "$—", "TIMEOUT", "$—", "#REF!", "$43,500",
-                    "$84,600", "$—", "#N/A", "$—", "MISMATCH", "$57,300", "$—", "#NULL!",
-                    "$—", "OVERWRITE", "$—", "#VALUE!", "$—", "$68,900", "ERR:502", "$—",
+                    "₱142,500", "#REF!", "₱—", "MISMATCH", "₱156,800", "#N/A", "₱178,300", "#VALUE!",
+                    "₱—", "₱138,200", "#DIV/0!", "₱161,400", "#NULL!", "₱174,900", "ERR:502", "₱—",
+                    "#NAME?", "₱89,200", "₱—", "₱3,200", "CONFLICT", "#SPILL!", "₱45,100", "NaN",
+                    "₱—", "#REF!", "₱67,800", "MISSING", "₱—", "#ERROR!", "₱12,350", "₱—",
+                    "₱92,100", "DUPLICATE", "₱—", "#N/A", "₱55,670", "₱—", "TIMEOUT", "₱78,400",
+                    "#VALUE!", "₱—", "₱34,500", "OVERWRITE", "₱—", "#REF!", "₱—", "₱23,100",
+                    "₱67,200", "#SPILL!", "₱—", "₱44,800", "#REF!", "₱—", "MISMATCH", "₱91,300",
+                    "₱—", "₱15,700", "#NAME?", "₱—", "₱82,400", "NaN", "₱—", "#NULL!",
+                    "#ERROR!", "₱—", "₱56,100", "CONFLICT", "₱—", "₱73,200", "#DIV/0!", "₱—",
+                    "₱—", "₱28,900", "₱—", "#VALUE!", "₱48,600", "MISSING", "₱—", "ERR:502",
+                    "₱33,700", "#REF!", "TIMEOUT", "₱—", "₱61,500", "₱—", "#N/A", "DUPLICATE",
+                    "₱—", "₱77,400", "₱—", "#SPILL!", "₱—", "OVERWRITE", "₱19,800", "₱—",
+                    "₱41,200", "#NULL!", "₱—", "₱88,300", "#REF!", "NaN", "₱—", "#VALUE!",
+                    "₱—", "MISSING", "₱52,900", "₱—", "#NAME?", "₱—", "₱66,700", "CONFLICT",
+                    "#DIV/0!", "₱—", "₱71,800", "#SPILL!", "₱—", "₱95,200", "₱—", "#ERROR!",
+                    "₱—", "₱36,400", "DUPLICATE", "₱—", "TIMEOUT", "₱—", "#REF!", "₱43,500",
+                    "₱84,600", "₱—", "#N/A", "₱—", "MISMATCH", "₱57,300", "₱—", "#NULL!",
+                    "₱—", "OVERWRITE", "₱—", "#VALUE!", "₱—", "₱68,900", "ERR:502", "₱—",
                   ].map((cell, i) => {
                     const isError = cell.startsWith("#") || ["MISMATCH", "MISSING", "CONFLICT", "DUPLICATE", "TIMEOUT", "OVERWRITE", "NaN", "ERR:502"].includes(cell);
-                    const isEmpty = cell === "$—";
+                    const isEmpty = cell === "₱—";
                     return (
                       <div
                         key={i}
@@ -278,47 +277,35 @@ function ProblemSection() {
                       </div>
                       <div>
                         <h3 className="text-lg font-semibold text-foreground">
-                          Spreadsheet errors
+                          The shoebox method
                         </h3>
                         <p className="text-xs text-muted-foreground">
-                          Silently corrupting your data
+                          Not the same as a book of accounts
                         </p>
                       </div>
                     </div>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                      Copy-paste mistakes, broken formulas, and missing references
-                      silently corrupt your data across dozens of tabs.
+                      Sales written in a notebook, receipts in a plastic bag, VAT
+                      reconstructed in December. Nothing is wrong until the BIR
+                      asks for the Sales Book and the numbers cannot be rebuilt.
                     </p>
-                    <div className="mt-5 flex gap-3">
-                      <div className="flex-1 rounded-lg border border-red-200 bg-red-50 p-3 text-center dark:border-red-900/40 dark:bg-red-950/30">
-                        <AnimatedCounter
-                          target={67}
-                          suffix="%"
-                          className="text-2xl font-bold text-red-600 dark:text-red-400"
-                        />
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          contain errors
-                        </p>
-                      </div>
-                      <div className="flex-1 rounded-lg border border-red-200 bg-red-50 p-3 text-center dark:border-red-900/40 dark:bg-red-950/30">
-                        <AnimatedCounter
-                          target={42}
-                          suffix="hrs"
-                          className="text-2xl font-bold text-red-600 dark:text-red-400"
-                        />
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          wasted / month
-                        </p>
-                      </div>
-                      <div className="flex-1 rounded-lg border border-red-200 bg-red-50 p-3 text-center dark:border-red-900/40 dark:bg-red-950/30">
-                        <AnimatedCounter
-                          target={23}
-                          className="text-2xl font-bold text-red-600 dark:text-red-400"
-                        />
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          errors found
-                        </p>
-                      </div>
+                    {/* Three invented percentage statistics used to sit here. They
+                        had no source and would be the first thing a sceptical
+                        accountant challenged, so they are replaced with three
+                        plain facts about the shoebox. */}
+                    <div className="mt-5 space-y-2">
+                      {[
+                        "No invoice numbers, so no sequence to prove",
+                        "No record of who cancelled what",
+                        "No trail to hand an auditor",
+                      ].map((line) => (
+                        <div key={line} className="flex items-start gap-2">
+                          <AlertTriangle className="mt-0.5 size-3 shrink-0 text-red-500" />
+                          <span className="text-[11px] leading-snug text-muted-foreground">
+                            {line}
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
@@ -346,12 +333,12 @@ function ProblemSection() {
                       <Clock className="size-4 text-red-600 dark:text-red-400" />
                     </div>
                     <h3 className="text-sm font-semibold text-foreground">
-                      Delayed bank data
+                      Statements arrive late
                     </h3>
                   </div>
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Statements arrive days late. Reconciliation is always
-                    lagging behind reality.
+                    Statements arrive weeks late, and the GCash screenshots
+                    never got filed. Reconciliation is always behind.
                   </p>
                   <BankTimelineMockup />
                 </div>
@@ -402,13 +389,13 @@ function ProblemSection() {
 
 /* --- View 0: Animated Marquee Rows --- */
 const marqueeConfig: { size: "lg" | "md" | "sm"; pills: string[] }[] = [
-  { size: "lg", pills: ["Invoice #2847 — $12,580 sent", "P&L report generated ✓", "Statement imported", "Expense claim approved", "Tax return ready ✓"] },
+  { size: "lg", pills: ["Invoice INV-0104 — ₱12,580 sent", "Sales Book generated ✓", "Receipt logged", "VAT split correctly", "2550Q data ready ✓"] },
   { size: "sm", pills: ["Categorized", "Sent", "Paid", "Filed", "Logged", "Synced", "Approved", "Imported", "Auto-tagged", "Booked", "Invoiced", "Tracked"] },
-  { size: "md", pills: ["QuickBooks CSV parsed", "Chase CSV parsed", "Bill from AWS - $3,240", "Receipt: $340 office", "Xero export loaded", "Wave CSV imported", "Bank statement parsed", "CSV import complete"] },
-  { size: "lg", pills: ["$45,000 payment received ✓", "Balance sheet updated", "Multi-currency enabled", "Payroll processed ✓", "Cash flow forecast ready"] },
+  { size: "md", pills: ["Bank statement parsed", "BDO CSV parsed", "Bill from Meralco — ₱3,240", "Receipt: ₱340 supplies", "Purchase Book updated", "Supplier invoice logged", "GCash payout matched", "CSV import complete"] },
+  { size: "lg", pills: ["₱45,000 payment received ✓", "Trial balance balanced", "Branch 00000 registered", "Payroll processed ✓", "Cash flow forecast ready"] },
   { size: "sm", pills: ["Reconciled", "Updated", "Matched", "Sorted", "Verified", "Closed", "Exported", "Synced", "Tagged", "Archived", "Settled", "Reviewed"] },
-  { size: "md", pills: ["Invoice to Acme Corp", "Bill: $1,200 rent", "Expense: $89 SaaS", "Credit note issued", "Recurring invoice set", "Vendor payment sent", "Client deposit logged", "Journal entry posted"] },
-  { size: "lg", pills: ["Year-end close complete ✓", "Auto-categorized $174,900", "GST auto-calculated", "Client portal live ✓", "Global statement imports"] },
+  { size: "md", pills: ["Invoice to El Nido Tours", "Bill: ₱1,200 rent", "Expense: ₱890 supplies", "Credit note issued", "Recurring invoice set", "Vendor payment sent", "Client deposit logged", "Journal entry posted"] },
+  { size: "lg", pills: ["Quarter closed ✓", "Auto-categorized ₱174,900", "VAT auto-calculated", "Client portal live ✓", "Multi-currency supported"] },
   { size: "sm", pills: ["Booked", "Paid", "Sent", "Filed", "Logged", "Tagged", "Approved", "Synced", "Tracked", "Closed", "Imported", "Done"] },
   { size: "md", pills: ["Bank CSV reconciled", "Statement imported", "Payroll entry posted", "Multi-currency entry", "Expense categorized", "CSV mapped", "Bank CSV imported", "Transactions matched"] },
 ];
@@ -435,7 +422,7 @@ function MarqueeView() {
               }}
             >
               {[...row.pills, ...row.pills, ...row.pills, ...row.pills].map((pill, j) => {
-                const isFeatured = pill.includes("✓") || pill.includes("$") || pill.includes("ready");
+                const isFeatured = pill.includes("✓") || pill.includes("₱") || pill.includes("ready");
                 return (
                   <span
                     key={j}
@@ -475,14 +462,14 @@ const networkNodes = [
   { label: "CSV Import", x: 28, y: 8 },
   { label: "Reconciliation", x: 5, y: 42 },
   { label: "Expenses", x: 25, y: 48 },
-  { label: "P&L Report", x: 48, y: 15 },
-  { label: "Tax filing", x: 72, y: 10 },
+  { label: "Sales Book", x: 48, y: 15 },
+  { label: "2550Q", x: 72, y: 10 },
   { label: "Clients", x: 88, y: 18 },
   { label: "Bills", x: 68, y: 42 },
   { label: "Payroll", x: 8, y: 75 },
   { label: "Receipts", x: 42, y: 78 },
   { label: "Accounts", x: 75, y: 75 },
-  { label: "Multi-currency", x: 88, y: 55 },
+  { label: "Purchase Book", x: 88, y: 55 },
   { label: "Balance sheet", x: 52, y: 52 },
   { label: "Journal entries", x: 15, y: 25 },
 ];
@@ -543,14 +530,14 @@ function NetworkView() {
 
 /* --- View 2: Stacked Receipt Cards --- */
 const receiptCards = [
-  { desc: "Invoice — Acme Corp", amount: "+$12,580", status: "Sent", x: 4, y: 6, rotate: -4, z: 1 },
-  { desc: "Bill — AWS hosting", amount: "-$3,240", status: "Paid", x: 62, y: 4, rotate: 3, z: 2 },
-  { desc: "Payroll — March", amount: "-$28,450", status: "Processed", x: 30, y: 18, rotate: -2, z: 3 },
-  { desc: "Client payment", amount: "+$45,000", status: "Received", x: 72, y: 28, rotate: 5, z: 2 },
-  { desc: "Expense — Office rent", amount: "-$8,900", status: "Booked", x: 6, y: 55, rotate: 2, z: 1 },
-  { desc: "Bank CSV — Chase", amount: "+$67,800", status: "Imported", x: 55, y: 62, rotate: -5, z: 2 },
-  { desc: "Revenue — Sales", amount: "+$92,100", status: "Booked", x: 78, y: 70, rotate: 3, z: 1 },
-  { desc: "Credit note — #CN-041", amount: "-$2,400", status: "Issued", x: 22, y: 72, rotate: -3, z: 3 },
+  { desc: "Invoice — El Nido Tours", amount: "+₱12,580", status: "Sent", x: 4, y: 6, rotate: -4, z: 1 },
+  { desc: "Bill — Meralco", amount: "-₱3,240", status: "Paid", x: 62, y: 4, rotate: 3, z: 2 },
+  { desc: "Payroll — March", amount: "-₱28,450", status: "Processed", x: 30, y: 18, rotate: -2, z: 3 },
+  { desc: "Client payment", amount: "+₱45,000", status: "Received", x: 72, y: 28, rotate: 5, z: 2 },
+  { desc: "Expense — Shop rent", amount: "-₱8,900", status: "Booked", x: 6, y: 55, rotate: 2, z: 1 },
+  { desc: "Bank CSV — BDO", amount: "+₱67,800", status: "Imported", x: 55, y: 62, rotate: -5, z: 2 },
+  { desc: "Sales — Q3", amount: "+₱92,100", status: "Booked", x: 78, y: 70, rotate: 3, z: 1 },
+  { desc: "Credit note — #CN-041", amount: "-₱2,400", status: "Issued", x: 22, y: 72, rotate: -3, z: 3 },
 ];
 
 function ReceiptView() {
@@ -717,19 +704,22 @@ function SolutionShowcase() {
 
 const capabilities = [
   {
-    headline: "Unlimited Invoices",
-    description: "Create, send, and track invoices with no caps or usage limits.",
+    headline: "Sequential BIR Invoices",
+    description:
+      "Numbers are issued in order from the database. A cancelled invoice keeps its place in the register instead of leaving a gap.",
     icon: FileText,
   },
   {
-    headline: "CSV Import & Export",
-    description: "Import from QuickBooks, Xero, FreshBooks, Wave, or any CSV format. Live bank feeds coming soon.",
+    headline: "Sales & Purchase Books",
+    description:
+      "Both books export to CSV for the BIR or your bookkeeper, with voided rows shown by status and kept out of the totals.",
     icon: Building2,
   },
   {
-    headline: "15 MCP Tool Modules",
-    description: "Let AI agents manage your business data through the Model Context Protocol.",
-    icon: Globe,
+    headline: "Nothing quietly deleted",
+    description:
+      "Every edit and cancellation is written to an append-only audit trail with the user, the reason and the timestamp.",
+    icon: ShieldCheck,
   },
 ];
 
@@ -761,15 +751,15 @@ function SolutionSection() {
                 </span>
               </div>
               <h2 className="text-3xl font-bold tracking-tight text-white md:text-4xl lg:text-5xl">
-                One unified platform for{" "}
+                Every book the BIR asks for,{" "}
                 <span className="text-emerald-950">
-                  your entire business
+                  in one place
                 </span>
               </h2>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-emerald-100">
-                {APP_NAME} brings accounting, invoicing, inventory, project management,
-                payroll, and CRM into one place. AI-ready with built-in MCP
-                support.
+                {APP_NAME} records the sale, splits the VAT, numbers the invoice
+                and keeps the Sales Book. When the quarter ends you export the
+                report instead of rebuilding it from a bag of receipts.
               </p>
             </div>
           </div>
@@ -834,10 +824,10 @@ function SolutionSection() {
         <ScrollReveal delay={0.3}>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
             {[
-              "Self-hostable",
-              "Full audit trail",
-              "CSV import from any source",
-              "API-first",
+              "Sequential invoice numbers",
+              "Immutable audit trail",
+              "VAT, percentage tax or exempt",
+              "Sales & Purchase Books export",
             ].map((item) => (
               <div
                 key={item}

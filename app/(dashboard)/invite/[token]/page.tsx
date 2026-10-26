@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Loader2, CheckCircle2, XCircle, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/shared/logo";
+import { APP_NAME } from "@/config/brand";
 
 type State = "loading" | "ready" | "accepting" | "success" | "error";
 
@@ -99,8 +100,10 @@ export default function InviteAcceptPage() {
         <div className="rounded-xl border bg-card p-8 shadow-sm">
           {/* Logo */}
           <div className="flex items-center gap-2.5 mb-8">
-            <Logo className="h-7 w-9" />
-            <span className="text-lg font-bold tracking-tight text-emerald-600">dubbl</span>
+            <Logo className="h-7 w-auto" />
+            <span className="text-lg font-bold tracking-tight text-foreground">
+              {APP_NAME}
+            </span>
           </div>
 
           {state === "loading" && (

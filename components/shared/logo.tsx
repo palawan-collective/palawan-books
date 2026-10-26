@@ -1,40 +1,43 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/config/brand";
 
 /**
- * Placeholder brand mark: the initials on a solid tile.
+ * The brand mark: shield, keyhole, open book — `/public/logo-mark.png`.
  *
- * Deliberately not a designed logo — the brief was to stop shipping another
- * product's identity, not to spend time on art. Swap this one component when a
- * real mark exists; nothing else references a logo path.
+ * One component owns the logo path, so swapping in the vectorised SVG later is
+ * a change here and nowhere else. It is a square mark (no wordmark): every
+ * surface that shows it prints `APP_NAME` next to it, and the full lockup with
+ * the wordmark and tagline lives in `/public/logo.png` for email headers and
+ * share cards.
  *
- * SVG `<text>` (rather than drawn paths) keeps it legible at every size and
- * needs no font file. `role`/`aria-label` give screen readers the product name
- * instead of reading two letters.
+ * `alt` is the product name rather than "logo": a screen reader should hear
+ * "SUSIBooks", not "image".
  */
 export function Logo({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 40 32"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={cn("h-8 w-10", className)}
-      role="img"
-      aria-label={APP_NAME}
-    >
-      <rect x="1" y="1" width="38" height="30" rx="7" fill="#059669" />
-      <text
-        x="20"
-        y="22.5"
-        textAnchor="middle"
-        fontFamily="Helvetica, Arial, sans-serif"
-        fontSize="15"
-        fontWeight="700"
-        letterSpacing="0.5"
-        fill="#ffffff"
-      >
-        PB
-      </text>
-    </svg>
+    <Image
+      src="/logo-mark.png"
+      alt={APP_NAME}
+      width={256}
+      height={256}
+      className={cn("h-8 w-8 shrink-0 object-contain", className)}
+    />
+  );
+}
+
+/**
+ * The full lockup — mark, wordmark and tagline — for places that have room for
+ * it: email headers and the sign-in screens.
+ */
+export function LogoLockup({ className }: { className?: string }) {
+  return (
+    <Image
+      src="/logo.png"
+      alt={APP_NAME}
+      width={516}
+      height={512}
+      className={cn("h-20 w-auto object-contain", className)}
+    />
   );
 }

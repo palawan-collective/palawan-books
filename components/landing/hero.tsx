@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ArrowRight, Github } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Container } from "@/components/shared/container";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,7 @@ function DataVisuals() {
             animate={{ opacity: [1, 0.5, 1] }}
             transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
           >
-            $48,250
+            ₱48,250
           </motion.span>
         </div>
         <svg viewBox="0 0 180 50" className="h-10 w-full">
@@ -184,9 +184,9 @@ function DataVisuals() {
           </motion.div>
         </div>
         {[
-          { desc: "Client Payment", amount: "+$12,500", positive: true, delay: 0 },
-          { desc: "Office Supplies", amount: "-$240", positive: false, delay: 2 },
-          { desc: "Consulting", amount: "+$5,000", positive: true, delay: 4 },
+          { desc: "Client payment", amount: "+₱12,500", positive: true, delay: 0 },
+          { desc: "Meralco bill", amount: "-₱3,180", positive: false, delay: 2 },
+          { desc: "Walk-in sales", amount: "+₱18,600", positive: true, delay: 4 },
         ].map((tx) => (
           <motion.div
             key={tx.desc}
@@ -334,7 +334,7 @@ function DataVisuals() {
 
       {/* Scattered pulsing numbers */}
       {[
-        { val: "$48,250", x: "left-[18%]", y: "top-[28%]", delay: 1.5, dur: 4 },
+        { val: "₱48,250", x: "left-[18%]", y: "top-[28%]", delay: 1.5, dur: 4 },
         { val: "23", x: "right-[20%]", y: "top-[30%]", delay: 1.6, dur: 5 },
         { val: "+18.1%", x: "left-[22%]", y: "bottom-[22%]", delay: 1.7, dur: 3.5 },
         { val: "JE-047", x: "right-[18%]", y: "bottom-[18%]", delay: 1.8, dur: 4.5 },
@@ -475,14 +475,14 @@ function HeroBackground() {
 /* ------------------------------------------------------------------ */
 
 const tickerEvents = [
-  "Invoice INV-048 paid  $4,200",
-  "New account created  Accounts Receivable",
-  "Journal entry JE-102 posted",
-  "Bank reconciliation completed  Dec 2025",
-  "Revenue recognized  $12,500",
-  "Expense recorded  Office Supplies $240",
+  "Invoice INV-0048 issued  ₱4,200.00",
+  "BIR Sales Book updated  Q3 2026",
+  "Expense logged  Meralco ₱3,180.00",
+  "Purchase Book entry  Supplier: San Miguel",
+  "2550Q data ready  Q3 2026",
+  "Audit trail entry  invoice finalised",
   "Trial balance verified  Balanced",
-  "API call  POST /v1/transactions",
+  "Backup completed  BIR archive",
 ];
 
 function LiveTicker() {
@@ -564,24 +564,23 @@ export function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
-              Business management{" "}
+              BIR-Compliant Accounting,{" "}
               <span className="pr-1 italic bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-400 bg-clip-text text-transparent dark:from-emerald-400 dark:via-emerald-300 dark:to-teal-300 decoration-clone">
-                for modern
-              </span>{" "}
-              teams
+                Without the Headache.
+              </span>
             </motion.h1>
           </div>
 
           {/* Subtitle */}
           <motion.p
-            className="mx-auto mt-6 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg md:text-xl"
+            className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg md:text-xl"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >
-            Accounting, projects, inventory, payroll, and CRM in one
-            platform. Self-host, extend via API and MCP, and own your
-            data. Forever free.
+            The easiest way for Filipino businesses to track sales, manage
+            expenses, and stay 100% compliant with BIR requirements. No
+            accounting degree required.
           </motion.p>
 
           {/* CTA */}
@@ -617,14 +616,12 @@ export function Hero() {
                 <ArrowRight className="relative size-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
 
-              <a
-                href="https://github.com/dubbl-org/dubbl"
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                href="#features"
                 className={cn(
                   "group relative inline-flex h-13 items-center justify-center gap-2 overflow-hidden rounded-xl px-6",
                   "bg-emerald-950 text-emerald-100",
-                  "font-mono text-sm font-medium",
+                  "text-sm font-medium",
                   "shadow-lg shadow-emerald-950/25",
                   "transition-all duration-200 hover:bg-emerald-900 hover:shadow-xl hover:shadow-emerald-950/30",
                   "active:scale-[0.98]",
@@ -637,22 +634,17 @@ export function Hero() {
                   animate={{ left: ["0%", "100%", "0%"] }}
                   transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
                 />
-                <Github className="relative size-4" />
-                <span className="relative">&gt; git clone</span>
-                <motion.span
-                  className="relative inline-block h-4 w-px bg-emerald-400"
-                  animate={{ opacity: [1, 1, 0, 0] }}
-                  transition={{ duration: 1, repeat: Infinity, times: [0, 0.5, 0.5, 1] }}
-                />
-              </a>
+                <span className="relative">See what it does</span>
+                <ArrowRight className="relative size-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
             </div>
 
             {/* Trust signals — terminal style */}
-            <div className="mt-12 flex items-center gap-3 font-mono text-[11px] text-muted-foreground sm:gap-5">
+            <div className="mt-12 flex flex-wrap items-center justify-center gap-3 font-mono text-[11px] text-muted-foreground sm:gap-5">
               {[
-                { icon: "Apache-2.0", label: "Licensed" },
-                { icon: "Self-host", label: "Ready" },
-                { icon: "MCP-ready", label: "AI-native" },
+                { icon: "BIR 2303", label: "Ready" },
+                { icon: "Sales & Purchase Books", label: "One click" },
+                { icon: "Audit trail", label: "Immutable" },
               ].map((item, i) => (
                 <div key={item.icon} className="flex items-center gap-2">
                   {i > 0 && (

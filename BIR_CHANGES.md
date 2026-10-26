@@ -733,3 +733,124 @@ the gate reads.
 | `pnpm test` | 137 tests, 136 pass, 1 skipped (MinIO), 0 fail. The 9 new compliance tests are the 128 -> 137 delta. |
 | `node --import tsx --test tests/bir/compliance.test.ts` | 9/9 pass: 403 while unverified for finalize *and* reports, upload alone still 403, verify then finalize returns 200 and reports return 200. |
 | `pnpm db:migrate` against the local dev database | "Migrations applied" - `0011` creates the five columns and leaves existing organizations on `is_bir_verified = false`, i.e. every current tenant is locked until it uploads and verifies, as intended. |
+
+## Phase 5.1 — SUSIBooks rebrand and deployment prep
+
+The product had a correct BIR engine and the landing page of an American
+developer tool. This phase renames the product, replaces the marketing copy with
+something a Philippine MSME would recognise, and lists the environment variables
+a deployment actually needs. **No accounting logic, schema, migration, ledger
+path or audit helper was touched.**
+
+### Brand source of truth
+
+`config/brand.ts` remains the only place the name lives. Two changes:
+
+| Export | Before | After |
+|---|---|---|
+| `APP_NAME` | `"Palawan Books"` | `"SUSIBooks"` |
+| `APP_TAGLINE` | (did not exist) | `"Financial Clarity"` — override with `NEXT_PUBLIC_APP_TAGLINE` |
+
+`APP_SLUG`, `APP_URL`, `SUPPORT_EMAIL`, `EMAIL_SENDER_DOMAIN` and
+`senderAddress()` are unchanged in behaviour. `EMAIL_SENDER_DOMAIN` still
+defaults to `dubbl.dev` because that is the domain verified with Resend; it is
+an envelope detail, not branding, and changing it before go-live would break
+delivery.
+
+### Assets
+
+The supplied lockup (1254x1254) had **no alpha channel** — the transparency
+checkerboard was rasterised into the pixels as `#FEFEFE` and `#EDEDED` squares,
+so dropping it on the dark footer would have shown a visible grid. The
+checkerboard was keyed out, the anti-aliased edge softened, and the result split
+into two assets:
+
+| File | Size | Use |
+|---|---|---|
+| `public/logo.png` | 516x512 | Full lockup — mark, "SusiBooks" wordmark, "FINANCIAL CLARITY" |
+| `public/logo-mark.png` | 256x256 | The shield mark alone - app shell, email header, icons |
+| `public/og.png`, `public/og.jpg` | 1200x630 | Social share card. Replaces the upstream Dubbl screenshots. |
+
+Generated from the mark and committed with it: `app/icon.png`,
+`app/apple-icon.png`, `app/favicon.ico`, `public/web-app-manifest-192x192.png`,
+`public/web-app-manifest-512x512.png`. `app/icon0.svg` and `app/icon1.png`
+were the upstream Dubbl icon and are deleted rather than re-branded.
+
+`public/logo.svg` (the emerald "PB" placeholder) is left on disk but nothing
+references it any more; it can be deleted whenever.
+
+### Landing page
+
+The page now sells books a business can hand to the BIR. Sections removed from
+`app/(landing)/page.tsx`:
+
+| Removed | Why |
+|---|---|
+| `OpenSource` | Apache-2.0 / self-hosting pitch. A resort owner does not choose bookkeeping software on licence grounds. |
+| `Integrations` | Stripe/QuickBooks/Xero logo carousel — imports that mostly do not apply in PH. |
+| `Testimonials` | Upstream's fabricated social proof, including `@dubbl/sdk` code samples. Shipping another product's testimonials as ours would be a false claim. |
+
+Developer material (API, MCP, self-hosting) now appears only in the footer's
+**Developers** column, pointing at `/docs/*`, which already exists.
+
+| File | Change |
+|---|---|
+| `components/landing/hero.tsx` | New headline and subheadline; ticker events and floating cards rewritten in pesos and BIR terms; the `git clone` button became "See what it does" (anchor to `#features`); trust row now reads 2303 / Sales & Purchase Books / audit trail. |
+| `components/landing/how-it-works.tsx` | Rewritten end to end: three steps (upload COR → log the day's takings → hand over the books), each with a mockup that shows what actually happens, including the VAT-inclusive split (`₱12,500.00 = ₱11,160.71 + ₱1,339.29`). |
+| `components/landing/bento-features.tsx` | Rewritten: four BIR cards (Form 2303 ready, one-click BIR reports, Simple Mode, immutable audit trail) plus three secondary tiles (sequential invoices, VAT/percentage/exempt, peso-first books). The "Multi-Currency / API-First / MCP Protocol" tiles are gone. |
+| `components/landing/feature-sections.tsx` | Problem section reframed from "too many tools" to the shoebox method; solution section reframed from "one platform" to the BIR books. The three invented statistics (67% / 42hrs / 23 errors) were removed and replaced with three plain consequences. Currency and vendor names converted (`$142,500` → `₱142,500`, Acme Corp → El Nido Tours, Chase → BDO, GST → VAT). "15 MCP Tool Modules" capability replaced with the audit trail; "Self-hostable / API-first" trust signals replaced with invoice sequencing and BIR exports. |
+| `components/landing/dashboard-preview.tsx` | KPIs now Sales / Expenses / VAT due / Cash on hand in pesos; transactions are PH names and bills. |
+| `components/landing/faq.tsx` | Rewritten. Adds the two required answers — "Is this BIR-compliant?" and "Do I need an accountant?" — plus 2303, non-VAT taxpayers, Excel exports, cancellations, audience, data privacy and pricing. The self-hosting and Apache-2.0 answers are gone. |
+| `components/landing/cta-section.tsx` | New copy; the secondary button pointed at `/contact`, which does not exist (404) — it is now a `mailto:` to `SUPPORT_EMAIL`. |
+| `components/landing/footer.tsx` | Four columns (Product / Resources / Developers / Company), upstream GitHub-X socials and the `status.dubbl.dev` link removed, Apache-2.0 badge and the vendor's company details removed. |
+| `components/landing/navbar.tsx` | Unchanged apart from the logo it inherits. |
+| `components/landing/integrations.tsx`, `open-source.tsx`, `testimonials.tsx` | Left on disk, no longer imported. |
+| `app/(auth)/layout.tsx` | Side panel logo swapped to the mark, chips "Double-entry / Self-hosted / API-first" → "BIR 2303 ready / BIR reports / Audit trail", "Trusted by teams worldwide" → "Built for Philippine MSMEs". |
+| `components/shared/logo.tsx` | `Logo` renders `/logo-mark.png` through `next/image`; new `LogoLockup` renders `/logo.png` for surfaces with room for the wordmark. |
+| `app/layout.tsx` | Title, description, keywords and Open Graph/Twitter copy rewritten; `icon` now `/logo-mark.png`. The description no longer says "API-first, MCP-ready". |
+| `app/manifest.json` | `name`/`short_name` → SUSIBooks (it said "Dubbl" and "Dubbll"). |
+| `app/docs/layout.tsx` | Logo class `h-6 w-7` → `h-6 w-auto` so the square mark is not squashed. |
+| `lib/email/templates/layout.tsx` | Mark 32x32 instead of the old 32x26 lockup; footer now `{APP_NAME} · {APP_TAGLINE}`. The upstream vendor's company registration ("Mindroot Ltd · Company No. 16543299 · Registered in England and Wales") is removed — it was a false statement about who sent the mail. |
+| `app/(landing)/pricing/page.tsx` | Dropped the "self-host with zero limits" callout and its GitHub button (now a support card), the self-hosting FAQ, and the `/contact` CTA that 404'd. |
+| `app/(auth)/sign-in/page.tsx`, `app/(auth)/sign-up/page.tsx` | Footer line "Open source · Self-hosted option · Apache 2.0" → "Built for Philippine MSMEs · Books in pesos". |
+| `app/(dashboard)/invite/[token]/page.tsx` | The invite screen printed a hard-coded `dubbl` wordmark next to the logo; it now prints `APP_NAME`. |
+| `app/docs/[[...slug]]/page.tsx` | Browser title suffix `· Dubbl Docs` → `· ${APP_NAME} Docs`. |
+| `.env.production.example` | New. The seven variables a deployment needs, plus the optional blocks. |
+
+### Decisions worth reviewing
+
+| Item | Detail |
+|---|---|
+| **Simple Mode is advertised but not built** | The tile is on the landing page as briefed, but the feature is Phase 5.2. Do not publish the site to real traffic until it ships, or mark the tile as coming soon. |
+| S3 variable names | The brief listed `S3_ACCESS_KEY` / `S3_SECRET_KEY`. `lib/s3.ts` reads `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`, so `.env.production.example` documents the names the code actually reads. Using the short names would leave uploads (including the 2303) unauthenticated. |
+| Trigger.dev is optional | Five task files exist under `trigger/`, but the only runtime call site is `lib/webhooks/deliver.ts`, which returns early when `TRIGGER_SECRET_KEY` is unset. The app builds and serves with no `TRIGGER_*` variables; webhook retries are simply not scheduled. |
+| OG images replaced | `public/og.png` and `public/og.jpg` were the upstream Dubbl screenshots. They are now a 1200x630 SUSIBooks card generated from the lockup (light gradient, headline, report list, "Built for Philippine MSMEs"). Metadata already pointed at `/og.jpg`; both files are regenerated so the PNG cannot resurface. |
+| Docs still say Dubbl | `content/docs/**` is the upstream documentation. It is reachable from the footer and the navbar. |
+| Pricing still in USD | `app/(landing)/pricing/page.tsx` renders `PLAN_PRICES` from `lib/plans`. |
+### Verification (Phase 5.1)
+
+| Gate | Result |
+|---|---|
+| `npx tsc --noEmit` | Clean, exit 0. Run twice: once after the landing rewrite and again after the last copy edits. |
+| `pnpm lint` | 162 problems, 0 errors — identical to the Phase 4 baseline. |
+| `pnpm build` | `✓ Compiled successfully in 7.7min`, 480/480 static pages prerendered. The process still exits non-zero at the very end: Next's standalone copy step throws `EINVAL` on a chunk named `[externals]_node:fs_promises_ef82023e._.js`, because `:` is illegal in a Windows filename. Linux (what Vercel and the Docker image build on) does not hit this. If a clean local exit is wanted, make `output: "standalone"` conditional on the deploy target. |
+| `pnpm test` | 137 tests, 136 pass, **1 fail**, 0 skipped. |
+| Rendered page (`localhost:3000`) | New headline, the four BIR feature tiles, both required FAQ answers, peso amounts and the Developers footer column are all in the HTML; no `$` currency, `git clone`, Apache or self-hosting copy remains. |
+| Link check | `/pricing`, `/privacy`, `/terms`, `/docs`, `/docs/guides/tax-filing-prep`, `/docs/guides/mcp`, `/docs/self-hosting`, `/docs/api-reference`, `/docs/settings/audit-log`, `/sign-in` → all 200. Every footer link points at a page that exists. |
+| Assets | `/logo.png` 149,623 B, `/logo-mark.png` 28,085 B, and the `next/image` optimiser serves the mark at 6,412 B. |
+
+The one failure is **not** from this phase — no file under `lib/bir`, `drizzle/` or
+`tests/bir/` was touched:
+
+`tests/bir/archive.test.ts` → "an archive run uploads JSON, CSV and a manifest to
+object storage". It was **skipped** in Phase 4 because no object storage was
+reachable; it runs now that the local `dubbl-s3` container is up, and fails.
+`buildBirArchive()` stamps `generatedAt: new Date().toISOString()` into the payload
+(`lib/bir/archive/export.ts:164`), and the test compares the manifest uploaded by
+`runBirArchiveForOrg()` against the hash of an archive rebuilt a second later, so
+the two hashes can never agree. The invariant it means to assert — "the stored
+manifest describes the bytes actually stored" — is not violated; the test rebuilds
+instead of downloading both artefacts. The fix is to download the stored `.json`
+object and compare its `sha256` with the stored manifest's `sha256.json`. Left
+untouched because it is outside this phase.
+

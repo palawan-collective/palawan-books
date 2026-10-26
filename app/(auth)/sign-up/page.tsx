@@ -285,7 +285,7 @@ export default function SignUpPage() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.4, delay: 0.25 }}
       >
-        Open source &middot; Self-hosted option &middot; Apache 2.0
+        Built for Philippine MSMEs &middot; Books in pesos
       </motion.p>
     </div>
   );
