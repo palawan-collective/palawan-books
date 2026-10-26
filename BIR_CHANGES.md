@@ -1080,3 +1080,62 @@ verification journal entries left behind: 0
 | `pnpm lint` | 0 errors, 162 warnings (warnings unchanged from baseline). |
 | `pnpm build` | Compiled successfully, 480/480 static pages. Same Windows-only `EINVAL` on copying `[externals]_node:fs_promises_*.js` into `.next/standalone` — a colon in a filename, Linux unaffected. |
 | Docker image build (`docker-compose.prod.yml`, service `web`) | Built. Zero `googleapis` / `next/font` fetches in the log. |
+
+## Deployment - builds move to GitHub Actions
+
+**Problem.** Every Coolify deploy rebuilt the image on the VPS. A cold
+`next build` on 2 vCPU / 8 GB starved the host until sshd stopped answering and
+every site on the box went down. It happened twice (2026-10-26), each time
+recovered only by a stop/start from the UpCloud console.
+
+**Change.** The image is built on GitHub's runners and the VPS only pulls.
+
+| File | Change |
+|---|---|
+| `.github/workflows/deploy.yml` | New. On push to `bir-compliance` (and manual dispatch) builds two images and pushes them to `ghcr.io/sanvicpalawan/palawan-books`: `<sha>` / `latest` from the Dockerfile `runner` stage, and `migrate-<sha>` / `migrate-latest` from the `build` stage. Layer cache via `type=gha`. Permissions: `contents: read`, `packages: write`, auth with `GITHUB_TOKEN`. |
+| `docker-compose.registry.yml` | New. Same services as `docker-compose.prod.yml`, but `web` and `migrate` run published images (`${WEB_IMAGE}` / `${MIGRATE_IMAGE}`, falling back to `:latest`) and there is no `build:` key anywhere, so compose has nothing to compile. `migrate` stays behind the `tools` profile. |
+| `docker-compose.prod.yml` | Adds `AUTH_TRUST_HOST: ${AUTH_TRUST_HOST:-true}` to `web`. Auth.js v5 refuses an untrusted host in production and answers every `/api/auth/*` call with a 500; dev mode trusts it automatically, so it only bites a real deploy. |
+| `DEPLOYMENT.md` | Domain routing documented as `docker_compose_domains` (Section 5) because `SERVICE_FQDN_WEB_3000` is consumed but emits no Traefik labels on Coolify 4.5.0. Adds the registry credential steps, the pull-based deploy order, migrations from the published `migrate` image, pinned `WEB_IMAGE` / `MIGRATE_IMAGE`, and `AUTH_TRUST_HOST` in the environment table. Domain spelling corrected to `merqato` (q). Simple Mode no longer described as unbuilt. |
+
+No application code, schema, ledger, audit, or accounting table was touched.
+
+**Published images** (run `40274641707`, commit `118a1af`):
+
+| Tag | Digest |
+|---|---|
+| `ghcr.io/sanvicpalawan/palawan-books:118a1af39a9b56b48da9f925f0e42916754fcc3e` | `sha256:6b008af796d23136fc3874e07fd45d1e3553e1029cb64ff85cf8b10bc43a0f7d` |
+| `ghcr.io/sanvicpalawan/palawan-books:migrate-118a1af39a9b56b48da9f925f0e42916754fcc3e` | `sha256:76404a28a02ab5f85a7c2abb86239aeb22995d6d4badc4f119e005255f25678c` |
+
+**Cutover on the VPS.**
+
+- `docker login ghcr.io` on the host. The package is private (the repository is
+  private), so the host needs a credential: a classic PAT with `read:packages`,
+  stored in `/root/.docker/config.json`. Coolify's own pull runs as root and
+  reads it.
+- Coolify application `4bxvgyvaam7ztcrvabgja7ic`: `docker_compose_location`
+  switched from `/docker-compose.prod.yml` to `/docker-compose.registry.yml`,
+  and `WEB_IMAGE` / `MIGRATE_IMAGE` pinned to the tags above.
+- `docker builder prune -af` first: 10.14 GB of stale build cache, which took
+  the disk from 84% to 64%.
+
+**Verification.**
+
+| Check | Result |
+|---|---|
+| Deployment `fp38hpwlfzyx0j4womcueu2i` | `finished` in 28 s (05:31 build, by comparison, took 4 min 51 s). No build phase in the log. |
+| Running image | `web-...-20261026T060028` runs `ghcr.io/sanvicpalawan/palawan-books:118a1af3…`, image id `sha256:6b008af7…` - the digest GitHub published. |
+| Generated `docker-compose.yaml` | `image:` only; no `build:` key for any service. |
+| `https://susi.merqato.digital` | `/` 200, `/sign-in` 200, `/api/auth/session` 200, `/api/health` `{"status":"ok"}`. |
+| Containers after cutover | `web`, `postgres`, `minio` healthy. |
+| Data | `4bxvgyvaam7ztcrvabgja7ic_pgdata` untouched: `growpalawan@gmail.com` still site admin, 1 organisation. |
+| Host | load average 1.1 during the deploy; no sshd interruption. |
+
+**Note for the next deploy.** Coolify auto-deploys on push to `bir-compliance`
+(GitHub App webhook). That is now cheap - it pulls and restarts, 28 s - but it
+does restart containers, so a docs-only commit still causes a short blip. The
+`migrate` image is never started automatically; run it by hand when `drizzle/`
+gains a file:
+
+```bash
+docker compose -f docker-compose.registry.yml --env-file .env --profile tools run --rm migrate
+```
