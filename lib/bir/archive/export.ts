@@ -150,6 +150,20 @@ function sha256(text: string): string {
 }
 
 /**
+ * The archive payload without the run timestamp.
+ *
+ * `generatedAt` changes on every invocation, so hashing the serialised payload
+ * as-is would give the same books a different checksum each time and make the
+ * manifest useless for comparison. Everything else in the payload is data, so
+ * the digest is taken over this view instead. `JSON.stringify` drops the
+ * `undefined` property, which keeps the remaining key order identical to the
+ * exported file.
+ */
+function archiveDataJson(payload: BirArchivePayload): string {
+  return JSON.stringify({ ...payload, generatedAt: undefined }, null, 2);
+}
+
+/**
  * Collect a BIR archive for one organization.
  *
  * `untilYear` defaults to last year: a year is archived once it has closed, and
@@ -284,8 +298,12 @@ export async function buildBirArchive(
       untilYear,
       generatedAt,
       counts: payload.counts,
-      // Tamper evidence: a checksum of each artefact as uploaded.
-      sha256: { json: sha256(json), csv: sha256(csv) },
+      // Tamper evidence: a checksum of the payload of each artefact. The JSON
+      // checksum deliberately excludes `generatedAt` — it must describe the
+      // books, not the clock, so re-running the archive on unchanged data
+      // yields the same hash. `generatedAt` is recorded above, so a verifier
+      // can strip the field from the stored file and reproduce the hash.
+      sha256: { json: sha256(archiveDataJson(payload)), csv: sha256(csv) },
       retentionYears: BIR_RETENTION_YEARS,
       note:
         "bir_audit_log is append-only and retained in the database; only its row count is recorded here.",

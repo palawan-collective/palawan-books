@@ -854,3 +854,28 @@ instead of downloading both artefacts. The fix is to download the stored `.json`
 object and compare its `sha256` with the stored manifest's `sha256.json`. Left
 untouched because it is outside this phase.
 
+## Fix - archive manifest checksum covered the clock
+
+Found while gating Phase 5.1, not caused by it. `tests/bir/archive.test.ts`
+skipped while no object storage was reachable; with the local `dubbl-s3`
+container up, "an archive run uploads JSON, CSV and a manifest to object
+storage" failed every run.
+
+Cause: `buildBirArchive()` stamps `generatedAt: new Date().toISOString()` into
+the payload, and the manifest checksummed the serialised JSON. The test compared
+the manifest uploaded by `runBirArchiveForOrg()` against an archive rebuilt a
+moment later, so the two checksums could never agree - the same books produced a
+different checksum on every run.
+
+| File | Change |
+|---|---|
+| `lib/bir/archive/export.ts` | New `archiveDataJson()` serialises the payload with `generatedAt` removed, and the manifest hashes that view. The CSV checksum is unchanged - the CSV carries no timestamp. |
+| `tests/bir/archive.test.ts` | The manifest test hashes the same payload view. The upload test no longer rebuilds the archive: it downloads the stored JSON and reproduces the checksum from it, which is the invariant that matters. |
+
+`generatedAt` is still written into both the JSON artefact and the manifest, so
+nothing is hidden - a verifier strips that one field from the stored file and
+reproduces the hash. What the checksum no longer does is let a reader verify the
+off-the-shelf bytes of the stored file without knowing that rule.
+
+Verification: `pnpm test` -> 137 passed, 0 failed, 0 skipped.
+

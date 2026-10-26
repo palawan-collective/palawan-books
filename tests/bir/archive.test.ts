@@ -218,8 +218,10 @@ test("the manifest checksums the artefacts it describes", async () => {
   assert.equal(manifest.counts.invoices, archive.payload.counts.invoices);
   assert.equal(
     manifest.sha256.json,
-    createHash("sha256").update(archive.json, "utf8").digest("hex"),
-    "the manifest must describe the exact bytes exported"
+    createHash("sha256")
+      .update(JSON.stringify({ ...archive.payload, generatedAt: undefined }, null, 2), "utf8")
+      .digest("hex"),
+    "the JSON checksum covers the payload, excluding the run timestamp"
   );
   assert.equal(
     manifest.sha256.csv,
@@ -255,14 +257,20 @@ test(
     );
     assert.ok(run.bytes.json > 0 && run.bytes.csv > 0 && run.bytes.manifest > 0);
 
-    // Round-trip one artefact so this proves storage, not just a returned size.
+    // Round-trip the artefacts so this proves storage, not just a returned size.
+    // The manifest must describe the JSON that was actually stored: strip the
+    // run timestamp from the stored file and reproduce the checksum from it.
+    const storedJson = await downloadBackup(run.keys.json);
     const uploaded = await downloadBackup(run.keys.manifest);
-    const local = JSON.parse(run.keys.manifest && (await buildBirArchive(org.organizationId, { untilYear: UNTIL_YEAR })).manifest) as {
-      sha256: { json: string };
-    };
     const remote = JSON.parse(uploaded) as { sha256: { json: string }; organizationId: string };
 
     assert.equal(remote.organizationId, org.organizationId);
-    assert.equal(remote.sha256.json, local.sha256.json, "the stored manifest matches the export");
+    assert.equal(
+      remote.sha256.json,
+      createHash("sha256")
+        .update(JSON.stringify({ ...JSON.parse(storedJson), generatedAt: undefined }, null, 2), "utf8")
+        .digest("hex"),
+      "the stored manifest checksums the stored JSON"
+    );
   }
 );
