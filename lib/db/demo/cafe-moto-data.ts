@@ -46,7 +46,7 @@ export const CAFE_MOTO_LOGIN = {
   requestedUsername: "100%cafemoto",
   email: "cafemoto@demo.com",
   password: "CafeMoto150XR!",
-  displayName: "100% Cafe Moto — Owner (Demo)",
+  displayName: "Palawan Collective Community — Owner (Demo)",
 } as const;
 
 /** The organization slug. URL-safe version of the trading name. */
@@ -57,12 +57,13 @@ export const CAFE_MOTO_SLUG = "100-cafe-moto";
 // ---------------------------------------------------------------------------
 
 export const CAFE_MOTO_ORG = {
-  // Trading name, exactly as provided.
-  name: "100% Cafe Moto Hostel Bar & Restaurant",
+  // Mock trading name used for public testing (the client's real name is not
+  // shown in the demo).
+  name: "Palawan Collective Community",
   // MOCK-FILL: the name on a (mock) Certificate of Registration. A registered
   // name is usually the owner's/corporation's legal name trading as the
   // business — replace with the real 2303 name before live use.
-  registeredName: "100% Cafe Moto Hostel Bar & Restaurant (MOCK — replace with BIR 2303 registered name)",
+  registeredName: "Palawan Collective Community (MOCK)",
   countryCode: "PH",
   country: "PH",
   defaultCurrency: "PHP",
@@ -83,8 +84,8 @@ export const CAFE_MOTO_ORG = {
   // Restaurant phone as provided; the hostel phone is in the demo guide.
   contactPhone: "+63 915 334 3901",
   // MOCK-FILL emails on a reserved example domain — demo mail never leaves.
-  contactEmail: "hello@cafemoto.example.com",
-  contactWebsite: "https://cafemoto.example.com",
+  contactEmail: "hello@palawancollective.example.com",
+  contactWebsite: "https://palawancollective.example.com",
   defaultPaymentTerms: "Payable on checkout unless otherwise agreed (corporate accounts: 15 days)",
   fiscalYearStartMonth: 1,
   // Pro mode shows the full bookkeeping surface — required to test every

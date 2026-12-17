@@ -1,9 +1,9 @@
-# Business memory — 100% Cafe Moto Hostel Bar & Restaurant
+# Business memory — Palawan Collective Community
 
-greeting_name: Marco
+greeting_name: Pat
 
-- **Who they are:** 100% Cafe Moto Hostel, Bar & Restaurant in Puerto Princesa,
-  Palawan. 36 dorm beds across six room types, a restaurant, specialty coffee
+- **Who they are:** Palawan Collective Community, a hostel, bar and restaurant
+  in Puerto Princesa, Palawan. 36 dorm beds across six room types, a restaurant, specialty coffee
   bar and a bar. Tours, transfers, laundry and events are sold at the front desk.
 - **Money:** Philippine peso (PHP). VAT-registered, quarterly 2550Q. Sole
   proprietor. Fiscal year starts in January.
