@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useEffect } from "react";
+import { Suspense, useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -75,6 +75,43 @@ function SignInContent() {
   const [needsTotp, setNeedsTotp] = useState(false);
   const [totp, setTotp] = useState("");
 
+  // Demo auto-entry: when the server offers /api/auth/demo-login, walk straight
+  // into the shared mock workspace instead of asking for an email and password.
+  // `?manual=1` always shows the form (for staff who want a specific account).
+  const manual = searchParams.get("manual") === "1";
+  const [demo, setDemo] = useState<"entering" | "form">(manual ? "form" : "entering");
+  const demoStarted = useRef(false);
+
+  useEffect(() => {
+    if (manual || demoStarted.current) return;
+    demoStarted.current = true;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/demo-login");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as {
+          email: string;
+          password: string;
+          organizationId?: string;
+        };
+        if (data.organizationId) localStorage.setItem("activeOrgId", data.organizationId);
+        const signed = await signIn("credentials", {
+          email: data.email,
+          password: data.password,
+          redirect: false,
+        });
+        if (signed?.error) throw new Error("Demo sign-in failed");
+        if (!cancelled) router.push(callbackUrl);
+      } catch {
+        if (!cancelled) setDemo("form");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [manual, callbackUrl, router]);
+
   useEffect(() => {
     fetch("/api/auth/providers-config")
       .then((r) => r.json())
@@ -139,6 +176,27 @@ function SignInContent() {
       setError(err instanceof Error ? err.message : "Dev login failed");
       setDevLoading(false);
     }
+  }
+
+  if (demo === "entering") {
+    return (
+      <motion.div
+        className="flex flex-col items-center gap-4 py-16 text-center"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <span className="size-6 animate-spin rounded-full border-2 border-muted-foreground/25 border-t-foreground" />
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            Opening the demo workspace
+          </h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            No sign-in needed &mdash; reading the Cafe Moto books&hellip;
+          </p>
+        </div>
+      </motion.div>
+    );
   }
 
   return (

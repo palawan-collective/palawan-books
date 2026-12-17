@@ -31,6 +31,14 @@ export const authConfig: NextAuthConfig = {
         return Response.redirect(new URL("/dashboard", request.nextUrl.origin));
       }
 
+      // Demo instance (SUSI_DEMO_LOGIN=1): there is one shared mock workspace,
+      // so sign-up leads to the passwordless demo entry instead of registration.
+      if (!isLoggedIn && process.env.SUSI_DEMO_LOGIN === "1" && pathname.startsWith("/sign-up")) {
+        const url = new URL("/sign-in", request.nextUrl.origin);
+        url.search = request.nextUrl.search;
+        return Response.redirect(url);
+      }
+
       // Public routes
       if (
         pathname === "/" ||
