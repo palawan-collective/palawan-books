@@ -257,6 +257,7 @@ export default function EmployeesPage() {
   }
 
   return (
+    <>
     <ContentReveal className="space-y-6">
       {/* Toolbar */}
       <div className="flex flex-col gap-3">
@@ -392,6 +393,7 @@ export default function EmployeesPage() {
         </MotionConfig>
       )}
     </ContentReveal>
-    <EmployeeImportDrawer open={importOpen} onOpenChange={setImportOpen} />
+      <EmployeeImportDrawer open={importOpen} onOpenChange={setImportOpen} />
+    </>
   );
 }
