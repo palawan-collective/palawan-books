@@ -278,26 +278,33 @@ async function monthlySales(
   const anchorDay = month.index === ctx.months.length - 1 ? Number(ctx.anchorDate.slice(8, 10)) : 31;
   const menu = (code: string) => CAFE_MOTO_MENU.find((m) => m.code === code)!;
 
-  // ── Weekly POS summaries (sales receipts) ────────────────────────────────
-  const receiptDays = [7, 14, 21, 28].filter((d) => d <= anchorDay + 1 && dateStr(month.year, month.month, d) <= ctx.anchorDate);
-  for (const day of receiptDays.length ? receiptDays : [Math.min(anchorDay, 28)]) {
+  // ── Daily POS closes (sales receipts), one per trading day ──────────────
+  // Daily Z-reads so "last night's close" always has a real receipt for any
+  // date in the demo window. Monthly revenue targets are split evenly across
+  // the days of the month (so the monthly totals match the old weekly shape).
+  const daysInMonth = new Date(Date.UTC(month.year, month.month, 0)).getUTCDate();
+  const lastDay = Math.min(anchorDay, daysInMonth);
+  const daily = {
+    restaurant: Math.round(scale(ctx, M.posRestaurantCents, month, CAFE_MOTO_SEASONAL) / daysInMonth),
+    coffee: Math.round(scale(ctx, M.posCoffeeCents, month, CAFE_MOTO_SEASONAL) / daysInMonth),
+    bar: Math.round(scale(ctx, M.posBarCents, month, CAFE_MOTO_SEASONAL) / daysInMonth),
+    rooms: Math.round(scale(ctx, M.posRoomsWalkInCents, month, CAFE_MOTO_SEASONAL) / daysInMonth),
+  };
+  for (let day = 1; day <= lastDay; day++) {
     const date = dateStr(month.year, month.month, day);
+    if (date > ctx.anchorDate) break;
     const lines: DemoDocLine[] = [
-      { description: `Restaurant & café food sales — week ending ${date}`, quantity: 1, unitPriceCents: Math.round(scale(ctx, M.posRestaurantCents, month, CAFE_MOTO_SEASONAL) / 4), accountCode: REVENUE.restaurant, tax: "vat", costCenterCode: "RESTAURANT" },
-      { description: `Specialty & Vietnamese coffee sales — week ending ${date}`, quantity: 1, unitPriceCents: Math.round(scale(ctx, M.posCoffeeCents, month, CAFE_MOTO_SEASONAL) / 4), accountCode: REVENUE.coffee, tax: "vat", costCenterCode: "COFFEE" },
-      { description: `Bar sales (beer & cocktails) — week ending ${date}`, quantity: 1, unitPriceCents: Math.round(scale(ctx, M.posBarCents, month, CAFE_MOTO_SEASONAL) / 4), accountCode: REVENUE.bar, tax: "vat", costCenterCode: "BAR" },
+      { description: `Restaurant & café food sales — daily close ${date}`, quantity: 1, unitPriceCents: daily.restaurant, accountCode: REVENUE.restaurant, tax: "vat", costCenterCode: "RESTAURANT" },
+      { description: `Specialty & Vietnamese coffee sales — daily close ${date}`, quantity: 1, unitPriceCents: daily.coffee, accountCode: REVENUE.coffee, tax: "vat", costCenterCode: "COFFEE" },
+      { description: `Bar sales (beer & cocktails) — daily close ${date}`, quantity: 1, unitPriceCents: daily.bar, accountCode: REVENUE.bar, tax: "vat", costCenterCode: "BAR" },
+      { description: `Walk-in beds & rooms — daily close ${date}`, quantity: 1, unitPriceCents: daily.rooms, accountCode: REVENUE.room, tax: "vat", costCenterCode: "HOSTEL" },
     ];
-    // Every third receipt also sells walk-in beds/merchandise, so the
-    // rooms walk-in target is spread over the month instead of one receipt.
-    if (day % 14 === 0) {
-      lines.push(...roomLinesForGross(Math.round(scale(ctx, M.posRoomsWalkInCents, month, CAFE_MOTO_SEASONAL) / 2), `walk-in guests — week ending ${date}`));
-    }
     await createDemoSalesReceipt(ctx, {
       date,
       contactKey: "walk-in",
       lines,
       tenders: TENDERS,
-      notes: "Daily POS Z-reads summarised weekly for the demo. Tender mix: bank/card 30%, GCash 34%, cash 31%, Maya 5%.",
+      notes: "Daily POS Z-read (demo). Tender mix: bank/card 30%, GCash 34%, cash 31%, Maya 5%.",
     });
   }
 

@@ -55,6 +55,7 @@ import { registerReminderTools } from "./reminders";
 import { registerCrmTools } from "./crm";
 import { registerWarehouseTools } from "./warehouses";
 import { registerBirArchiveTools } from "./bir-archive";
+import { registerSusiTools } from "./susi";
 
 export function registerAllTools(server: McpServer, ctx: AuthContext) {
   registerOrganizationTools(server, ctx);
@@ -112,4 +113,5 @@ export function registerAllTools(server: McpServer, ctx: AuthContext) {
   registerCrmTools(server, ctx);
   registerWarehouseTools(server, ctx);
   registerBirArchiveTools(server, ctx);
+  registerSusiTools(server, ctx);
 }
