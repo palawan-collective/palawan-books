@@ -592,9 +592,7 @@ export function Hero() {
           >
             <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
               <a
-                href="https://changed-goat-assigned-july.trycloudflare.com/signin?manual=0"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/sign-in"
                 className={cn(
                   "group relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden rounded-xl bg-red-600 px-8",
                   "text-sm font-semibold text-white shadow-xl",
