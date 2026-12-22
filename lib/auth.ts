@@ -18,7 +18,9 @@ import { isTwoFactorEnabled, verifyTwoFactor } from "./auth/two-factor";
 
 const loginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(8),
+  // Sign-in only checks the password against the stored hash, so short
+  // passwords (such as the 4-digit shared demo login) must still be accepted.
+  password: z.string().min(1),
   // Optional second factor. Only consulted when the user has 2FA enabled, so
   // password-only login is unaffected for everyone else (2FA is opt-in).
   totp: z.string().optional(),

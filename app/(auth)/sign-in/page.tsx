@@ -192,7 +192,7 @@ function SignInContent() {
             Opening the demo workspace
           </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">
-            No sign-in needed &mdash; reading the Cafe Moto books&hellip;
+            No sign-in needed &mdash; loading the demo books…
           </p>
         </div>
       </motion.div>

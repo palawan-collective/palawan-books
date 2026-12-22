@@ -16,7 +16,8 @@
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:studio": "drizzle-kit studio",
     "db:seed": "pnpm tsx --env-file=.env lib/db/seed.ts",
-    "db:seed:cafe-moto": "pnpm tsx --env-file=.env scripts/seed-cafe-moto.ts"
+    "db:seed:cafe-moto": "pnpm tsx --env-file=.env scripts/seed-cafe-moto.ts",
+    "db:seed:azarraga": "pnpm tsx --env-file=.env scripts/seed-azarraga.ts"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.11.1",
