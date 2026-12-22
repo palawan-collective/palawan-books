@@ -10,6 +10,8 @@
   <a href="https://github.com/dubbl-org/dubbl/pulls"><img alt="PRs Welcome" src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" /></a>
 </p>
 
+> SUSIBooks is not BIR-accredited. It does not issue official BIR invoices or receipts and does not file tax returns. It is designed to support bookkeeping and BIR preparation. Users must still register their own CAS with the BIR and secure the required permits before generating official documents.
+
 ---
 
 dubbl is a full-featured, open-source alternative to Xero and QuickBooks. It is API-first, developer-friendly, and built for teams that want full control over their financial data.

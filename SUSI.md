@@ -3,6 +3,8 @@
 > Serviceware, not software. The customer brings an outcome; SUSI delivers it
 > from the books. The full dashboard is there when they want to drill down.
 
+> SUSIBooks is not BIR-accredited. It does not issue official BIR invoices or receipts and does not file tax returns. It is designed to support bookkeeping and BIR preparation. Users must still register their own CAS with the BIR and secure the required permits before generating official documents.
+
 ## What SUSI is
 
 SUSI is the front desk of the business. It opens as a quiet canvas with a
