@@ -564,7 +564,7 @@ export function Hero() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
             >
-              BIR-Compliant Accounting,{" "}
+              BIR-Preparation Accounting,{" "}
               <span className="pr-1 italic bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-400 bg-clip-text text-transparent dark:from-emerald-400 dark:via-emerald-300 dark:to-teal-300 decoration-clone">
                 Without the Headache.
               </span>
@@ -579,7 +579,7 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.2 }}
           >
             The easiest way for Filipino businesses to track sales, manage
-            expenses, and stay 100% compliant with BIR requirements. No
+            expenses, and keep your books BIR-ready. No
             accounting degree required.
           </motion.p>
 

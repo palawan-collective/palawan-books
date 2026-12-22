@@ -10,9 +10,9 @@ import { APP_NAME, SUPPORT_EMAIL } from "@/config/brand";
 
 const faqs = [
   {
-    question: "Is this BIR-compliant?",
+    question: "Is SUSIBooks BIR-accredited?",
     answer:
-      "Yes. SusiBooks enforces sequential invoicing, immutable audit trails, and generates standard BIR reports.",
+          "No. SUSIBooks is not BIR-accredited. It is bookkeeping and BIR-preparation software: it enforces sequential invoicing and audit trails, and generates BIR-format reports, but it does not issue official BIR invoices or receipts and does not file returns. You must register your own CAS and handle filing.",
   },
   {
     question: "Do I need an accountant?",

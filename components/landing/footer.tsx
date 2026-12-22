@@ -53,7 +53,7 @@ export function Footer() {
               </span>
             </div>
             <p className="mt-3 max-w-[260px] text-sm leading-relaxed text-white/50">
-              BIR-compliant books for Philippine businesses. Track sales,
+              Bookkeeping with BIR preparation for Philippine businesses. Track sales,
               manage expenses, and keep records an auditor can read.
             </p>
             <a

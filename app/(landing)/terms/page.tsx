@@ -9,7 +9,7 @@ import { APP_NAME, SUPPORT_EMAIL } from "@/config/brand";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: `Terms governing use of ${APP_NAME}, a bookkeeping and BIR-compliant invoicing service for Philippine businesses.`,
+  description: `Terms governing use of ${APP_NAME}, a bookkeeping and BIR-preparation service for Philippine businesses.`,
 };
 
 /**
@@ -51,7 +51,7 @@ const sections: LegalSection[] = [
       <>
         <p>
           {APP_NAME} records the transactions you enter, keeps the resulting
-          books, prints sales invoices and official documents using the details
+          books, generates invoice documents and BIR-format reports for your records using the details
           you provide, and exports BIR reports such as the Sales Book, Purchase
           Book, 2550Q working paper and trial balance.
         </p>

@@ -400,7 +400,7 @@ const mainFeatures = [
   {
     title: "BIR Form 2303 Ready",
     description:
-      "Upload your Certificate of Registration once and lock in compliance. We copy the TIN, branch code, RDO and tax type straight from it.",
+      "Upload your Certificate of Registration once and keep your details. We copy the TIN, branch code, RDO and tax type straight from it.",
     mockup: <RegistrationMockup />,
     icon: BadgeCheck,
   },

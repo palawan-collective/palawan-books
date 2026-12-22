@@ -336,7 +336,7 @@ export function HowItWorks() {
       <Container>
         <SectionHeader
           badge="How it works"
-          title="Compliant books, without the accounting course"
+          title="Organized books, without the accounting course"
           subtitle="Three steps from a shoebox of receipts to records the BIR can read."
         />
 

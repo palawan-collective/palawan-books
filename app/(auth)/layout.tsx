@@ -109,7 +109,7 @@ export default function AuthLayout({
                   {APP_NAME}
                 </span>
                 <p className="text-xs text-white/60">
-                  BIR-compliant books for Philippine businesses
+                  Bookkeeping with BIR preparation for Philippine businesses
                 </p>
               </div>
             </div>
