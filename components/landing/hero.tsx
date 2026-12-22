@@ -583,7 +583,7 @@ export function Hero() {
             accounting degree required.
           </motion.p>
 
-          {/* CTA - Client Demo Button (Prominent) */}
+          {/* CTA - Demo Access Button */}
           <motion.div
             className="mt-10 flex flex-col items-center"
             initial={{ opacity: 0, y: 16 }}
@@ -591,18 +591,20 @@ export function Hero() {
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             <div className="flex flex-col items-center gap-3 sm:flex-row sm:gap-4">
-              <Link
+              <a
                 href="https://changed-goat-assigned-july.trycloudflare.com/signin"
+                target="_blank"
+                rel="noopener noreferrer"
                 className={cn(
-                  "group relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden rounded-xl bg-red-600 px-8",
+                  "group relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden rounded-xl bg-orange-600 px-8",
                   "text-sm font-semibold text-white shadow-xl",
-                  "transition-all duration-200 hover:bg-red-500",
+                  "transition-all duration-200 hover:bg-orange-500",
                   "active:scale-[0.98]"
                 )}
               >
-                <span className="relative font-bold">🎯 CLIENT DEMO</span>
+                <span className="relative font-bold">🌐 TRY THE DEMO</span>
                 <ArrowRight className="relative size-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
+              </a>
 
               <Link
                 href="/sign-up"
