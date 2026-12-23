@@ -92,6 +92,13 @@
       "when": 1792981150663,
       "tag": "0012_simple_mode_ewt",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797977531341,
+      "tag": "0013_susi_ai",
+      "breakpoints": true
     }
   ]
 }

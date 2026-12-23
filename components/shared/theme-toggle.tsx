@@ -16,7 +16,9 @@ export function ThemeToggle({ className }: { className?: string }) {
   );
 
   if (!mounted) {
-    return <div className={cn("flex h-8 w-20 rounded-full bg-muted", className)} />;
+    return (
+      <div className={cn("h-7 w-[80px] rounded-full bg-muted sm:h-8 sm:w-[92px]", className)} />
+    );
   }
 
   const options = [
@@ -37,14 +39,14 @@ export function ThemeToggle({ className }: { className?: string }) {
           key={opt.value}
           onClick={() => setTheme(opt.value)}
           className={cn(
-            "flex size-7 items-center justify-center rounded-full transition-all duration-200",
+            "flex size-6 items-center justify-center rounded-full transition-all duration-200 sm:size-7",
             theme === opt.value
               ? "bg-background text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           )}
           aria-label={`Switch to ${opt.value} theme`}
         >
-          <opt.icon className="size-3.5" />
+          <opt.icon className="size-3 sm:size-3.5" />
         </button>
       ))}
     </div>

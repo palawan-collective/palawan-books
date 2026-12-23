@@ -8,6 +8,7 @@ interface StatCardProps {
   changeType?: "positive" | "negative" | "neutral";
   icon: LucideIcon;
   sparklineData?: number[];
+  className?: string;
 }
 
 function Sparkline({ data }: { data: number[] }) {
@@ -26,7 +27,7 @@ function Sparkline({ data }: { data: number[] }) {
     .join(" ");
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-6 w-20">
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-5 w-16 shrink-0 sm:h-6 sm:w-20">
       <polyline
         points={points}
         fill="none"
@@ -45,25 +46,27 @@ export function StatCard({
   changeType = "neutral",
   icon: Icon,
   sparklineData,
+  className,
 }: StatCardProps) {
   return (
-    <div className="rounded-lg border bg-card p-3 sm:p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-[12px] font-medium uppercase tracking-wide text-muted-foreground">
+    <div className={cn("min-w-0 rounded-lg border bg-card p-3 sm:p-4", className)}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[11px] font-medium uppercase leading-tight tracking-wide text-muted-foreground sm:text-[12px]">
           {title}
         </p>
-        <Icon className="size-4 text-muted-foreground/50" />
+        <Icon className="size-4 shrink-0 text-muted-foreground/50" />
       </div>
-      <div className="mt-2 flex items-end justify-between gap-2">
-        <div className="space-y-1">
-          <p className="text-lg sm:text-[24px] font-bold tracking-tight font-mono tabular-nums">
+      <div className="mt-1.5 flex items-end justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <p className="break-words font-mono text-base font-bold leading-tight tracking-tight tabular-nums sm:text-xl">
             {value}
           </p>
           {change && (
             <p
               className={cn(
-                "text-xs font-medium",
-                changeType === "positive" && "text-emerald-600 dark:text-emerald-400",
+                "text-[11px] font-medium leading-snug sm:text-xs",
+                changeType === "positive" &&
+                  "text-emerald-600 dark:text-emerald-400",
                 changeType === "negative" && "text-red-600 dark:text-red-400",
                 changeType === "neutral" && "text-muted-foreground"
               )}
@@ -72,7 +75,11 @@ export function StatCard({
             </p>
           )}
         </div>
-        {sparklineData && <Sparkline data={sparklineData} />}
+        {sparklineData && (
+          <div className="hidden sm:block">
+            <Sparkline data={sparklineData} />
+          </div>
+        )}
       </div>
     </div>
   );

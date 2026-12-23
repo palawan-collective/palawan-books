@@ -13,8 +13,10 @@ import {
   CheckCircle2,
   Loader2,
   FileText,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Section } from "@/components/dashboard/section";
+import { cn } from "@/lib/utils";
 import { DataTable, type Column } from "@/components/dashboard/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -106,6 +108,7 @@ function buildColumns(): Column<Bill>[] {
     {
       key: "contact",
       header: "Supplier",
+      primary: true,
       render: (r) => (
         <span className="text-sm font-medium">{r.contact?.name || "-"}</span>
       ),
@@ -188,6 +191,7 @@ export default function BillsPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [fetchKey, setFetchKey] = useState(0);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
@@ -493,36 +497,36 @@ export default function BillsPage() {
     aging["60+"].amount;
 
   return (
-    <ContentReveal className="space-y-10">
+    <ContentReveal className="space-y-6 sm:space-y-10">
       {/* Overview */}
-      <div className="rounded-xl border bg-card overflow-hidden">
+      <div className="overflow-hidden rounded-xl border bg-card">
         {/* Hero stats row */}
-        <div className="px-5 pt-5 pb-4 sm:px-6 sm:pt-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div>
+        <div className="px-3.5 pb-3.5 pt-4 sm:px-6 sm:pb-4 sm:pt-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
               <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Total Outstanding</p>
-              <p className="mt-1 text-3xl sm:text-4xl font-bold font-mono tabular-nums tracking-tighter">
+              <p className="mt-1 break-words font-mono text-2xl font-bold tabular-nums tracking-tight sm:text-4xl">
                 {formatMoney(outstanding)}
               </p>
             </div>
-            <div className="flex gap-6 sm:gap-8">
-              <div>
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                  <span className="size-1.5 rounded-full bg-red-500" />Overdue
+            <div className="grid grid-cols-3 gap-3 sm:flex sm:gap-8">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="size-1.5 shrink-0 rounded-full bg-red-500" />Overdue
                 </p>
-                <p className="mt-0.5 text-lg font-semibold font-mono tabular-nums text-red-600 dark:text-red-400">
+                <p className="mt-0.5 break-words font-mono text-sm font-semibold tabular-nums text-red-600 dark:text-red-400 sm:text-lg">
                   {formatMoney(overdue)}
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[11px] text-muted-foreground">Bills</p>
-                <p className="mt-0.5 text-lg font-semibold tabular-nums">{countsData?.total || 0}</p>
+                <p className="mt-0.5 text-sm font-semibold tabular-nums sm:text-lg">{countsData?.total || 0}</p>
               </div>
-              <div>
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
-                  <span className="size-1.5 rounded-full bg-emerald-500" />Paid
+              <div className="min-w-0">
+                <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />Paid
                 </p>
-                <p className="mt-0.5 text-lg font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                <p className="mt-0.5 text-sm font-semibold tabular-nums text-emerald-600 dark:text-emerald-400 sm:text-lg">
                   {statusCounts.paid || 0}
                 </p>
               </div>
@@ -532,9 +536,9 @@ export default function BillsPage() {
 
         {/* Aging bar + legend */}
         {agingTotal > 0 && (
-          <div className="border-t px-5 py-4 sm:px-6">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-3">Aging</p>
-            <div className="h-2.5 w-full rounded-full overflow-hidden flex mb-3">
+          <div className="border-t px-3.5 py-3.5 sm:px-6 sm:py-4">
+            <p className="mb-3 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Aging</p>
+            <div className="mb-3 flex h-2.5 w-full overflow-hidden rounded-full">
               {([
                 { key: "current" as const, color: "bg-emerald-500" },
                 { key: "1-30" as const, color: "bg-amber-400" },
@@ -546,21 +550,21 @@ export default function BillsPage() {
                 return <div key={key} className={`${color} h-full first:rounded-l-full last:rounded-r-full`} style={{ width: `${pct}%` }} />;
               })}
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2">
+            <div className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-4">
               {([
                 { key: "current" as const, color: "bg-emerald-500", label: "Current" },
                 { key: "1-30" as const, color: "bg-amber-400", label: "1-30 days" },
                 { key: "31-60" as const, color: "bg-orange-500", label: "31-60 days" },
                 { key: "60+" as const, color: "bg-red-500", label: "60+ days" },
               ] as const).map(({ key, color, label }) => (
-                <div key={key} className="flex items-center justify-between gap-3">
+                <div key={key} className="flex flex-wrap items-center justify-between gap-x-3">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className={`size-2 rounded-full ${color}`} />
                     {label}
                   </div>
-                  <p className="text-xs font-mono font-medium tabular-nums">
+                  <p className="font-mono text-xs font-medium tabular-nums">
                     {formatMoney(aging[key].amount)}
-                    <span className="text-muted-foreground font-normal ml-1.5">({aging[key].count})</span>
+                    <span className="ml-1.5 font-normal text-muted-foreground">({aging[key].count})</span>
                   </p>
                 </div>
               ))}
@@ -570,8 +574,8 @@ export default function BillsPage() {
 
         {/* Due soon */}
         {dueSoon.length > 0 && (
-          <div className="border-t px-5 py-4 sm:px-6">
-            <div className="flex items-center gap-2 mb-3">
+          <div className="border-t px-3.5 py-3.5 sm:px-6 sm:py-4">
+            <div className="mb-3 flex items-center gap-2">
               <AlertTriangle className="size-3.5 text-amber-600 dark:text-amber-400" />
               <span className="text-[11px] font-medium uppercase tracking-wider text-amber-700 dark:text-amber-300">
                 Due within 7 days
@@ -586,16 +590,16 @@ export default function BillsPage() {
                   <button
                     key={b.id}
                     onClick={() => router.push(`/purchases/${b.id}`)}
-                    className="flex items-center gap-3 rounded-lg border bg-background/50 px-3 py-2 text-left hover:bg-accent transition-colors"
+                    className="flex w-full items-center justify-between gap-3 rounded-lg border bg-background/50 px-3 py-2 text-left transition-colors hover:bg-accent sm:w-auto"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-mono font-medium">{b.billNumber}</p>
-                      <p className="text-[11px] text-muted-foreground truncate max-w-[120px]">
+                      <p className="font-mono text-xs font-medium">{b.billNumber}</p>
+                      <p className="max-w-[160px] truncate text-[11px] text-muted-foreground sm:max-w-[120px]">
                         {b.contact?.name || "No supplier"}
                       </p>
                     </div>
-                    <div className="text-right shrink-0">
-                      <p className="text-xs font-mono font-semibold tabular-nums">
+                    <div className="shrink-0 text-right">
+                      <p className="font-mono text-xs font-semibold tabular-nums">
                         {formatMoney(b.amountDue)}
                       </p>
                       <p className="text-[11px] text-amber-600 dark:text-amber-400">
@@ -613,9 +617,9 @@ export default function BillsPage() {
       <div className="h-px bg-border" />
 
       <Section title="Bills" description="View, filter, and manage all your bills.">
-        <div className="space-y-4">
+        <div className="space-y-3.5 sm:space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+            <div className="-mx-3 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,black_calc(100%-24px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none] scrollbar-none">
               <Tabs value={statusFilter} onValueChange={setStatusFilter}>
                 <TabsList>
                   <TabsTrigger value="all" className="whitespace-nowrap">All ({countsData?.total || 0})</TabsTrigger>
@@ -631,78 +635,96 @@ export default function BillsPage() {
             <Button
               onClick={() => openDrawer("bill")}
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className="w-full bg-emerald-600 hover:bg-emerald-700 sm:w-auto"
             >
               <Plus className="mr-2 size-4" />
               New Bill
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:max-w-xs">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-              <Input
-                placeholder="Search bills..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground shrink-0">From</span>
-              <DatePicker
-                value={dateFrom}
-                onChange={(v) => setDateFrom(v)}
-                placeholder="Start date"
-                className="h-8 w-40 text-xs"
-              />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-xs text-muted-foreground shrink-0">To</span>
-              <DatePicker
-                value={dateTo}
-                onChange={(v) => setDateTo(v)}
-                placeholder="End date"
-                className="h-8 w-40 text-xs"
-              />
-            </div>
-            <Select
-              value={`${sortBy}:${sortOrder}`}
-              onValueChange={(v) => {
-                const [key, order] = v.split(":");
-                setSortBy(key);
-                setSortOrder(order as "asc" | "desc");
-              }}
-            >
-              <SelectTrigger className="h-8 w-44 text-xs">
-                <SelectValue placeholder="Sort by..." />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="created:desc">Newest first</SelectItem>
-                <SelectItem value="created:asc">Oldest first</SelectItem>
-                <SelectItem value="due:asc">Due soonest</SelectItem>
-                <SelectItem value="due:desc">Due latest</SelectItem>
-                <SelectItem value="total:desc">Highest amount</SelectItem>
-                <SelectItem value="total:asc">Lowest amount</SelectItem>
-                <SelectItem value="amountDue:desc">Highest balance</SelectItem>
-                <SelectItem value="number:desc">Number (desc)</SelectItem>
-                <SelectItem value="number:asc">Number (asc)</SelectItem>
-              </SelectContent>
-            </Select>
-            {hasFilters && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1 sm:max-w-xs">
+                <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder="Search bills..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="h-9 pl-9 text-base sm:h-8 sm:text-xs"
+                />
+              </div>
               <Button
-                variant="ghost"
+                type="button"
+                variant="outline"
                 size="sm"
-                className="h-8 text-xs text-muted-foreground"
-                onClick={() => {
-                  setDateFrom("");
-                  setDateTo("");
+                className="h-9 shrink-0 gap-1.5 px-3 text-xs sm:hidden"
+                aria-expanded={filtersOpen}
+                onClick={() => setFiltersOpen((v) => !v)}
+              >
+                <SlidersHorizontal className="size-3.5" />
+                Filters
+                {(dateFrom || dateTo) && (
+                  <span className="ml-0.5 inline-flex size-4 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-semibold text-white">!</span>
+                )}
+              </Button>
+            </div>
+            <div className={cn("flex flex-wrap items-center gap-2", !filtersOpen && "hidden sm:flex")}>
+              <div className="flex w-full items-center gap-1.5 sm:w-auto">
+                <span className="w-8 shrink-0 text-xs text-muted-foreground">From</span>
+                <DatePicker
+                  value={dateFrom}
+                  onChange={(v) => setDateFrom(v)}
+                  placeholder="Start date"
+                  className="h-9 w-full text-base sm:h-8 sm:w-40 sm:text-xs"
+                />
+              </div>
+              <div className="flex w-full items-center gap-1.5 sm:w-auto">
+                <span className="w-8 shrink-0 text-xs text-muted-foreground">To</span>
+                <DatePicker
+                  value={dateTo}
+                  onChange={(v) => setDateTo(v)}
+                  placeholder="End date"
+                  className="h-9 w-full text-base sm:h-8 sm:w-40 sm:text-xs"
+                />
+              </div>
+              <Select
+                value={`${sortBy}:${sortOrder}`}
+                onValueChange={(v) => {
+                  const [key, order] = v.split(":");
+                  setSortBy(key);
+                  setSortOrder(order as "asc" | "desc");
                 }}
               >
-                <X className="mr-1 size-3" />
-                Clear dates
-              </Button>
-            )}
+                <SelectTrigger className="h-9 w-full text-base sm:h-8 sm:w-44 sm:text-xs">
+                  <SelectValue placeholder="Sort by..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="created:desc">Newest first</SelectItem>
+                  <SelectItem value="created:asc">Oldest first</SelectItem>
+                  <SelectItem value="due:asc">Due soonest</SelectItem>
+                  <SelectItem value="due:desc">Due latest</SelectItem>
+                  <SelectItem value="total:desc">Highest amount</SelectItem>
+                  <SelectItem value="total:asc">Lowest amount</SelectItem>
+                  <SelectItem value="amountDue:desc">Highest balance</SelectItem>
+                  <SelectItem value="number:desc">Number (desc)</SelectItem>
+                  <SelectItem value="number:asc">Number (asc)</SelectItem>
+                </SelectContent>
+              </Select>
+              {(dateFrom || dateTo) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-9 text-xs text-muted-foreground sm:h-8"
+                  onClick={() => {
+                    setDateFrom("");
+                    setDateTo("");
+                  }}
+                >
+                  <X className="mr-1 size-3" />
+                  Clear dates
+                </Button>
+              )}
+            </div>
           </div>
 
           {refetching || pendingSearch ? (

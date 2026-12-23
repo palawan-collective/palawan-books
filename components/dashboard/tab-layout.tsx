@@ -45,7 +45,7 @@ export function TabLayout({
   return (
     <div>
       {!isDetailPage && (
-        <nav className="-mt-2 mb-6 sm:mb-8 flex items-center gap-1 overflow-x-auto border-b border-border scrollbar-none">
+        <nav className="-mx-3 mb-5 flex items-center gap-1 overflow-x-auto border-b border-border px-3 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)] sm:mx-0 sm:mb-8 sm:px-0 sm:[mask-image:none] scrollbar-none">
           {tabs.map((tab) => {
             const isActive = tab.exact
               ? pathname === tab.href
@@ -57,7 +57,7 @@ export function TabLayout({
                 href={tab.href}
                 title={tab.title}
                 className={cn(
-                  "flex items-center gap-1.5 border-b-2 px-2.5 pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap",
+                  "flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 pb-2.5 text-[13px] font-medium transition-colors whitespace-nowrap",
                   isActive
                     ? "border-foreground text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground"

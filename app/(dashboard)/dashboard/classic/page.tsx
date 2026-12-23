@@ -149,6 +149,7 @@ const columns: Column<Entry>[] = [
   {
     key: "description",
     header: "Description",
+    primary: true,
     render: (r) => <span className="text-sm font-medium">{r.description}</span>,
   },
   {
@@ -633,7 +634,7 @@ export default function DashboardPage() {
                   {budgetAlerts.slice(0, 3).map((alert) => (
                     <div
                       key={alert.accountName}
-                      className="flex items-center justify-between text-xs"
+                      className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs"
                     >
                       <span className="text-amber-700 dark:text-amber-400">
                         {alert.accountName}
@@ -655,7 +656,7 @@ export default function DashboardPage() {
             )}
 
             {/* Section B: Stat Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
               <StatCard
                 title="Revenue"
                 value={formatMoney(pnl.totalRevenue)}
@@ -688,13 +689,14 @@ export default function DashboardPage() {
                 icon={ArrowUpRight}
                 change={`${payablesCount} outstanding`}
                 changeType="neutral"
+                className="col-span-2 sm:col-span-1"
               />
             </div>
 
             {/* Section C: Financial Health */}
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
               {/* Revenue vs Expenses */}
-              <div className="rounded-lg border bg-card p-5">
+              <div className="rounded-lg border bg-card p-3.5 sm:p-5">
                 <h3 className="text-[12px] font-medium uppercase tracking-wide text-muted-foreground">
                   Revenue vs Expenses
                 </h3>
@@ -768,11 +770,11 @@ export default function DashboardPage() {
               </div>
 
               {/* Aging Summary */}
-              <div className="rounded-lg border bg-card p-5">
+              <div className="rounded-lg border bg-card p-3.5 sm:p-5">
                 <h3 className="text-[12px] font-medium uppercase tracking-wide text-muted-foreground">
                   Aging Summary
                 </h3>
-                <div className="mt-4 grid grid-cols-2 gap-6">
+                <div className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
                   <AgingColumn
                     title="Receivables"
                     total={receivables.grandTotal}
@@ -792,14 +794,14 @@ export default function DashboardPage() {
 
             {/* Financial KPIs */}
             {ratios && Object.values(ratios).some((v) => v !== null) && (
-              <div className="rounded-lg border bg-card p-5">
-                <div className="flex items-center justify-between mb-4">
+              <div className="rounded-lg border bg-card p-3.5 sm:p-5">
+                <div className="mb-4 flex items-center justify-between">
                   <h3 className="text-[12px] font-medium uppercase tracking-wide text-muted-foreground">
                     Financial KPIs
                   </h3>
                   <Gauge className="size-4 text-muted-foreground/50" />
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-6">
                   {ratios.currentRatio !== null && (
                     <KpiItem label="Current Ratio" value={`${ratios.currentRatio}x`} good={ratios.currentRatio >= 1} />
                   )}

@@ -8,6 +8,13 @@ import {
   getPeriodCompare,
   getSupplierInvoices,
 } from "@/lib/susi/outcomes";
+import {
+  countdownLabel,
+  formatDeadlineDateLong,
+  manilaTodayIso,
+  TAX_PORTAL_URL,
+  upcomingDeadlines,
+} from "@/lib/tax/deadlines";
 
 /**
  * SUSI outcome tools — the same outcome cards the blank-canvas home renders,
@@ -61,5 +68,51 @@ export function registerSusiTools(server: McpServer, ctx: AuthContext) {
           ...(supplierName ? { supplierName } : {}),
         })
       )
+  );
+
+  server.tool(
+    "susi_tax_deadlines",
+    "List upcoming Philippine BIR tax deadlines (monthly, quarterly and annual) for calendar-year taxpayers, sorted soonest first. Dates are in Asia/Manila; statutory dates that fall on a Saturday or Sunday are rolled forward to Monday and marked adjusted=true. Declared holidays are not applied — always cross-check the BIR Tax Reminder portal before filing.",
+    {
+      cadence: z
+        .enum(["monthly", "quarterly", "annual"])
+        .optional()
+        .describe("Only return deadlines with this cadence. Omit for all."),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(50)
+        .optional()
+        .default(10)
+        .describe("Maximum number of deadlines to return (1-50, default 10)."),
+    },
+    ({ cadence, limit }) =>
+      wrapTool(ctx, async () => {
+        const today = manilaTodayIso();
+        const all = upcomingDeadlines(today);
+        const filtered = cadence ? all.filter((d) => d.cadence === cadence) : all;
+        return {
+          today,
+          portalUrl: TAX_PORTAL_URL,
+          note: "Weekend rollover is applied; declared holidays are not. Confirm with the BIR Tax Reminder portal.",
+          deadlines: filtered.slice(0, limit).map((d) => ({
+            id: d.id,
+            cadence: d.cadence,
+            form: d.form,
+            title: d.title,
+            description: d.description,
+            who: d.who,
+            quarter: d.quarter ?? null,
+            note: d.note ?? null,
+            statutoryDate: d.statutoryDate,
+            dueDate: d.dueDate,
+            dueDateLabel: formatDeadlineDateLong(d.dueDate),
+            adjusted: d.adjusted,
+            daysUntil: d.daysUntil,
+            countdown: countdownLabel(d.daysUntil),
+          })),
+        };
+      })
   );
 }

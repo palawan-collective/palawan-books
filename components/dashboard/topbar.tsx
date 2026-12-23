@@ -15,7 +15,7 @@ import { Logo } from "@/components/shared/logo";
 import { APP_NAME } from "@/config/brand";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useSidebar } from "@/components/ui/sidebar";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCreateDrawer } from "@/components/dashboard/create-drawer";
 import { useEntityTitle } from "@/lib/hooks/use-entity-title";
 import { NotificationDropdown } from "@/components/dashboard/notification-dropdown";
@@ -239,7 +239,6 @@ export function Topbar() {
 
 function TopbarInner({ customAction }: { customAction: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { open: openDrawer } = useCreateDrawer();
   const entityTitle = useEntityTitle();
   const { toggleSidebar, isMobile } = useSidebar();
@@ -327,7 +326,6 @@ function TopbarInner({ customAction }: { customAction: ReactNode }) {
         <div className="flex items-center gap-2">
           <NotificationDropdown />
           <ThemeToggle className="[&_button]:size-6 [&_button_svg]:size-3" />
-          <div className="h-4 w-px bg-border" />
           <Button
             variant="outline"
             size="sm"
@@ -345,10 +343,12 @@ function TopbarInner({ customAction }: { customAction: ReactNode }) {
               <div className="h-4 w-px bg-border" />
               <Button
                 size="sm"
-                className="h-7 text-xs gap-1"
+                aria-label={cta.label}
+                title={cta.label}
+                className="h-8 gap-1 px-2.5 text-xs sm:h-7 sm:px-3"
                 onClick={() => openDrawer(cta.drawer)}
               >
-                <Plus className="size-3" />
+                <Plus className="size-3.5 sm:size-3" />
                 <span className="hidden sm:inline">{cta.label}</span>
               </Button>
             </>
