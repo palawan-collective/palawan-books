@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
+import { TaxDeadlines } from "@/components/susi/tax-deadlines";
+import { WorldClock } from "@/components/susi/world-clock";
 import { APP_NAME } from "@/config/brand";
 import { cn } from "@/lib/utils";
 import type {
@@ -298,30 +300,39 @@ export function SusiHomeView() {
   };
 
   return (
-    <div className="flex h-dvh flex-col bg-content-bg">
-      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Logo className="h-7 w-7" />
-          <div className="min-w-0 leading-tight">
-            <p className="text-sm font-semibold tracking-tight">{APP_NAME}</p>
-            {home?.orgName && (
-              <p className="truncate text-[11px] text-muted-foreground">{home.orgName}</p>
-            )}
+    <div className="min-h-dvh bg-content-bg">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-content-bg/90 backdrop-blur-md supports-[backdrop-filter]:bg-content-bg/80">
+        <div className="mx-auto flex w-full max-w-5xl flex-col gap-1.5 px-3 py-2 sm:px-6">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Logo className="h-7 w-7 shrink-0" />
+              <div className="min-w-0 leading-tight">
+                <p className="text-sm font-semibold tracking-tight">{APP_NAME}</p>
+                {home?.orgName && (
+                  <p className="truncate text-[11px] text-muted-foreground">{home.orgName}</p>
+                )}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              <ThemeToggle />
+              <Link
+                href="/dashboard/classic"
+                aria-label="Open books"
+                title="Open books"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border bg-card px-2.5 text-xs font-medium text-foreground/80 transition-colors hover:bg-muted/60 sm:px-3"
+              >
+                <BookOpen className="size-3.5" />
+                <span className="hidden sm:inline">Open books</span>
+              </Link>
+            </div>
           </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <ThemeToggle className="hidden sm:flex" />
-          <Link
-            href="/dashboard/classic"
-            className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs font-medium text-foreground/80 transition-colors hover:bg-muted/60"
-          >
-            <BookOpen className="size-3.5" />
-            Open books
-          </Link>
+          <div className="flex justify-center">
+            <WorldClock className="lg:w-auto" />
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pb-3 sm:px-6">
+      <main className="mx-auto w-full max-w-3xl px-3 pb-12 sm:px-6">
         {homeError ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
             <p className="text-sm text-muted-foreground">SUSI couldn&apos;t read the books just now.</p>
@@ -341,10 +352,14 @@ export function SusiHomeView() {
           </div>
         ) : (
           <>
-            <div
-              ref={scrollRef}
-              className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth"
+            <section
+              className="flex flex-col pt-2"
+              style={{ height: "calc(100dvh - 7rem)", minHeight: 420 }}
             >
+              <div
+                ref={scrollRef}
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth"
+              >
               {messages.length === 0 ? (
                 <div className="flex min-h-full flex-col items-center justify-center px-2 py-10 text-center">
                   <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
@@ -481,6 +496,9 @@ export function SusiHomeView() {
                 SUSI reads your posted books. Nothing is sent or filed without you.
               </p>
             </div>
+            </section>
+
+            <TaxDeadlines />
           </>
         )}
       </main>
