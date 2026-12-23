@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  Palette,
   PenLine,
   RotateCcw,
   Sparkles,
@@ -327,6 +328,19 @@ export function SusiHomeView() {
                 <PenLine className="size-3.5" />
                 <span className="hidden sm:inline">docusign</span>
               </a>
+              {home?.orgSlug === "azarraga-glass" && (
+                <a
+                  href="https://azarraga.merqato.digital/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Open Azarraga Studio"
+                  title="Azarraga Studio"
+                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border bg-card px-2.5 text-xs font-medium text-foreground/80 transition-colors hover:bg-muted/60 sm:px-3"
+                >
+                  <Palette className="size-3.5" />
+                  <span className="hidden sm:inline">studio</span>
+                </a>
+              )}
               <Link
                 href="/dashboard/classic"
                 aria-label="Open books"

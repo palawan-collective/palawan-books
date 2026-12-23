@@ -65,6 +65,7 @@ export interface SusiHome {
   greeting: string;
   headline: string;
   orgName: string;
+  orgSlug: string;
   today: string;
   chips: OutcomePrompt[];
   sources: string[];

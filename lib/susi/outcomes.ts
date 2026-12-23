@@ -915,6 +915,7 @@ export async function getSusiHome(orgId: string, userId: string): Promise<SusiHo
     greeting,
     headline,
     orgName: org.name,
+    orgSlug: org.slug,
     today,
     chips: STARTER_CHIPS,
     sources: [...memory.sources],
