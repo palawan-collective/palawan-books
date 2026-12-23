@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUp,
   BookOpen,
+  PenLine,
   RotateCcw,
   Sparkles,
 } from "lucide-react";
@@ -315,6 +316,17 @@ export function SusiHomeView() {
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <ThemeToggle />
+              <a
+                href="https://signudoc-omega-two.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open DocuSign for online document signing"
+                title="DocuSign — online document signing"
+                className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border bg-card px-2.5 text-xs font-medium text-foreground/80 transition-colors hover:bg-muted/60 sm:px-3"
+              >
+                <PenLine className="size-3.5" />
+                <span className="hidden sm:inline">docusign</span>
+              </a>
               <Link
                 href="/dashboard/classic"
                 aria-label="Open books"

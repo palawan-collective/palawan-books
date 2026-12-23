@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Menu, ArrowRight } from "lucide-react";
+import { Menu, ArrowRight, PenLine } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import {
@@ -71,6 +71,17 @@ export function Navbar() {
           {/* Desktop right actions */}
           <div className="hidden items-center gap-3 md:flex">
             <ThemeToggle />
+            <a
+              href="https://signudoc-omega-two.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open DocuSign for online document signing"
+              title="DocuSign — online document signing"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border bg-background/60 px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-muted/60"
+            >
+              <PenLine className="size-3.5" />
+              docusign
+            </a>
             <div className="h-4 w-px bg-border" />
             <Link
               href="/sign-in"
@@ -93,6 +104,17 @@ export function Navbar() {
           {/* Mobile hamburger */}
           <div className="flex items-center gap-2 md:hidden">
             <ThemeToggle />
+            <a
+              href="https://signudoc-omega-two.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open DocuSign for online document signing"
+              title="DocuSign — online document signing"
+              className="inline-flex h-7 items-center gap-1 rounded-full border bg-background/60 px-2 text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted/60"
+            >
+              <PenLine className="size-3.5" />
+              docusign
+            </a>
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
                 <Button
