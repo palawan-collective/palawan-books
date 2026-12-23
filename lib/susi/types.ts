@@ -61,13 +61,6 @@ export interface OutcomeCard {
   currency: string;
 }
 
-export interface SusiHomeAi {
-  tier: "free" | "byok" | "local";
-  label: string;
-  ready: boolean;
-  reason?: string;
-}
-
 export interface SusiHome {
   greeting: string;
   headline: string;
@@ -75,8 +68,6 @@ export interface SusiHome {
   today: string;
   chips: OutcomePrompt[];
   sources: string[];
-  /** Which model currently powers free-text chat (the chip outcomes stay deterministic). */
-  ai: SusiHomeAi;
 }
 
 export interface SusiAskRequest {

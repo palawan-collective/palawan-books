@@ -11,7 +11,6 @@ import {
   manilaToday,
 } from "./dates";
 import { loadSusiMemory, type SusiMemory } from "./memory";
-import { resolveSusiAiRuntime } from "./ai/config";
 import {
   findSupplierByName,
   getCashBalances,
@@ -912,7 +911,6 @@ export async function getSusiHome(orgId: string, userId: string): Promise<SusiHo
   }
 
   const greeting = `${greetingForHour(manilaHour())}${name ? `, ${name}` : ""}.`;
-  const runtime = await resolveSusiAiRuntime(orgId).catch(() => null);
   return {
     greeting,
     headline,
@@ -920,11 +918,5 @@ export async function getSusiHome(orgId: string, userId: string): Promise<SusiHo
     today,
     chips: STARTER_CHIPS,
     sources: [...memory.sources],
-    ai: {
-      tier: runtime?.tier ?? "free",
-      label: runtime?.label ?? "SUSI Free",
-      ready: runtime?.ready ?? false,
-      reason: runtime?.reason,
-    },
   };
 }

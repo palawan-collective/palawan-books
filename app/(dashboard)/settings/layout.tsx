@@ -7,7 +7,7 @@ import {
   Settings, Users, CreditCard, Key, ScrollText, Target,
   Bell, BellRing, GitBranch, Tags, Shield, ShieldCheck,
   ListFilter, Webhook, CheckCircle2, Zap, PaintbrushVertical, ArrowLeftRight,
-  Trash2, Database, PackageCheck, Bot,
+  Trash2, Database, PackageCheck,
 } from "lucide-react";
 import { BlurReveal } from "@/components/ui/blur-reveal";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,6 @@ const GROUPS: NavGroup[] = [
     label: "Organization",
     items: [
       { href: "/settings", label: "General", icon: Settings, exact: true },
-      { href: "/settings/ai", label: "SUSI AI", icon: Bot },
       { href: "/settings/members", label: "Members", icon: Users },
       { href: "/settings/roles", label: "Roles", icon: ShieldCheck },
       { href: "/settings/billing", label: "Billing", icon: CreditCard },

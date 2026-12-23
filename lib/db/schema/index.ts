@@ -41,4 +41,3 @@ export * from "./integrations";
 export * from "./backups";
 export * from "./site-settings";
 export * from "./bir";
-export * from "./susi-ai";
