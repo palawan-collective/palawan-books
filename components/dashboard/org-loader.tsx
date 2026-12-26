@@ -22,37 +22,60 @@ export function OrgLoader({ children }: { children: React.ReactNode }) {
       });
     };
 
-    const orgId = localStorage.getItem("activeOrgId");
-    const headers: Record<string, string> = {};
-    if (orgId) headers["x-organization-id"] = orgId;
+    const fetchOrg = async (): Promise<{ org: { id: string; country: string | null } | null; failed: boolean }> => {
+      const storedOrgId = localStorage.getItem("activeOrgId");
+      const headers: Record<string, string> = {};
+      if (storedOrgId) headers["x-organization-id"] = storedOrgId;
+      const res = await fetch("/api/v1/organization", { headers });
+      const data = await res.json();
+      // Single org response (header was sent)
+      const org = data.organization
+        // List response (no header) - pick the first org
+        ?? data.organizations?.[0];
+      return { org: org ?? null, failed: !res.ok && !org };
+    };
 
-    fetch("/api/v1/organization", { headers })
-      .then((r) => r.json())
-      .then((data) => {
-        // Single org response (header was sent)
-        const org = data.organization
-          // List response (no header) - pick the first org
-          ?? data.organizations?.[0];
+    (async () => {
+      try {
+        let { org, failed } = await fetchOrg();
 
-        if (org) {
-          // Persist resolved org for OAuth users who don't have it set yet
-          if (!orgId && org.id) {
-            localStorage.setItem("activeOrgId", org.id);
-          }
-          if (org.country === null) {
-            window.location.href = "/onboarding";
+        // A stored activeOrgId can point at an org this user cannot access
+        // (left over from another account or a re-seeded database). The API
+        // then answers with an error and no org. Drop the stale id and fall
+        // back to the user's own organizations, so they are not sent to
+        // onboarding while they still have a workspace.
+        if (!org && localStorage.getItem("activeOrgId")) {
+          localStorage.removeItem("activeOrgId");
+          ({ org, failed } = await fetchOrg());
+        }
+
+        if (!isMounted) return;
+
+        if (!org) {
+          // A network/server failure is not "no organizations": show the app
+          // rather than bouncing a signed-in user into the setup wizard.
+          if (failed) {
+            startFadeOut();
             return;
           }
-        } else {
-          // User has no orgs at all, redirect to onboarding
+          // User genuinely has no orgs, redirect to onboarding
+          window.location.href = "/onboarding";
+          return;
+        }
+
+        // Persist resolved org for OAuth users who don't have it set yet
+        if (!localStorage.getItem("activeOrgId") && org.id) {
+          localStorage.setItem("activeOrgId", org.id);
+        }
+        if (org.country === null) {
           window.location.href = "/onboarding";
           return;
         }
         startFadeOut();
-      })
-      .catch(() => {
+      } catch {
         startFadeOut();
-      });
+      }
+    })();
 
     return () => {
       isMounted = false;
