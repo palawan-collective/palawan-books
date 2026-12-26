@@ -15,12 +15,15 @@ import { getAppleClientSecret } from "./auth/apple-secret";
 import { getSiteSetting } from "./site-settings";
 import { sql } from "drizzle-orm";
 import { isTwoFactorEnabled, verifyTwoFactor } from "./auth/two-factor";
+import { resolveDemoOwner } from "./demo/demo-owner";
 
 const loginSchema = z.object({
   email: z.string().email(),
   // Sign-in only checks the password against the stored hash, so short
   // passwords (such as the 4-digit shared demo login) must still be accepted.
-  password: z.string().min(1),
+  // Optional: the demo entry (SUSI_DEMO_LOGIN=1) signs in without a password.
+  password: z.string().optional(),
+  demo: z.string().optional(),
   // Optional second factor. Only consulted when the user has 2FA enabled, so
   // password-only login is unaffected for everyone else (2FA is opt-in).
   totp: z.string().optional(),
@@ -70,6 +73,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth(async () => {
       async authorize(credentials) {
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
+
+        // Passwordless demo entry. resolveDemoOwner() returns null unless
+        // SUSI_DEMO_LOGIN=1, and then only for the demo org's owner.
+        if (parsed.data.demo === "1") {
+          const resolved = await resolveDemoOwner();
+          if (!resolved || resolved.owner.email !== parsed.data.email) return null;
+          return {
+            id: resolved.owner.id,
+            name: resolved.owner.name,
+            email: resolved.owner.email,
+            image: resolved.owner.image,
+          };
+        }
+
+        if (!parsed.data.password) return null;
 
         const user = await db.query.users.findFirst({
           where: eq(users.email, parsed.data.email),

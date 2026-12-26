@@ -92,13 +92,12 @@ function SignInContent() {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as {
           email: string;
-          password: string;
           organizationId?: string;
         };
         if (data.organizationId) localStorage.setItem("activeOrgId", data.organizationId);
         const signed = await signIn("credentials", {
           email: data.email,
-          password: data.password,
+          demo: "1",
           redirect: false,
         });
         if (signed?.error) throw new Error("Demo sign-in failed");
