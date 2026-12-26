@@ -64,12 +64,15 @@ export async function POST() {
     where: eq(users.email, DEV_USER.email),
   });
 
-  if (user && !user.isSiteAdmin) {
-    await db
-      .update(users)
-      .set({ isSiteAdmin: true })
-      .where(eq(users.id, user.id));
-    user = { ...user, isSiteAdmin: true };
+  // Keep the stored password in step with the one we hand back to the
+  // sign-in page. Otherwise a dev user created earlier with another password
+  // makes the button fail with "Dev sign-in failed".
+  if (user) {
+    const passwordHash = await bcrypt.hash(DEV_USER.password, 12);
+    const updates: { passwordHash: string; isSiteAdmin?: boolean } = { passwordHash };
+    if (!user.isSiteAdmin) updates.isSiteAdmin = true;
+    await db.update(users).set(updates).where(eq(users.id, user.id));
+    user = { ...user, passwordHash, isSiteAdmin: true };
   }
 
   if (!user) {
