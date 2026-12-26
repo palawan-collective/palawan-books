@@ -167,7 +167,9 @@ function SignInContent() {
       });
 
       if (res?.error) {
-        throw new Error("Dev sign-in failed");
+        // Show the Auth.js reason so a failure can be told apart: a wrong
+        // stored password, an untrusted host, or a missing AUTH_SECRET.
+        throw new Error(`Dev sign-in failed (${res.code ?? res.error})`);
       }
 
       router.push("/dashboard");
