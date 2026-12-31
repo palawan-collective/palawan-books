@@ -137,7 +137,7 @@ Ledgers (`docs/adr/0004-guard-statements.md`, `docs/permissions.md`,
 | G6 | **No write-time guard statements for period lock, balance, and audit chain** on all posting paths | Ledger invariants are checked in application code; a script bypassing routes can post to a closed period or unbalance an entry. BIR numbering/void triggers exist, but the general ledger does not use guard-statement enforcement |
 | G7 | **No fail-closed retry policy** distinguishing guard refusals from contention | Risk of retrying a policy denial into a timing attack on a limit |
 | G8 | **No append-only hash-chained audit verification** | `bir_audit_log` is immutable via triggers, but there is no per-company sequence/hash chain verification tool like `ledgers-audit::verify` |
-| G9 | **No explicit human-only boundary for BIR/payroll actions** | Ported payroll rules are read-only computation, so no new write path was added, but posting a computed payslip to the ledger still needs G1–G4 before agent execution |
+| G9 | **No explicit human-only boundary for BIR/payroll actions** | `POST /api/v1/payroll/runs` and `process` now post PH statutory payroll to the ledger; before allowing MCP agents or automated jobs to trigger them, G1–G4 are required |
 
 ## 5. Short gap list
 
@@ -147,35 +147,44 @@ VAT-inclusive pricing, 2%-of-net EWT/2307 note, four BIR reports, append-only
 BIR audit log, Admin/Bookkeeper/Viewer roles, static deadline reminders, SUSI
 outcome cards with centavo-only guardrails.
 
-**Ported in this branch:** dated PH-2026 payroll rule pack + exact centavos
-engine (SSS/PhilHealth/Pag-IBIG/EC, TRAIN withholding, MWE, 13th month/de
-minimis, DOLE premiums, overtime/leave, loans/carryover, warnings), 20/20
-Wagecraft golden cases, payslip register totals/warnings/CSV, buwiz BIR deadline
-calendar with holiday/override adjustment, buwiz form validation + TIN check
-digit + RDO list, unconfirmed-rate register, 3 read-only MCP tools, MIT/NOTICE
-attributions.
+**Confirmed rates (2026-12-31, via BrowserOS Neo):** SSS Circular 2024-006
+(5% EE / 10% ER, MSC ₱5k–₱35k, EC ₱10/₱30), PhilHealth Advisory 2025-0002 &
+2026-0042 (5%, floor ₱10k, ceiling ₱100k), HDMF Circular 460 (1%/2%, MFS ₱10k),
+RA 10963 13th-month/other-benefits cap ₱90k. `rules/payroll/ph-2026.json` is now
+`status: "confirmed"` with `sources`; remaining unmodelled tiers are listed in
+`rules/unconfirmed-rates.md`.
+
+**Ported and wired in this branch:** dated PH-2026 rule pack + exact centavos
+engine (SSS/PhilHealth/Pag-IBIG/EC, TRAIN semi-monthly and monthly tables, MWE,
+13th month/de minimis, DOLE premiums, overtime/leave, loans/carryover, warnings),
+20/20 Wagecraft golden cases, payslip register totals/warnings/CSV, buwiz BIR
+deadline calendar + validation + TIN check + RDO list, 4 read-only MCP tools,
+MIT/NOTICE attributions. `lib/api/ph-payroll-adapter.ts` now drives
+`POST /api/v1/payroll/runs` for PH organizations: it assembles `DayRecord`s from
+approved timesheets, leave requests and official PH holidays, computes statutory
+shares + withholding + deduction carryover, persists breakdowns via the existing
+payroll tables (migration `0013_ph_payroll.sql` adds `rule_pack_code` and
+`is_minimum_wage_earner`), posts one balanced GL entry to PH accounts `2215`
+(1601-C compensation WHT), `2235` (SSS/PhilHealth/Pag-IBIG) and `5120` (employer
+share), and populates `payslip.deductionsBreakdown`.
 
 **Still missing — from Wagecraft (what was not ported):**
-1. **Confirm or replace unconfirmed rates** in `rules/unconfirmed-rates.md`
-   against current SSS/PhilHealth/Pag-IBIG circulars before any live payroll.
-   The PH-2026 pack is intentionally `unconfirmed`; `assertConfirmedPack()` blocks
-   treating it as confirmed.
-2. **Attendance → `DayRecord` assembly** (`inputs.rs::day_type`, `day_record`,
-   `DayFacts`, `RecordFacts`, `LeaveFacts`) from stored attendance, approved leave,
-   schedule history, hire/separation dates, and a dated holiday-kind table;
-   `services/payslips.rs::gather()` warning for missing time-out; skipped-employee
-   derivation for the register. The engine accepts these as inputs but does not
-   gather them from palawan-books tables.
-3. **Persistence and workflow** (`0009_rule_packs.sql`, `0010_payroll_periods.sql`,
-   `0011_payslips.sql`, `0012_recurring_items.sql`, `0014_minimum_wage_earner.sql`,
-   `services/payroll.rs`, `payroll_approval.rs`, `payslips.rs`, `reports.rs`,
-   `repositories/*`) — rule-pack code per payroll period, payslip/line/carryover
-   storage, approval/compute/post lifecycle, recurring deductions, and audited
-   register PDF/CSV downloads. Only the pure computation + in-memory register
-   were ported (no UI redesign).
-4. **Wiring into palawan-books' existing payroll API/GL** — posting employee and
-   employer statutory shares to the PH chart, and producing 1601-C / 2316 /
-   1604-C preparation figures from the register.
+1. **SSS WISP tier** (additional 5% EE / 10% ER on the portion of MSC above
+   ₱20,000 under Circular 2024-006) and **per-item BIR de minimis ceilings**
+   (RR 2-98 as amended by RR 11-2018 and RR 4-2025). Both remain listed as
+   `unconfirmed` in `rules/unconfirmed-rates.md`.
+2. **Richer attendance/holiday inputs** — night differential minutes, clock-in/
+   clock-out timestamps (late/undertime from real punches and missing-time-out
+   warnings), schedule history per employee, hire/separation proration, approved
+   overtime requests, skipped-employee roster derivation, and recurring loan
+   schedules. Current adapter uses approved timesheet hours, approved leave,
+   official regular holidays, and defaults unscheduled days to rest days.
+3. **Standalone payroll period/payslip repositories and PDF register downloads**
+   (`services/payslips.rs`, `reports.rs`, `repositories/*`) — SUSIBooks uses its
+   existing `payroll_run` / `payroll_item` / `payslip` tables and the new
+   `ph_payroll_register_for_run` MCP tool instead (no UI redesign).
+4. **1601-C / 2316 / 1604-C preparation figures** generated from the posted
+   register into `taxFormGeneration` / `taxForm`, plus audited register exports.
 
 **Still missing — from buwiz-forms (what was not ported):**
 5. **Complete 2026 holiday calendar** — buwiz tracks only 10 regular holidays
@@ -215,12 +224,12 @@ started for this run.
 
 | Gate | Result |
 |---|---|
-| `node --import tsx --test tests/ph-payroll/*.test.ts` | **10/10 pass** (includes all 20 Wagecraft golden payslip cases) |
-| `pnpm exec eslint lib/ph-payroll lib/mcp/tools/ph-payroll.ts lib/mcp/tools/index.ts tests/ph-payroll` | 0 errors, 0 warnings |
+| `node --import tsx --test tests/ph-payroll/*.test.ts` | **13/13 pass** (includes all 20 Wagecraft golden payslip cases and a DB-backed PH payroll → GL balancing test) |
+| `pnpm exec eslint` on changed files | 0 errors, 0 warnings |
 | `pnpm exec tsc --noEmit` | Only the 4 pre-existing fumadocs errors (`app/docs/[[...slug]]/page.tsx`, `lib/source.ts`), per `BIR_CHANGES.md` baseline |
-| `npm test` (full suite) | **189 pass, 0 fail, 0 skipped**, 0 ECONNREFUSED |
+| `npm test` (full suite) | **192 pass, 0 fail, 0 skipped**, 0 ECONNREFUSED |
 
-Passed DB-backed BIR suites (94 tests):
+Passed DB-backed BIR suites (95 tests):
 
 | Test file | Passed |
 |---|---|
@@ -238,6 +247,7 @@ Passed DB-backed BIR suites (94 tests):
 | `tests/ph/tax-inclusive-invoice.test.ts` | 5 |
 | `tests/invoice-payment.test.ts` | 4 |
 | `tests/demo/cafe-moto.test.ts` | 14 |
+| `tests/ph-payroll/adapter-wiring.test.ts` (PH run → balanced PH GL) | 1 |
 
 No remaining real failures: the two pre-existing demo identity assertion
 mismatches (`tests/demo/cafe-moto-data.test.ts:33`,

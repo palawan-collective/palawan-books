@@ -7,7 +7,9 @@ import {
   payrollSettings,
   payrollItemTaxBreakdown,
   payrollItemEmployerTax,
+  payrollItemDeduction,
   employeeDeduction,
+  organization,
   timesheet,
 } from "@/lib/db/schema";
 import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
@@ -23,6 +25,7 @@ import {
   type TaxBreakdownLine,
   type EmployerTaxLine,
 } from "@/lib/api/payroll-withholding";
+import { computePhRunItems, type PhComputedItem } from "@/lib/api/ph-payroll-adapter";
 import { z } from "zod";
 
 const createSchema = z.object({
@@ -101,6 +104,12 @@ export async function POST(request: Request) {
     const body = await request.json();
     const parsed = createSchema.parse(body);
 
+    const org = await db.query.organization.findFirst({
+      where: eq(organization.id, ctx.organizationId),
+      columns: { countryCode: true },
+    });
+    const isPh = org?.countryCode === "PH";
+
     // Get all active employees
     const employees = await db.query.payrollEmployee.findMany({
       where: and(
@@ -125,6 +134,21 @@ export async function POST(request: Request) {
     const overtimeThreshold = settings?.overtimeThresholdHours ?? 40;
     const overtimeMultiplier = settings?.overtimeMultiplier ?? 1.5;
     const defaultCurrency = settings?.defaultCurrency ?? "USD";
+
+    // Philippine organizations use the dated PH rule pack (Wagecraft port) for
+    // contributions, TRAIN withholding, MWE exemption and loan carryover.
+    const phRun = isPh
+      ? await computePhRunItems({
+          organizationId: ctx.organizationId,
+          periodStart: parsed.payPeriodStart,
+          periodEnd: parsed.payPeriodEnd,
+          employees,
+          settings,
+        })
+      : null;
+    const phByEmployee = new Map<string, PhComputedItem>(
+      phRun?.items.map((i) => [i.employeeId, i]) ?? []
+    );
 
     // Pre-fetch exchange rates for employees with non-default currencies
     const fxRateCache = new Map<string, number>();
@@ -171,6 +195,11 @@ export async function POST(request: Request) {
       // the items have ids so the journal can split them correctly.
       taxBreakdown: TaxBreakdownLine[];
       employerTaxBreakdown: EmployerTaxLine[];
+      loanDeductionRows: Array<{
+        deductionTypeId: string;
+        amount: number;
+        category: "pre_tax" | "post_tax";
+      }>;
     }> = [];
 
     for (const emp of employees) {
@@ -249,6 +278,14 @@ export async function POST(request: Request) {
         }
       }
 
+      const phItem = phByEmployee.get(emp.id);
+      if (phItem) {
+        grossAmount = phItem.grossAmount;
+        otHours = phItem.overtimeHours;
+        otAmount = phItem.overtimeAmount;
+        description = description ?? "PH payroll (SSS / PhilHealth / Pag-IBIG / BIR TRAIN)";
+      }
+
       // Fetch active employee deductions with their deduction type
       const empDeductions = await db.query.employeeDeduction.findMany({
         where: and(
@@ -287,29 +324,45 @@ export async function POST(request: Request) {
         }
       }
 
-      // Pre-tax deductions reduce taxable income.
-      const taxableIncome = Math.max(0, grossAmount - preTaxDeductionTotal);
+      let taxBreakdown: TaxBreakdownLine[];
+      let employerTaxBreakdown: EmployerTaxLine[];
+      let taxAmount: number;
 
-      // Run the withholding engine: progressive federal income tax (IRS Pub
-      // 15-T percentage method) using the employee's filing status / allowances
-      // and the org's active bracket schedule, plus employee FICA against the
-      // employee's YTD wages and the org's SS wage-base cap. Also computes the
-      // employer-side taxes (FICA match, FUTA, SUTA). When no bracket schedule
-      // is configured yet the engine falls back to the employee's flat taxRate.
-      const ytdWage = await getEmployeeYtdWage(
-        ctx.organizationId,
-        emp.id,
-        parsed.payPeriodStart
-      );
-      const withholding = await computeEmployeeWithholding(
-        ctx.organizationId,
-        emp,
-        settings ?? undefined,
-        taxableIncome,
-        ytdWage,
-        parsed.payPeriodStart
-      );
-      const taxAmount = withholding.totalTax;
+      if (phItem) {
+        // PH statutory shares + TRAIN withholding + loan carryover come from
+        // computePayslip(); the already-computed breakdowns drive the GL posting.
+        preTaxDeductionTotal = phItem.preTaxDeductions;
+        postTaxDeductionTotal = phItem.postTaxDeductions;
+        taxBreakdown = phItem.taxBreakdown;
+        employerTaxBreakdown = phItem.employerTaxBreakdown;
+        taxAmount = phItem.taxAmount;
+      } else {
+        // Pre-tax deductions reduce taxable income.
+        const taxableIncome = Math.max(0, grossAmount - preTaxDeductionTotal);
+
+        // Run the withholding engine: progressive federal income tax (IRS Pub
+        // 15-T percentage method) using the employee's filing status / allowances
+        // and the org's active bracket schedule, plus employee FICA against the
+        // employee's YTD wages and the org's SS wage-base cap. Also computes the
+        // employer-side taxes (FICA match, FUTA, SUTA). When no bracket schedule
+        // is configured yet the engine falls back to the employee's flat taxRate.
+        const ytdWage = await getEmployeeYtdWage(
+          ctx.organizationId,
+          emp.id,
+          parsed.payPeriodStart
+        );
+        const withholding = await computeEmployeeWithholding(
+          ctx.organizationId,
+          emp,
+          settings ?? undefined,
+          taxableIncome,
+          ytdWage,
+          parsed.payPeriodStart
+        );
+        taxAmount = withholding.totalTax;
+        taxBreakdown = withholding.breakdown;
+        employerTaxBreakdown = withholding.employerBreakdown;
+      }
 
       // Total deductions = employee tax (income + FICA) + pre-tax + post-tax.
       // Employer taxes are NOT deducted from the employee — they post separately.
@@ -355,8 +408,9 @@ export async function POST(request: Request) {
         timesheetId: linkedTimesheetId,
         currency: empCurrency,
         fxRate,
-        taxBreakdown: withholding.breakdown,
-        employerTaxBreakdown: withholding.employerBreakdown,
+        taxBreakdown,
+        employerTaxBreakdown,
+        loanDeductionRows: phItem?.loanDeductionRows ?? [],
       });
     }
 
@@ -381,6 +435,7 @@ export async function POST(request: Request) {
           totalGross,
           totalDeductions,
           totalNet,
+          ...(phRun ? { rulePackCode: phRun.packCode } : {}),
         })
         .returning();
 
@@ -403,6 +458,7 @@ export async function POST(request: Request) {
       // by index with the items just inserted.
       const taxRows: (typeof payrollItemTaxBreakdown.$inferInsert)[] = [];
       const employerRows: (typeof payrollItemEmployerTax.$inferInsert)[] = [];
+      const deductionRows: (typeof payrollItemDeduction.$inferInsert)[] = [];
       items.forEach((item, idx) => {
         const payrollItemId = insertedItems[idx].id;
         for (const line of item.taxBreakdown) {
@@ -411,9 +467,13 @@ export async function POST(request: Request) {
         for (const line of item.employerTaxBreakdown) {
           employerRows.push({ payrollItemId, ...line });
         }
+        for (const row of item.loanDeductionRows) {
+          deductionRows.push({ payrollItemId, ...row });
+        }
       });
       if (taxRows.length > 0) await tx.insert(payrollItemTaxBreakdown).values(taxRows);
       if (employerRows.length > 0) await tx.insert(payrollItemEmployerTax).values(employerRows);
+      if (deductionRows.length > 0) await tx.insert(payrollItemDeduction).values(deductionRows);
 
       return createdRun;
     });

@@ -6,6 +6,10 @@ import { upcomingBirDeadlines } from "@/lib/ph-payroll/bir-calendar";
 import { validateBirPreparation } from "@/lib/ph-payroll/bir-validation";
 import { computePayslip } from "@/lib/ph-payroll/payslip";
 import { DEFAULT_PACK, getRulePack } from "@/lib/ph-payroll/rule-pack";
+import { buildRegisterReport, payslipResultFromBreakdown, registerToCsv } from "@/lib/ph-payroll/register";
+import { db } from "@/lib/db";
+import { payrollRun, payslip, payrollEmployee } from "@/lib/db/schema";
+import { eq, and } from "drizzle-orm";
 import type { PayslipInput } from "@/lib/ph-payroll/types";
 
 /**
@@ -34,7 +38,13 @@ export function registerPhPayrollTools(server: McpServer, ctx: AuthContext) {
       basis: z.enum(["monthly", "daily"]).describe("Pay basis."),
       rateCents: z.number().int().nonnegative().describe("Monthly salary or daily rate in integer centavos."),
       daysPerWeek: z.union([z.literal(5), z.literal(6)]).describe("Scheduled work days per week."),
-      cutoff: z.union([z.literal(1), z.literal(2)]).describe("First (1) or second (2) semi-monthly cutoff."),
+      cutoff: z
+        .union([z.literal(1), z.literal(2), z.literal("full")])
+        .describe("First (1) or second (2) semi-monthly cutoff, or 'full' for a monthly run."),
+      frequency: z
+        .enum(["SEMI_MONTHLY", "MONTHLY"])
+        .optional()
+        .describe("TRAIN withholding table frequency; defaults to SEMI_MONTHLY."),
       days: z
         .array(
           z.object({
@@ -97,6 +107,7 @@ export function registerPhPayrollTools(server: McpServer, ctx: AuthContext) {
           rateCents: args.rateCents,
           daysPerWeek: args.daysPerWeek,
           cutoff: args.cutoff,
+          frequency: args.frequency,
           days: args.days,
           overtime: args.overtime,
           allowances: args.allowances,
@@ -153,5 +164,55 @@ export function registerPhPayrollTools(server: McpServer, ctx: AuthContext) {
     },
     (args) =>
       wrapTool(ctx, async () => validateBirPreparation(args.formCode, args))
+  );
+
+  server.tool(
+    "ph_payroll_register_for_run",
+    "Read a completed payroll run's persisted payslips and return the Philippine payroll register: per-employee gross, SSS, PhilHealth, Pag-IBIG, BIR withholding, other deductions, net pay, the summed Total row, all warnings, and CSV. Read-only; all amounts in integer centavos.",
+    {
+      runId: z.string().uuid().describe("UUID of the payroll run."),
+    },
+    ({ runId }) =>
+      wrapTool(ctx, async () => {
+        const run = await db.query.payrollRun.findFirst({
+          where: and(eq(payrollRun.id, runId), eq(payrollRun.organizationId, ctx.organizationId)),
+        });
+        if (!run) throw new Error("Payroll run not found for this organization");
+        const slips = await db
+          .select({
+            employeeId: payslip.employeeId,
+            grossAmount: payslip.grossAmount,
+            netAmount: payslip.netAmount,
+            taxAmount: payslip.taxAmount,
+            deductionsBreakdown: payslip.deductionsBreakdown,
+            employeeNumber: payrollEmployee.employeeNumber,
+            employeeName: payrollEmployee.name,
+          })
+          .from(payslip)
+          .innerJoin(payrollEmployee, eq(payslip.employeeId, payrollEmployee.id))
+          .where(eq(payslip.payrollRunId, runId));
+        const report = buildRegisterReport(
+          run.payPeriodStart,
+          run.payPeriodEnd,
+          slips.map((s) => ({
+            employeeNo: s.employeeNumber,
+            employeeName: s.employeeName,
+            result: payslipResultFromBreakdown({
+              grossCents: s.grossAmount,
+              taxCents: s.taxAmount,
+              netCents: s.netAmount,
+              breakdown: Array.isArray(s.deductionsBreakdown)
+                ? (s.deductionsBreakdown as Array<{ name: string; amount: number; category: string }>)
+                : [],
+              packCode: run.rulePackCode ?? undefined,
+            }),
+          }))
+        );
+        return {
+          rulePackCode: run.rulePackCode,
+          register: report,
+          csv: registerToCsv(report),
+        };
+      })
   );
 }

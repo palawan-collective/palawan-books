@@ -96,8 +96,9 @@ function computeEarnings(input: PayslipInput, pack: RulePack, denominator: bigin
   };
 
   if (input.basis === "monthly") {
-    // Half of the monthly rate, exact over D (D is even).
-    add("BASIC", "Basic pay", BigInt(input.rateCents) * (denominator / BigInt(2)), 1);
+    // Semi-monthly cutoffs pay half the monthly rate; a full monthly run pays all.
+    const basicShare = input.cutoff === "full" ? denominator : denominator / BigInt(2);
+    add("BASIC", "Basic pay", BigInt(input.rateCents) * basicShare, 1);
     const absences = input.days.filter(
       (d) => d.scheduled && (d.status === "absent" || d.status === "unpaidLeave")
     ).length;
@@ -300,7 +301,7 @@ export function computePayslip(input: PayslipInput, pack: RulePack): PayslipResu
         `₱${formatPeso(exemptBenefits)} of 13th month / de minimis benefits excluded from taxable income (cap unconfirmed; see rules/unconfirmed-rates.md).`
       );
     }
-    const brackets = pack.taxBrackets.SEMI_MONTHLY;
+    const brackets = pack.taxBrackets[input.frequency ?? "SEMI_MONTHLY"];
     withholdingTaxCents = withholdingFromBrackets(taxableCents, brackets);
   }
   if (withholdingTaxCents > 0) {

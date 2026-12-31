@@ -5,7 +5,8 @@
  * Ported from Xyjor/Wagecraft (MIT, Copyright (c) 2026 Plue Truslow).
  */
 export type PayBasis = "monthly" | "daily";
-export type Cutoff = 1 | 2;
+export type Cutoff = 1 | 2 | "full";
+export type TaxFrequency = "SEMI_MONTHLY" | "MONTHLY";
 export type DayType =
   | "ordinary"
   | "restDay"
@@ -44,6 +45,12 @@ export interface RulePack {
     paths: string[];
   }>;
   confirmation: Record<string, "confirmed-by-source" | "unconfirmed">;
+  sources?: Array<{
+    agency: string;
+    reference: string;
+    url?: string;
+    confirms: string;
+  }>;
   settings: {
     factorFiveDay: number;
     factorSixDay: number;
@@ -125,6 +132,8 @@ export interface PayslipInput {
   overtime: OvertimeBlock[];
   allowances: Allowance[];
   cutoff: Cutoff;
+  /** Withholding table frequency; defaults to SEMI_MONTHLY for historical golden cases. */
+  frequency?: TaxFrequency;
   minimumWageEarner: boolean;
   /** Taken in order after contributions and tax; unpaid amounts carry over. */
   deductions: Deduction[];

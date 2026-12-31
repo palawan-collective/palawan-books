@@ -235,6 +235,8 @@ export const payrollEmployee = pgTable("payroll_employee", {
   terminationReason: text("termination_reason"),
   ptoBalanceHours: real("pto_balance_hours").notNull().default(0),
   currency: text("currency").default("USD"),
+  /** PH minimum wage earners are exempt from BIR compensation withholding. */
+  isMinimumWageEarner: boolean("is_minimum_wage_earner").notNull().default(false),
   compensationBandId: uuid("compensation_band_id"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
@@ -260,6 +262,8 @@ export const payrollRun = pgTable("payroll_run", {
   totalGross: integer("total_gross").notNull().default(0), // cents
   totalDeductions: integer("total_deductions").notNull().default(0), // cents
   totalNet: integer("total_net").notNull().default(0), // cents
+  /** Dated payroll rule pack used to compute this run (e.g. PH-2026). */
+  rulePackCode: text("rule_pack_code"),
   journalEntryId: uuid("journal_entry_id").references(() => journalEntry.id),
   processedAt: timestamp("processed_at", { mode: "date" }),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),

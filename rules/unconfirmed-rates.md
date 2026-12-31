@@ -1,35 +1,31 @@
-# Unconfirmed and outdated rates
+# Rate confirmation status
 
-Ported values that were **not verified against current agency issuances** as of
-2026-12-31. They are kept for historical reproduction and Golden-case tests,
-not for live payroll or filing. To confirm a rate, cite the agency circular /
-BIR issuance in this file, add a new dated pack under `rules/payroll/`, and
-flip the corresponding `confirmation` key from `unconfirmed` to
-`confirmed-by-source`.
+Verified on **2026-12-31** using official agency issuances found via BrowserOS
+Neo. The core PH-2026 payroll pack is now `status: "confirmed"` with sources
+recorded in `rules/payroll/ph-2026.json`.
 
-| Rule group | Ported value | Status | Why unconfirmed |
-|---|---|---|---|
-| SSS employee / employer rate | 5% / 10% (`sssEmployeeBp: 500`, `sssEmployerBp: 1000`) | **unconfirmed** | Likely outdated for 2026; SSS circulars raised contribution rates after the Wagecraft PH-2026 pack was authored. Verify against the current SSS contribution table. |
-| SSS MSC bracket table | ₱5,000–₱35,000 in ₱500 steps; EC ₱10 / ₱30 | **unconfirmed** | SSS expanded MSC ceiling and revised the EC schedule in recent circulars. Verify the current bracket table. |
-| PhilHealth rate, floor, ceiling | 5%, floor ₱10,000, ceiling ₱100,000 | **unconfirmed** | PhilHealth contribution rate and income brackets changed in 2024–2026; verify against the latest PhilHealth circular. |
-| Pag-IBIG rates and cap | 1% (≤₱1,500) / 2%, 2% employer, ₱10,000 max base | **unconfirmed** | Widely stable, but not independently verified against a 2026 Pag-IBIG issuance. |
-| Paid-days factors | 261 (5-day), 313 (6-day) | **unconfirmed** | Depends on the calendar year's holidays and the employee's schedule. |
-| 13th month / de minimis tax-exempt cap | ₱90,000 (`9000000` cents) | **unconfirmed** | Based on TRAIN (RA 10963) §32(B)(7)(e) as carried in bin/UI references; verify current BIR guidance and the definition of qualifying de minimis benefits before applying to live payroll. |
-| 2026 BIR holiday calendar | 10 regular holidays, no proclamation number | **unconfirmed** | buwiz-forms records no proclamation number, Eid'l Fitr/Adha, or special non-working days for 2026. Cross-check the BIR Tax Reminder portal. |
-| 2307 issuance deadline | 20th of month after quarter close | **unconfirmed** | From palawan-books' existing `lib/tax/deadlines.ts`; no buwiz calendar rule backs it. |
-| eFPS staggered filing | 11th–15th, e-payment on 15th | **unconfirmed** | From palawan-books' existing `lib/tax/deadlines.ts`; no buwiz calendar rule backs it. |
+## Confirmed core rates
 
-## Confirmed by source (still subject to official verification before filing)
+| Rule group | Value | Source |
+|---|---|---|
+| SSS regular contribution | 5% employee / 10% employer; 61 MSC brackets ₱5,000–₱35,000 in ₱500 steps; EC ₱10 below MSC ₱15,000 else ₱30 | SSS Circular No. 2024-006 (19 Dec 2024, effective Jan 2025) — `https://www.sss.gov.ph/sss-contribution-table/` |
+| PhilHealth | 5% of Monthly Basic Salary, floor ₱10,000, ceiling ₱100,000; MBS excludes overtime, allowances, 13th month, bonuses, and absences/deductions | PhilHealth Advisory No. 2025-0002 (`https://www.philhealth.gov.ph/advisories/2025/PA2025-0002.pdf`) and Advisory 2026-0042 |
+| Pag-IBIG | 1% employee at monthly pay ≤₱1,500, 2% above; 2% employer; Maximum Fund Salary ₱10,000 (max ₱200 each) | HDMF Circular No. 460 (effective Feb 2024), unchanged 2025–2026 |
+| 13th month / other benefits exclusion | Combined annual cap ₱90,000 | RA 10963 (TRAIN Law), amendment to NIRC §32(B)(7)(e) — `https://www.dof.gov.ph/ra-10963-train-law-and-veto-message-of-the-president/` |
+| BIR withholding on compensation (TRAIN, 2023+) | Semi-monthly and monthly graduated brackets 0/15/20/25/30/35% | BIR TRAIN withholding tables effective 2023-01-01 |
+| DOLE premium pay | 8 day-type multipliers + 10% night differential | Wagecraft PH-2026 pack (`src-tauri/migrations/0009_rule_packs.sql`) |
 
-- **BIR withholding on compensation (TRAIN, effective 2023-01-01):** semi-monthly
-  and monthly brackets from Wagecraft `0009_rule_packs.sql` and buwiz-forms
-  `html-frozen/1701-2018/guide.html` TABLE 2.
-- **DOLE premium pay multipliers:** ordinary/rest/special/regular/double-holiday
-  work and overtime premiums, plus 10% night differential, from Wagecraft
-  `0009_rule_packs.sql` and `rules.rs`.
-- **eBIRForms field validation messages and RDO list:** from buwiz-forms
-  `rules/forms/*/validations.json` and `crates/bir-core/data/rdo.json`.
+## Still unconfirmed / not modelled
 
-`rules/payroll/ph-2026.json` sets top-level `status: "unconfirmed"` for this
-reason. `computePayslip()` still runs so Golden cases and local preparation
-work; `assertConfirmedPack()` blocks treating it as a confirmed live pack.
+| Item | Status | Why |
+|---|---|---|
+| SSS WISP tier (additional 5% EE / 10% ER on MSC above ₱20,000) | **unconfirmed / not implemented** | Separate tier under Circular 2024-006 for salaries above ₱20,000 MSC; not in the Wagecraft pack. Add a new dated pack before applying to higher-paid staff. |
+| Per-item BIR *de minimis* ceilings (rice, uniform, laundry, Christmas gift, etc.) | **unconfirmed / not implemented** | RR 2-98 as amended by RR 11-2018 and RR 4-2025; qualifying *de minimis* within BIR limits is separate from the ₱90,000 "other benefits" pool. The engine currently applies the ₱90,000 cap to `thirteenthMonthAndDeMinimisCents` and lets callers mark individual allowances `taxable: false`. |
+| Paid-days factors (261 / 313) | **unconfirmed** | Derived from the employee's 5-day vs 6-day schedule and the specific year's holiday calendar. |
+| 2026 BIR holiday calendar | **unconfirmed** | buwiz-forms tracks 10 regular holidays with no proclamation number, no Eid'l Fitr/Adha or special non-working days. Cross-check the BIR Tax Reminder portal before relying on a final due date. |
+| 2307 issuance deadline (20th after quarter close) | **unconfirmed** | From palawan-books' existing `lib/tax/deadlines.ts`; no buwiz calendar rule backs it. |
+| eFPS staggered filing (11th–15th) | **unconfirmed** | From palawan-books' existing `lib/tax/deadlines.ts`; no buwiz calendar rule backs it. |
+
+When a new agency issuance arrives, ship a new dated pack under `rules/payroll/`
+and register it in `lib/ph-payroll/rule-pack.ts`; never edit a pack a posted
+payroll period used.

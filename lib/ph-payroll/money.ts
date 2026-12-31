@@ -51,8 +51,12 @@ export function formatPeso(cents: number): string {
   return negative ? `-${body}` : body;
 }
 
-/** First cutoff takes half rounded toward zero; second takes the remainder. */
-export function splitCutoff(amountCents: number, cutoff: 1 | 2): number {
+/**
+ * First cutoff takes half rounded toward zero; second takes the remainder.
+ * `full` takes the whole monthly amount (for monthly-paid payroll runs).
+ */
+export function splitCutoff(amountCents: number, cutoff: 1 | 2 | "full"): number {
+  if (cutoff === "full") return amountCents;
   const first = Math.trunc(amountCents / 2);
   return cutoff === 1 ? first : amountCents - first;
 }

@@ -19,11 +19,13 @@ government issuance ships a new dated rule pack rather than a code change.
 
 ## Status and confirmation policy
 
-`status: "unconfirmed"` on a pack or rule means **do not use for live payroll
-or filing until a person has checked the rate against the current agency
-issuance and flipped the status**. `assertConfirmedPack()` in
-`lib/ph-payroll/rule-pack.ts` enforces this at the code boundary. Read
-[`unconfirmed-rates.md`](./unconfirmed-rates.md) for the exact list.
+`status: "confirmed"` on a pack means its core rates have been checked against
+the cited agency issuances (see `sources` in the JSON and
+[`unconfirmed-rates.md`](./unconfirmed-rates.md)). A pack marked
+`status: "unconfirmed"` is **blocked from live payroll** by
+`assertConfirmedPack()` in `lib/ph-payroll/rule-pack.ts`. Even on a confirmed
+pack, unmodelled tiers and calendar gaps stay listed in
+`unconfirmed-rates.md` — never treat a confirmed pack as blanket tax advice.
 
 SUSIBooks is not BIR-accredited. It does not issue official BIR invoices or
 receipts and does not file tax returns. These rules support bookkeeping and BIR

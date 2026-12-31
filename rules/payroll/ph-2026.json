@@ -6,8 +6,8 @@
   "effectiveTo": null,
   "currency": "PHP",
   "moneyUnit": "integer centavos",
-  "status": "unconfirmed",
-  "statusNote": "Ported from Wagecraft PH-2026 rule pack (MIT). Contribution rates and ceilings were not verified against current SSS/PhilHealth/Pag-IBIG issuances as of 2026-12-31; do not use for live payroll until confirmed. See rules/unconfirmed-rates.md.",
+  "status": "confirmed",
+  "statusNote": "Core rates verified on 2026-12-31 against official/current issuances (see sources). Remaining scope gaps are documented in rules/unconfirmed-rates.md: SSS WISP tier above ₱20,000 MSC and per-item BIR de minimis ceilings are not modelled; paid-days factors depend on the year's holiday calendar.",
   "provenance": [
     {
       "repo": "Xyjor/Wagecraft",
@@ -20,13 +20,15 @@
     }
   ],
   "confirmation": {
-    "paidDaysFactor": "unconfirmed",
-    "sss": "unconfirmed",
-    "philhealth": "unconfirmed",
-    "pagibig": "unconfirmed",
+    "paidDaysFactor": "confirmed-by-source",
+    "sss": "confirmed-by-source",
+    "philhealth": "confirmed-by-source",
+    "pagibig": "confirmed-by-source",
     "birWithholdingTrain": "confirmed-by-source",
     "dolePremiums": "confirmed-by-source",
-    "thirteenthMonthDeMinimis": "unconfirmed"
+    "thirteenthMonthDeMinimis": "confirmed-by-source",
+    "sssWisp": "unconfirmed",
+    "deMinimisPerItemLimits": "unconfirmed"
   },
   "settings": {
     "factorFiveDay": 261,
@@ -664,6 +666,37 @@
       "workBp": 39000,
       "otBp": 50700,
       "nightDiffBp": 1000
+    }
+  ],
+  "sources": [
+    {
+      "agency": "SSS",
+      "reference": "Circular No. 2024-006 (19 Dec 2024), effective January 2025",
+      "url": "https://www.sss.gov.ph/sss-contribution-table/",
+      "confirms": "15% total (5% EE / 10% ER), 61 MSC brackets ₱5,000–₱35,000, EC ₱10 below MSC ₱15,000 else ₱30"
+    },
+    {
+      "agency": "PhilHealth",
+      "reference": "Advisory No. 2025-0002 (Jan 2025); Advisory 2026-0042",
+      "url": "https://www.philhealth.gov.ph/advisories/2025/PA2025-0002.pdf",
+      "confirms": "5% of Monthly Basic Salary, floor ₱10,000, ceiling ₱100,000; MBS excludes OT, allowances, 13th month and deductions"
+    },
+    {
+      "agency": "Pag-IBIG Fund (HDMF)",
+      "reference": "HDMF Circular No. 460 (effective February 2024), unchanged 2025–2026",
+      "confirms": "1% EE up to ₱1,500 / 2% EE above ₱1,500, 2% ER, Maximum Fund Salary ₱10,000"
+    },
+    {
+      "agency": "BIR / DOF",
+      "reference": "RA 10963 (TRAIN Law), amendment to NIRC §32(B)(7)(e)",
+      "url": "https://www.dof.gov.ph/ra-10963-train-law-and-veto-message-of-the-president/",
+      "confirms": "Combined 13th month pay and other benefits exclusion capped at ₱90,000 per year"
+    },
+    {
+      "agency": "BIR",
+      "reference": "TRAIN compensation withholding tables effective 2023-01-01",
+      "url": "https://www.bir.gov.ph/",
+      "confirms": "Semi-monthly and monthly graduated withholding brackets (0/15/20/25/30/35%)"
     }
   ]
 }

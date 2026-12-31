@@ -48,10 +48,15 @@ test("integer centavos math rounds half away from zero", () => {
 test("rule pack is dated, data-driven, and blocks unconfirmed live use", () => {
   assert.equal(DEFAULT_PACK.code, "PH-2026");
   assert.equal(DEFAULT_PACK.effectiveFrom, "2026-01-01");
-  assert.equal(DEFAULT_PACK.status, "unconfirmed");
+  assert.equal(DEFAULT_PACK.status, "confirmed");
+  assert.ok((DEFAULT_PACK.sources ?? []).length >= 4, "confirmed pack records official sources");
   assert.equal(rulePackForDate("2026-12-31")?.code, "PH-2026");
   assert.equal(rulePackForDate("2025-12-31"), undefined);
-  assert.throws(() => assertConfirmedPack(DEFAULT_PACK), /unconfirmed/);
+  assert.doesNotThrow(() => assertConfirmedPack(DEFAULT_PACK));
+  assert.throws(
+    () => assertConfirmedPack({ ...DEFAULT_PACK, status: "unconfirmed" }),
+    /unconfirmed/
+  );
   assert.throws(() => getRulePack("PH-1999"), /Unknown payroll rule pack/);
   // TRAIN semi-monthly bracket from the pack, with rounding.
   assert.equal(withholdingFromBrackets(1_078_002, DEFAULT_PACK.taxBrackets.SEMI_MONTHLY), 5445);
@@ -103,7 +108,17 @@ test("register totals add up and surface payslip warnings", () => {
   assert.equal(report.totals.grossCents, a.grossCents + b.grossCents);
   assert.equal(report.totals.sssCents, 62_500 + 30_000);
   assert.equal(report.totals.netCents, a.netCents + b.netCents);
-  assert.ok(report.registerWarnings.some((w) => w.includes("unconfirmed rule pack PH-2026")));
+  assert.ok(!report.registerWarnings.some((w) => w.includes("unconfirmed rule pack")));
+  const unconfirmedReport = buildRegisterReport("2026-10-16", "2026-10-31", [
+    {
+      employeeNo: "E-001",
+      employeeName: "Ana",
+      result: { ...a, packStatus: "unconfirmed" },
+    },
+  ]);
+  assert.ok(
+    unconfirmedReport.registerWarnings.some((w) => w.includes("unconfirmed rule pack PH-2026"))
+  );
   assert.ok(report.registerWarnings.some((w) => w.includes("No time-out")));
   assert.ok(report.registerWarnings.some((w) => w.includes("Minimum wage earner")));
   assert.ok(report.registerWarnings.some((w) => w.includes("Skipped Cora")));

@@ -6,7 +6,7 @@
  * Deductions are positive amounts; each column is summed into a Total row and
  * every payslip warning is surfaced on the register before posting.
  */
-import type { PayslipResult, RegisterReport, RegisterRow } from "./types";
+import type { PayslipLine, PayslipResult, RegisterReport, RegisterRow } from "./types";
 
 export interface RegisterPayslip {
   employeeNo: string;
@@ -100,6 +100,81 @@ export function buildRegisterReport(
   }
 
   return { periodStart, periodEnd, rows, totals, registerWarnings };
+}
+
+/**
+ * Reconstruct the register-relevant fields of a PayslipResult from persisted
+ * payslip + breakdown rows, so the register can be rebuilt for any posted run.
+ */
+export function payslipResultFromBreakdown(params: {
+  grossCents: number;
+  taxCents: number;
+  netCents: number;
+  breakdown: Array<{
+    name?: string;
+    taxKind?: string;
+    amount: number;
+    category?: string;
+    code?: string;
+  }>;
+  packCode?: string;
+  status?: "confirmed" | "unconfirmed";
+  warnings?: string[];
+}): PayslipResult {
+  const NAME_CODES: Record<string, string> = {
+    SSS: "SSS",
+    PhilHealth: "PHILHEALTH",
+    "Pag-IBIG": "PAGIBIG",
+  };
+  const TAX_KIND_CODES: Record<string, string> = {
+    ph_sss: "SSS",
+    ph_philhealth: "PHILHEALTH",
+    ph_pagibig: "PAGIBIG",
+    ph_compensation_tax: "TAX",
+    employer_sss: "SSS",
+    employer_philhealth: "PHILHEALTH",
+    employer_pagibig: "PAGIBIG",
+    income_tax: "TAX",
+  };
+  const codeFor = (b: {
+    name?: string;
+    taxKind?: string;
+    category?: string;
+    code?: string;
+  }): string =>
+    b.code ??
+    TAX_KIND_CODES[b.taxKind ?? ""] ??
+    (b.category === "tax"
+      ? "TAX"
+      : b.category === "post_tax"
+        ? "DEDUCTION"
+        : (NAME_CODES[b.name ?? ""] ?? b.name ?? b.taxKind ?? "OTHER"));
+  const lines: PayslipLine[] = params.breakdown.map((b) => ({
+    code: codeFor(b),
+    label: b.name ?? b.taxKind ?? codeFor(b),
+    quantity: 1,
+    amountCents: -Math.abs(b.amount),
+    taxable: false,
+  }));
+  const statutoryEeCents = lines
+    .filter((l) => ["SSS", "PHILHEALTH", "PAGIBIG"].includes(l.code))
+    .reduce((s, l) => s - l.amountCents, 0);
+  const deductionsCents = params.grossCents - statutoryEeCents - params.taxCents - params.netCents;
+  return {
+    packCode: params.packCode ?? "PH-2026",
+    packStatus: params.status ?? "confirmed",
+    lines,
+    employer: [],
+    grossCents: params.grossCents,
+    statutoryEeCents,
+    employerStatutoryCents: 0,
+    taxableCents: params.grossCents - statutoryEeCents,
+    withholdingTaxCents: params.taxCents,
+    deductionsCents,
+    netCents: params.netCents,
+    unpaid: [],
+    warnings: params.warnings ?? [],
+  };
 }
 
 /** CSV export for the register (same column order as Wagecraft's register CSV). */
