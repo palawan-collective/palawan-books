@@ -63,7 +63,7 @@ test("organization carries the Cafe Moto identity on the Philippine setup", asyn
        from organization where id = $1`,
     [orgId]
   );
-  assert.equal(org.name, "100% Cafe Moto Hostel Bar & Restaurant");
+  assert.equal(org.name, "Palawan Collective Community");
   assert.equal(org.slug, "100-cafe-moto");
   assert.equal(org.default_currency, "PHP");
   assert.equal(org.country_code, "PH");

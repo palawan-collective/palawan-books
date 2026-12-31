@@ -1,0 +1,47 @@
+SUSIBooks / palawan-books
+Copyright 2026 MerQato Digital / Palawan Collective
+
+This product includes software developed by the dubbl project
+(https://github.com/dubbl-org/dubbl), licensed under the Apache License,
+Version 2.0. The Apache 2.0 LICENSE at the repository root and all existing
+Apache 2.0 notices are preserved unchanged.
+
+------------------------------------------------------------------------------
+Third-party rule data and implementations ported under the MIT License
+------------------------------------------------------------------------------
+
+1. Xyjor/Wagecraft — dated PH payroll rule pack, integer-centavos math,
+   payslip engine, golden payroll cases, and register totals/warnings.
+   Copyright (c) 2026 Plue Truslow
+   MIT License
+
+2. uriahg17/buwiz-forms — BIR deadline calendar, 2026 official holiday list,
+   RDO code list, TIN check digit, and form validation rules.
+   Copyright (c) 2026 Uriah Galang <codeitlikemiley@gmail.com>
+   MIT License
+
+3. Ledgers (Ledgers-sh/ledgers) — approval/guardrail model used for the
+   gap comparison in docs/BIR_PAYROLL_GAP_REPORT.md (comparison only; no
+   code ported).
+   Copyright (c) 2026 Factory Zero
+   MIT License
+
+MIT License text (applies to the ported material listed above):
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

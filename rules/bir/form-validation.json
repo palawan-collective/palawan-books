@@ -1,0 +1,472 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "BIR form preparation validation rules (ported from buwiz-forms)",
+  "status": "unconfirmed",
+  "statusNote": "Curated from buwiz-forms' official eBIRForms-observed validations.json and workflow.json for the six filed forms. Form 2307 is a certificate issued to payees, not an eBIRForms return; its validation is represented by the 2%-of-net EWT rule already in lib/bir/ewt.ts. This is preparation support only; SUSIBooks does not file returns or issue official BIR forms.",
+  "provenance": [
+    {
+      "repo": "uriahg17/buwiz-forms",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Uriah Galang <codeitlikemiley@gmail.com>",
+      "paths": [
+        "crates/bir-core/src/calendar_rules.rs",
+        "crates/bir-core/src/official_holidays.rs",
+        "crates/bir-core/src/validation.rs",
+        "rules/forms/*/validations.json",
+        "rules/forms/*/workflow.json"
+      ]
+    }
+  ],
+  "shared": [
+    {
+      "id": "tin-format-14",
+      "phase": "save|validate",
+      "rule": "TIN must be 14 digits (3-3-3-5) including the 5-digit branch code; legacy 12-13 digit TINs may be loaded but not used for new filings.",
+      "exactMessage": "You have entered an incorrect TIN",
+      "sourceRef": "crates/bir-core/src/validation.rs::validate_tin_14, official_tin_check_code",
+      "confidence": "high"
+    },
+    {
+      "id": "rdo-code-official",
+      "phase": "save|validate",
+      "rule": "RDO code must be one listed in the official RDO dropdown (not the '000' placeholder).",
+      "exactMessage": "Please enter a valid RDO Code on Item 7.",
+      "sourceRef": "crates/bir-core/src/validation.rs::rdo_code_is_official_option",
+      "confidence": "high"
+    },
+    {
+      "id": "min-form-year",
+      "phase": "blur/change|validate",
+      "rule": "Return-period year must not predate 2018 for January-2018-and-later eBIRForms revisions.",
+      "exactMessage": "Please file using the old version of the form.",
+      "sourceRef": "crates/bir-core/src/validation.rs::OFFICIAL_MIN_FORM_YEAR",
+      "confidence": "high"
+    },
+    {
+      "id": "no-future-period",
+      "phase": "blur/change|validate",
+      "rule": "Return period month/year cannot be later than the current date; no advance filing.",
+      "exactMessage": "This date cannot be a future date.",
+      "sourceRef": "rules/forms/1601c-v2018/validations.json, 2550q-v2024/validations.json, 1701-v2018/validations.json",
+      "confidence": "high"
+    },
+    {
+      "id": "zip-code-4",
+      "phase": "validate",
+      "rule": "Zip code must be exactly 4 digits.",
+      "sourceRef": "crates/bir-core/src/validation.rs::validate_zip",
+      "confidence": "high"
+    },
+    {
+      "id": "email-format",
+      "phase": "validate",
+      "rule": "Email must match ^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$.",
+      "sourceRef": "crates/bir-core/src/validation.rs::validate_email",
+      "confidence": "high"
+    },
+    {
+      "id": "ph-phone",
+      "phase": "validate",
+      "rule": "Contact number must be a valid PH mobile (09xxxxxxxxx / +639xxxxxxxxx) or landline.",
+      "sourceRef": "crates/bir-core/src/validation.rs::validate_ph_phone",
+      "confidence": "high"
+    }
+  ],
+  "forms": {
+    "1701": {
+      "formId": "1701-v2018",
+      "revision": "2018-01-01",
+      "ruleCount": 69,
+      "firstErrorBehavior": "validate() runs in source order and stops at the first active main/helper failure.",
+      "checks": [
+        {
+          "id": "save-tin",
+          "phase": "save",
+          "required": [
+            "tin"
+          ],
+          "exactMessage": "Please enter a valid TIN number on Item 4."
+        },
+        {
+          "id": "save-rdo",
+          "phase": "save",
+          "required": [
+            "rdoCode"
+          ],
+          "exactMessage": "Please enter a valid RDO Code on Item 5."
+        },
+        {
+          "id": "save-name",
+          "phase": "save",
+          "required": [
+            "taxpayerName"
+          ],
+          "exactMessage": "Please enter a valid Taxpayer Name on Item 8."
+        },
+        {
+          "id": "month",
+          "phase": "validate",
+          "exactMessage": "Please choose a month on page 1 Item 1."
+        },
+        {
+          "id": "year",
+          "phase": "validate",
+          "exactMessage": "Please enter a valid year on page 1 Item 1."
+        },
+        {
+          "id": "birth-date",
+          "phase": "validate",
+          "exactMessage": "Please indicate birth date on page 1 item 10."
+        },
+        {
+          "id": "citizenship",
+          "phase": "validate",
+          "exactMessage": "Please fill up citizenship on page 1 Item 12."
+        },
+        {
+          "id": "tax-table",
+          "phase": "validate",
+          "note": "TRAIN rates effective 2023 onward: 0/15/20/25/30/35% over 250k/400k/800k/2M/8M",
+          "sourceRef": "html-frozen/1701-2018/guide.html TABLE 2"
+        }
+      ],
+      "sourceRef": "rules/forms/1701-v2018/validations.json"
+    },
+    "2307": {
+      "formId": null,
+      "revision": null,
+      "ruleCount": 0,
+      "note": "Not an eBIRForms return in buwiz-forms. Certificate issued by withholding agent to payee; preparation rule is the 2% EWT on NET (not VAT-inclusive gross) in lib/bir/ewt.ts, and issuance deadline is in rules/bir/deadlines.json.",
+      "status": "unconfirmed"
+    },
+    "1601-C": {
+      "formId": "1601c-v2018",
+      "revision": "2018-01-01",
+      "ruleCount": 54,
+      "firstErrorBehavior": "Save and Validate alert the first matching active branch and return; blur validators clear invalid dates.",
+      "checks": [
+        {
+          "id": "save-period",
+          "phase": "save",
+          "required": [
+            "month",
+            "year"
+          ],
+          "exactMessage": "Please enter Month on Item 1."
+        },
+        {
+          "id": "save-tin",
+          "phase": "save",
+          "required": [
+            "tin"
+          ],
+          "exactMessage": "Please enter a valid TIN number on Item 6."
+        },
+        {
+          "id": "save-rdo",
+          "phase": "save",
+          "required": [
+            "rdoCode"
+          ],
+          "exactMessage": "Please enter a valid RDO Code on Item 7."
+        },
+        {
+          "id": "save-agent-name",
+          "phase": "save",
+          "required": [
+            "withholdingAgentName"
+          ],
+          "exactMessage": "Please enter a valid Withholding Agent's Name on Item 8."
+        },
+        {
+          "id": "schedule-i-month-year",
+          "phase": "blur/change|validate",
+          "format": "MM/YYYY",
+          "notFuture": true,
+          "exactMessage": "Invalid date entry on Section A, column 1 Record {N}.Format is mm/yyyy"
+        },
+        {
+          "id": "schedule-i-date",
+          "phase": "validate",
+          "format": "MM/DD/YYYY",
+          "exactMessage": "Invalid date entry on Section A, column 2 Record {N}.Format is mm/dd/yyyy."
+        },
+        {
+          "id": "amended-return-flag",
+          "phase": "save",
+          "exactMessage": "If your intention is to make an amended return, kindly tick Amended Return to 'Yes' before hitting 'Save' or 'Final Copy' or 'Submit'."
+        }
+      ],
+      "sourceRef": "rules/forms/1601c-v2018/validations.json"
+    },
+    "2550Q": {
+      "formId": "2550q-v2024",
+      "revision": "2024-04-01",
+      "ruleCount": 38,
+      "firstErrorBehavior": "Main Validate and each modal validator alert on the first failing branch and return.",
+      "checks": [
+        {
+          "id": "year-type",
+          "phase": "validate",
+          "required": [
+            "yearType"
+          ],
+          "exactMessage": "Please choose a year type on Item 1."
+        },
+        {
+          "id": "quarter",
+          "phase": "validate",
+          "required": [
+            "quarter"
+          ],
+          "exactMessage": "Item 3 is a required field."
+        },
+        {
+          "id": "no-advance-filing",
+          "phase": "validate",
+          "exactMessage": "Should not accept advance filing."
+        },
+        {
+          "id": "tin",
+          "phase": "validate",
+          "required": [
+            "tin"
+          ],
+          "exactMessage": "Please enter a valid TIN number on Item 7."
+        },
+        {
+          "id": "rdo",
+          "phase": "validate",
+          "required": [
+            "rdoCode"
+          ],
+          "exactMessage": "Please enter a valid RDO Code on Item 8."
+        },
+        {
+          "id": "taxpayer-name",
+          "phase": "validate",
+          "required": [
+            "taxpayerName"
+          ],
+          "exactMessage": "Please enter a valid Taxpayer Name on Item 9."
+        },
+        {
+          "id": "address",
+          "phase": "validate",
+          "required": [
+            "address"
+          ],
+          "exactMessage": "Please enter a valid Taxpayer's Registered Address on Item 10."
+        },
+        {
+          "id": "zip",
+          "phase": "validate",
+          "required": [
+            "zip"
+          ],
+          "exactMessage": "Please enter a valid Taxpayer's ZIP Code on Item 10A."
+        },
+        {
+          "id": "phone",
+          "phase": "validate",
+          "required": [
+            "phone"
+          ],
+          "exactMessage": "Please enter a valid Taxpayer's Contact Number on Item 11."
+        },
+        {
+          "id": "email",
+          "phase": "validate",
+          "required": [
+            "email"
+          ],
+          "exactMessage": "Please enter a valid Taxpayer's Email Address on Item 12."
+        },
+        {
+          "id": "other-credits",
+          "phase": "validate",
+          "conditional": "Item 19 require specify and value together",
+          "exactMessage": "Other Credits (Item 19) is a required field"
+        },
+        {
+          "id": "empty-fields",
+          "phase": "page navigation",
+          "exactMessage": "Empty fields are not allowed "
+        }
+      ],
+      "sourceRef": "rules/forms/2550q-v2024/validations.json"
+    },
+    "2551Q": {
+      "formId": "2551q-v2018",
+      "revision": "2018-01-01",
+      "ruleCount": 37,
+      "firstErrorBehavior": "Main Validate and Save preflight alert on the first failing active branch and return.",
+      "checks": [
+        {
+          "id": "calendar-type",
+          "phase": "validate",
+          "required": [
+            "calendarType"
+          ],
+          "exactMessage": "Select a calendar type on Item no. 1."
+        },
+        {
+          "id": "quarter",
+          "phase": "validate",
+          "required": [
+            "quarter"
+          ],
+          "exactMessage": "Select a Quarter on Item no. 3."
+        },
+        {
+          "id": "year-ended-not-future",
+          "phase": "blur/change|validate",
+          "exactMessage": "Invalid date entry on Item 2. Entry should not be later than Current Date."
+        },
+        {
+          "id": "tin",
+          "phase": "validate",
+          "required": [
+            "tin"
+          ],
+          "exactMessage": "Please enter a valid TIN number on Item 6."
+        },
+        {
+          "id": "rdo",
+          "phase": "validate",
+          "required": [
+            "rdoCode"
+          ],
+          "exactMessage": "Please enter a valid RDO Code on Item 7."
+        },
+        {
+          "id": "atc",
+          "phase": "validate",
+          "conditional": "zero transactions still require an ATC in Schedule 1",
+          "exactMessage": "If you are filing zero transaction, please select the applicable ATC in Page 2 Schedule 1."
+        },
+        {
+          "id": "tax-relief",
+          "phase": "validate",
+          "exactMessage": "Please specify Tax Relief on Item 12."
+        },
+        {
+          "id": "overpayment-option",
+          "phase": "validate",
+          "exactMessage": "Please select overpayment option."
+        }
+      ],
+      "sourceRef": "rules/forms/2551q-v2018/validations.json"
+    },
+    "1701Q": {
+      "formId": "1701q-v2018",
+      "revision": "2018-01-01",
+      "ruleCount": 40,
+      "firstErrorBehavior": "Validate and Save preflight return on the first failed ordered check. Blur/change rules run independently.",
+      "checks": [
+        {
+          "id": "year",
+          "phase": "validate",
+          "required": [
+            "year"
+          ],
+          "exactMessage": "Please enter a valid year in Item 1."
+        },
+        {
+          "id": "quarter",
+          "phase": "validate",
+          "required": [
+            "quarter"
+          ],
+          "exactMessage": "Please select quarter in Item 2."
+        },
+        {
+          "id": "tin",
+          "phase": "validate",
+          "required": [
+            "tin"
+          ],
+          "exactMessage": "Please enter a valid TIN number on Item 5."
+        },
+        {
+          "id": "rdo",
+          "phase": "validate",
+          "required": [
+            "rdoCode"
+          ],
+          "exactMessage": "Please enter a valid RDO Code on Item 6."
+        },
+        {
+          "id": "birth-date",
+          "phase": "validate",
+          "required": [
+            "birthDate"
+          ],
+          "exactMessage": "Please indicate Birth Date of Taxpayer on item 11."
+        },
+        {
+          "id": "spouse-tin",
+          "phase": "validate",
+          "conditional": "when spouse details apply",
+          "exactMessage": "You have entered an incorrect TIN on Item 17."
+        },
+        {
+          "id": "item-52a-cap",
+          "phase": "blur/change",
+          "maxPesos": 250000,
+          "exactMessage": "Item 52A cannot be more than P250,000."
+        }
+      ],
+      "sourceRef": "rules/forms/1701q-v2018/validations.json"
+    },
+    "1604-C": {
+      "formId": "1604c-v2018",
+      "revision": "2018-01-01",
+      "ruleCount": 33,
+      "firstErrorBehavior": "Save returns at the first of three narrow checks; Validate runs in source order.",
+      "checks": [
+        {
+          "id": "save-tin",
+          "phase": "save",
+          "required": [
+            "tin"
+          ],
+          "exactMessage": "Please enter a valid TIN number on Item 4."
+        },
+        {
+          "id": "save-rdo",
+          "phase": "save",
+          "required": [
+            "rdoCode"
+          ],
+          "exactMessage": "Please enter a valid RDO Code on Item 5."
+        },
+        {
+          "id": "save-name",
+          "phase": "save",
+          "required": [
+            "taxpayerName"
+          ],
+          "exactMessage": "Please enter a valid Taxpayer Name on Item 7."
+        },
+        {
+          "id": "year-window",
+          "phase": "validate",
+          "note": "current or prior year, not earlier than January 2018 effectivity",
+          "exactMessage": "Invalid data entry on Item no. 1. Entry should be current or prior year but not be earlier than effectivity date of January 2018."
+        },
+        {
+          "id": "part-ii-rows",
+          "phase": "validate",
+          "exactMessage": "Incomplete values on Part II, Row {row}."
+        },
+        {
+          "id": "part-ii-continuation",
+          "phase": "validate",
+          "exactMessage": "Incomplete values on Part II (Continuation), Row {row}."
+        }
+      ],
+      "sourceRef": "rules/forms/1604c-v2018/validations.json"
+    }
+  }
+}

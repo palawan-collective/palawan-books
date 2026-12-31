@@ -1,0 +1,669 @@
+{
+  "schemaVersion": "1.0.0",
+  "code": "PH-2026",
+  "name": "Philippines 2026 (ported from Wagecraft)",
+  "effectiveFrom": "2026-01-01",
+  "effectiveTo": null,
+  "currency": "PHP",
+  "moneyUnit": "integer centavos",
+  "status": "unconfirmed",
+  "statusNote": "Ported from Wagecraft PH-2026 rule pack (MIT). Contribution rates and ceilings were not verified against current SSS/PhilHealth/Pag-IBIG issuances as of 2026-12-31; do not use for live payroll until confirmed. See rules/unconfirmed-rates.md.",
+  "provenance": [
+    {
+      "repo": "Xyjor/Wagecraft",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Plue Truslow",
+      "paths": [
+        "src-tauri/migrations/0009_rule_packs.sql",
+        "src-tauri/src/domain/payroll/rules.rs"
+      ]
+    }
+  ],
+  "confirmation": {
+    "paidDaysFactor": "unconfirmed",
+    "sss": "unconfirmed",
+    "philhealth": "unconfirmed",
+    "pagibig": "unconfirmed",
+    "birWithholdingTrain": "confirmed-by-source",
+    "dolePremiums": "confirmed-by-source",
+    "thirteenthMonthDeMinimis": "unconfirmed"
+  },
+  "settings": {
+    "factorFiveDay": 261,
+    "factorSixDay": 313,
+    "nightDiffBp": 1000,
+    "sssEmployeeBp": 500,
+    "sssEmployerBp": 1000,
+    "philhealth": {
+      "rateBp": 500,
+      "floorCents": 1000000,
+      "ceilingCents": 10000000
+    },
+    "pagibig": {
+      "lowPayLimitCents": 150000,
+      "lowRateBp": 100,
+      "employeeBp": 200,
+      "employerBp": 200,
+      "maxBaseCents": 1000000
+    },
+    "thirteenthMonthAndDeMinimisExemptCapCents": 9000000
+  },
+  "sssBrackets": [
+    {
+      "rangeFromCents": 0,
+      "rangeToCents": 524999,
+      "baseCents": 500000,
+      "eeCents": 25000,
+      "erCents": 50000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 525000,
+      "rangeToCents": 574999,
+      "baseCents": 550000,
+      "eeCents": 27500,
+      "erCents": 55000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 575000,
+      "rangeToCents": 624999,
+      "baseCents": 600000,
+      "eeCents": 30000,
+      "erCents": 60000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 625000,
+      "rangeToCents": 674999,
+      "baseCents": 650000,
+      "eeCents": 32500,
+      "erCents": 65000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 675000,
+      "rangeToCents": 724999,
+      "baseCents": 700000,
+      "eeCents": 35000,
+      "erCents": 70000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 725000,
+      "rangeToCents": 774999,
+      "baseCents": 750000,
+      "eeCents": 37500,
+      "erCents": 75000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 775000,
+      "rangeToCents": 824999,
+      "baseCents": 800000,
+      "eeCents": 40000,
+      "erCents": 80000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 825000,
+      "rangeToCents": 874999,
+      "baseCents": 850000,
+      "eeCents": 42500,
+      "erCents": 85000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 875000,
+      "rangeToCents": 924999,
+      "baseCents": 900000,
+      "eeCents": 45000,
+      "erCents": 90000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 925000,
+      "rangeToCents": 974999,
+      "baseCents": 950000,
+      "eeCents": 47500,
+      "erCents": 95000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 975000,
+      "rangeToCents": 1024999,
+      "baseCents": 1000000,
+      "eeCents": 50000,
+      "erCents": 100000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1025000,
+      "rangeToCents": 1074999,
+      "baseCents": 1050000,
+      "eeCents": 52500,
+      "erCents": 105000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1075000,
+      "rangeToCents": 1124999,
+      "baseCents": 1100000,
+      "eeCents": 55000,
+      "erCents": 110000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1125000,
+      "rangeToCents": 1174999,
+      "baseCents": 1150000,
+      "eeCents": 57500,
+      "erCents": 115000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1175000,
+      "rangeToCents": 1224999,
+      "baseCents": 1200000,
+      "eeCents": 60000,
+      "erCents": 120000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1225000,
+      "rangeToCents": 1274999,
+      "baseCents": 1250000,
+      "eeCents": 62500,
+      "erCents": 125000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1275000,
+      "rangeToCents": 1324999,
+      "baseCents": 1300000,
+      "eeCents": 65000,
+      "erCents": 130000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1325000,
+      "rangeToCents": 1374999,
+      "baseCents": 1350000,
+      "eeCents": 67500,
+      "erCents": 135000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1375000,
+      "rangeToCents": 1424999,
+      "baseCents": 1400000,
+      "eeCents": 70000,
+      "erCents": 140000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1425000,
+      "rangeToCents": 1474999,
+      "baseCents": 1450000,
+      "eeCents": 72500,
+      "erCents": 145000,
+      "ecCents": 1000
+    },
+    {
+      "rangeFromCents": 1475000,
+      "rangeToCents": 1524999,
+      "baseCents": 1500000,
+      "eeCents": 75000,
+      "erCents": 150000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1525000,
+      "rangeToCents": 1574999,
+      "baseCents": 1550000,
+      "eeCents": 77500,
+      "erCents": 155000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1575000,
+      "rangeToCents": 1624999,
+      "baseCents": 1600000,
+      "eeCents": 80000,
+      "erCents": 160000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1625000,
+      "rangeToCents": 1674999,
+      "baseCents": 1650000,
+      "eeCents": 82500,
+      "erCents": 165000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1675000,
+      "rangeToCents": 1724999,
+      "baseCents": 1700000,
+      "eeCents": 85000,
+      "erCents": 170000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1725000,
+      "rangeToCents": 1774999,
+      "baseCents": 1750000,
+      "eeCents": 87500,
+      "erCents": 175000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1775000,
+      "rangeToCents": 1824999,
+      "baseCents": 1800000,
+      "eeCents": 90000,
+      "erCents": 180000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1825000,
+      "rangeToCents": 1874999,
+      "baseCents": 1850000,
+      "eeCents": 92500,
+      "erCents": 185000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1875000,
+      "rangeToCents": 1924999,
+      "baseCents": 1900000,
+      "eeCents": 95000,
+      "erCents": 190000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1925000,
+      "rangeToCents": 1974999,
+      "baseCents": 1950000,
+      "eeCents": 97500,
+      "erCents": 195000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 1975000,
+      "rangeToCents": 2024999,
+      "baseCents": 2000000,
+      "eeCents": 100000,
+      "erCents": 200000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2025000,
+      "rangeToCents": 2074999,
+      "baseCents": 2050000,
+      "eeCents": 102500,
+      "erCents": 205000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2075000,
+      "rangeToCents": 2124999,
+      "baseCents": 2100000,
+      "eeCents": 105000,
+      "erCents": 210000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2125000,
+      "rangeToCents": 2174999,
+      "baseCents": 2150000,
+      "eeCents": 107500,
+      "erCents": 215000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2175000,
+      "rangeToCents": 2224999,
+      "baseCents": 2200000,
+      "eeCents": 110000,
+      "erCents": 220000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2225000,
+      "rangeToCents": 2274999,
+      "baseCents": 2250000,
+      "eeCents": 112500,
+      "erCents": 225000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2275000,
+      "rangeToCents": 2324999,
+      "baseCents": 2300000,
+      "eeCents": 115000,
+      "erCents": 230000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2325000,
+      "rangeToCents": 2374999,
+      "baseCents": 2350000,
+      "eeCents": 117500,
+      "erCents": 235000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2375000,
+      "rangeToCents": 2424999,
+      "baseCents": 2400000,
+      "eeCents": 120000,
+      "erCents": 240000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2425000,
+      "rangeToCents": 2474999,
+      "baseCents": 2450000,
+      "eeCents": 122500,
+      "erCents": 245000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2475000,
+      "rangeToCents": 2524999,
+      "baseCents": 2500000,
+      "eeCents": 125000,
+      "erCents": 250000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2525000,
+      "rangeToCents": 2574999,
+      "baseCents": 2550000,
+      "eeCents": 127500,
+      "erCents": 255000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2575000,
+      "rangeToCents": 2624999,
+      "baseCents": 2600000,
+      "eeCents": 130000,
+      "erCents": 260000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2625000,
+      "rangeToCents": 2674999,
+      "baseCents": 2650000,
+      "eeCents": 132500,
+      "erCents": 265000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2675000,
+      "rangeToCents": 2724999,
+      "baseCents": 2700000,
+      "eeCents": 135000,
+      "erCents": 270000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2725000,
+      "rangeToCents": 2774999,
+      "baseCents": 2750000,
+      "eeCents": 137500,
+      "erCents": 275000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2775000,
+      "rangeToCents": 2824999,
+      "baseCents": 2800000,
+      "eeCents": 140000,
+      "erCents": 280000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2825000,
+      "rangeToCents": 2874999,
+      "baseCents": 2850000,
+      "eeCents": 142500,
+      "erCents": 285000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2875000,
+      "rangeToCents": 2924999,
+      "baseCents": 2900000,
+      "eeCents": 145000,
+      "erCents": 290000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2925000,
+      "rangeToCents": 2974999,
+      "baseCents": 2950000,
+      "eeCents": 147500,
+      "erCents": 295000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 2975000,
+      "rangeToCents": 3024999,
+      "baseCents": 3000000,
+      "eeCents": 150000,
+      "erCents": 300000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3025000,
+      "rangeToCents": 3074999,
+      "baseCents": 3050000,
+      "eeCents": 152500,
+      "erCents": 305000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3075000,
+      "rangeToCents": 3124999,
+      "baseCents": 3100000,
+      "eeCents": 155000,
+      "erCents": 310000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3125000,
+      "rangeToCents": 3174999,
+      "baseCents": 3150000,
+      "eeCents": 157500,
+      "erCents": 315000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3175000,
+      "rangeToCents": 3224999,
+      "baseCents": 3200000,
+      "eeCents": 160000,
+      "erCents": 320000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3225000,
+      "rangeToCents": 3274999,
+      "baseCents": 3250000,
+      "eeCents": 162500,
+      "erCents": 325000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3275000,
+      "rangeToCents": 3324999,
+      "baseCents": 3300000,
+      "eeCents": 165000,
+      "erCents": 330000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3325000,
+      "rangeToCents": 3374999,
+      "baseCents": 3350000,
+      "eeCents": 167500,
+      "erCents": 335000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3375000,
+      "rangeToCents": 3424999,
+      "baseCents": 3400000,
+      "eeCents": 170000,
+      "erCents": 340000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3425000,
+      "rangeToCents": 3474999,
+      "baseCents": 3450000,
+      "eeCents": 172500,
+      "erCents": 345000,
+      "ecCents": 3000
+    },
+    {
+      "rangeFromCents": 3475000,
+      "rangeToCents": null,
+      "baseCents": 3500000,
+      "eeCents": 175000,
+      "erCents": 350000,
+      "ecCents": 3000
+    }
+  ],
+  "taxBrackets": {
+    "SEMI_MONTHLY": [
+      {
+        "overCents": 0,
+        "notOverCents": null,
+        "baseTaxCents": 0,
+        "rateBp": 0
+      },
+      {
+        "overCents": 1041700,
+        "notOverCents": 1666700,
+        "baseTaxCents": 0,
+        "rateBp": 1500
+      },
+      {
+        "overCents": 1666700,
+        "notOverCents": 3333300,
+        "baseTaxCents": 93750,
+        "rateBp": 2000
+      },
+      {
+        "overCents": 3333300,
+        "notOverCents": 8333300,
+        "baseTaxCents": 427070,
+        "rateBp": 2500
+      },
+      {
+        "overCents": 8333300,
+        "notOverCents": 33333300,
+        "baseTaxCents": 1677070,
+        "rateBp": 3000
+      },
+      {
+        "overCents": 33333300,
+        "notOverCents": null,
+        "baseTaxCents": 9177070,
+        "rateBp": 3500
+      }
+    ],
+    "MONTHLY": [
+      {
+        "overCents": 0,
+        "notOverCents": 2083300,
+        "baseTaxCents": 0,
+        "rateBp": 0
+      },
+      {
+        "overCents": 2083300,
+        "notOverCents": 3333300,
+        "baseTaxCents": 0,
+        "rateBp": 1500
+      },
+      {
+        "overCents": 3333300,
+        "notOverCents": 6666700,
+        "baseTaxCents": 187500,
+        "rateBp": 2000
+      },
+      {
+        "overCents": 6666700,
+        "notOverCents": 16666700,
+        "baseTaxCents": 854180,
+        "rateBp": 2500
+      },
+      {
+        "overCents": 16666700,
+        "notOverCents": 66666700,
+        "baseTaxCents": 3354180,
+        "rateBp": 3000
+      },
+      {
+        "overCents": 66666700,
+        "notOverCents": null,
+        "baseTaxCents": 18354180,
+        "rateBp": 3500
+      }
+    ]
+  },
+  "premiumRates": [
+    {
+      "dayType": "ORDINARY",
+      "workBp": 10000,
+      "otBp": 12500,
+      "nightDiffBp": 1000
+    },
+    {
+      "dayType": "REST_DAY",
+      "workBp": 13000,
+      "otBp": 16900,
+      "nightDiffBp": 1000
+    },
+    {
+      "dayType": "SPECIAL",
+      "workBp": 13000,
+      "otBp": 16900,
+      "nightDiffBp": 1000
+    },
+    {
+      "dayType": "SPECIAL_REST_DAY",
+      "workBp": 15000,
+      "otBp": 19500,
+      "nightDiffBp": 1000
+    },
+    {
+      "dayType": "REGULAR",
+      "workBp": 20000,
+      "otBp": 26000,
+      "nightDiffBp": 1000
+    },
+    {
+      "dayType": "REGULAR_REST_DAY",
+      "workBp": 26000,
+      "otBp": 33800,
+      "nightDiffBp": 1000
+    },
+    {
+      "dayType": "DOUBLE_REGULAR",
+      "workBp": 30000,
+      "otBp": 39000,
+      "nightDiffBp": 1000
+    },
+    {
+      "dayType": "DOUBLE_REGULAR_REST_DAY",
+      "workBp": 39000,
+      "otBp": 50700,
+      "nightDiffBp": 1000
+    }
+  ]
+}
