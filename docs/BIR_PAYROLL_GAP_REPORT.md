@@ -155,29 +155,91 @@ calendar with holiday/override adjustment, buwiz form validation + TIN check
 digit + RDO list, unconfirmed-rate register, 3 read-only MCP tools, MIT/NOTICE
 attributions.
 
-**Still missing:**
+**Still missing — from Wagecraft (what was not ported):**
 1. **Confirm or replace unconfirmed rates** in `rules/unconfirmed-rates.md`
    against current SSS/PhilHealth/Pag-IBIG circulars before any live payroll.
-   Currently the pack is explicitly `unconfirmed`.
-2. **Wire `lib/ph-payroll/*` into the existing payroll run/API and DB** —
-   persist the rule-pack code per period, store computed payslip lines and
-   carryover balances, post employer/employee statutory shares to the PH chart,
-   and generate 1601-C / 2316 / 1604-C preparation figures from the register.
-3. **Complete 2026 PH holiday calendar** (proclamation number, Eid'l Fitr/Adha,
-   special non-working days) and BIR deadline overrides; reconcile the duplicate
-   2316 dates already in `lib/tax/deadlines.ts` with `rules/bir/deadlines.json`.
-4. **2550Q boxes 17–22 / 27** (input VAT split and carry-over) and Purchase Book
-   supplier invoice capture / duplicate detection (`BIR_CHANGES.md` Phase 3.2).
-5. **Form 2307 generation** (currently only stated on the invoice; no separate
-   certificate document).
-6. **Ledgers guardrails G1–G9** above — especially agent-key policy, approval +
-   SoD, step-up, document screening, and write-time guard statements.
+   The PH-2026 pack is intentionally `unconfirmed`; `assertConfirmedPack()` blocks
+   treating it as confirmed.
+2. **Attendance → `DayRecord` assembly** (`inputs.rs::day_type`, `day_record`,
+   `DayFacts`, `RecordFacts`, `LeaveFacts`) from stored attendance, approved leave,
+   schedule history, hire/separation dates, and a dated holiday-kind table;
+   `services/payslips.rs::gather()` warning for missing time-out; skipped-employee
+   derivation for the register. The engine accepts these as inputs but does not
+   gather them from palawan-books tables.
+3. **Persistence and workflow** (`0009_rule_packs.sql`, `0010_payroll_periods.sql`,
+   `0011_payslips.sql`, `0012_recurring_items.sql`, `0014_minimum_wage_earner.sql`,
+   `services/payroll.rs`, `payroll_approval.rs`, `payslips.rs`, `reports.rs`,
+   `repositories/*`) — rule-pack code per payroll period, payslip/line/carryover
+   storage, approval/compute/post lifecycle, recurring deductions, and audited
+   register PDF/CSV downloads. Only the pure computation + in-memory register
+   were ported (no UI redesign).
+4. **Wiring into palawan-books' existing payroll API/GL** — posting employee and
+   employer statutory shares to the PH chart, and producing 1601-C / 2316 /
+   1604-C preparation figures from the register.
+
+**Still missing — from buwiz-forms (what was not ported):**
+5. **Complete 2026 holiday calendar** — buwiz tracks only 10 regular holidays
+   without a proclamation number, Eid'l Fitr/Adha, or special non-working days;
+   plus BIR `DeadlineOverride` seeding and year-table maintenance for 2027+.
+   Reconcile the duplicate 2316 dates in `lib/tax/deadlines.ts` (Jan 31 issuance
+   vs Feb 28 BIR copy) with `rules/bir/deadlines.json`.
+6. **Full ordered validation rule sets** — 271 official rules across the six
+   forms (`validations.json`) were curated to shared checks + key required /
+   conditional / date rules, not all modal validators, page-navigation rules,
+   field locks, and `calculations.json` / penalty (surcharge + 12% p.a. interest)
+   engines.
+7. **Event-based / as-needed calendar** (`EVENT_DUE_RULES`, `DueFromTrigger`,
+   event deadline resolution) and the remaining recurring forms (1600-WP, 1606,
+   1706, 1707, 1800, 1801, 2000/2000-OT, 2552, 2553, 0605, 2200-A/AN/C/M/P/S/T,
+   DST/excise). Only the 12 recurring rules relevant to the seven requested forms
+   were ported; 2307 and eFPS came from palawan-books and remain `unconfirmed`.
+8. **eBIRForms XML/serialization/transport** — deliberately excluded because
+   SUSIBooks does not file returns or issue official BIR forms.
+
+**Still missing — guardrails in `SUSI.md` vs Ledgers:** G1–G9 above (agent-key
+policy, command classification/deny-by-default, approval + segregation of duties,
+step-up authentication, document/text screening and CSV formula escaping,
+write-time guard statements for period lock/balance/audit chain, fail-closed
+retry policy, hash-chained audit verification, human-only boundary for BIR and
+payroll actions).
+
+**Other BIR book gaps already documented in `BIR_CHANGES.md`:** 2550Q boxes 17–22
+and 27, Purchase Book supplier invoice capture / duplicate detection, and
+generation of a separate Form 2307 certificate.
 
 ## Verification
+
+Postgres on `127.0.0.1:5433` (`dubbl/dubbl`, `postgres_test`) and S3-compatible
+storage on `127.0.0.1:9000` (`minioadmin/minioadmin`, bucket `dubbl`) were
+started for this run.
 
 | Gate | Result |
 |---|---|
 | `node --import tsx --test tests/ph-payroll/*.test.ts` | **10/10 pass** (includes all 20 Wagecraft golden payslip cases) |
 | `pnpm exec eslint lib/ph-payroll lib/mcp/tools/ph-payroll.ts lib/mcp/tools/index.ts tests/ph-payroll` | 0 errors, 0 warnings |
 | `pnpm exec tsc --noEmit` | Only the 4 pre-existing fumadocs errors (`app/docs/[[...slug]]/page.tsx`, `lib/source.ts`), per `BIR_CHANGES.md` baseline |
-| `npm test` (Postgres on 127.0.0.1:5433 + S3 on 127.0.0.1:9000 running) | **189 pass, 0 fail, 0 skipped** — includes all 10 new PH payroll/BIR tests, all database-backed BIR suites, and the MinIO archive upload test. The two demo identity assertions were reconciled with the anonymized seed from commit `406d318`. |
+| `npm test` (full suite) | **189 pass, 0 fail, 0 skipped**, 0 ECONNREFUSED |
+
+Passed DB-backed BIR suites (94 tests):
+
+| Test file | Passed |
+|---|---|
+| `tests/bir/actor.test.ts` | 5 |
+| `tests/bir/archive.test.ts` (incl. MinIO upload) | 6 |
+| `tests/bir/audit-coverage.test.ts` | 8 |
+| `tests/bir/audit-immutability.test.ts` | 6 |
+| `tests/bir/audit-transactional.test.ts` | 4 |
+| `tests/bir/compliance.test.ts` | 9 |
+| `tests/bir/numbering.test.ts` | 6 |
+| `tests/bir/reports.test.ts` | 9 |
+| `tests/bir/tenant.test.ts` | 3 |
+| `tests/bir/void.test.ts` | 9 |
+| `tests/ph/seeding.test.ts` | 6 |
+| `tests/ph/tax-inclusive-invoice.test.ts` | 5 |
+| `tests/invoice-payment.test.ts` | 4 |
+| `tests/demo/cafe-moto.test.ts` | 14 |
+
+No remaining real failures: the two pre-existing demo identity assertion
+mismatches (`tests/demo/cafe-moto-data.test.ts:33`,
+`tests/demo/cafe-moto.test.ts:66`) were reconciled with the anonymized seed from
+commit `406d318`.
