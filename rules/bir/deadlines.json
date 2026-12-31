@@ -1,0 +1,325 @@
+{
+  "schemaVersion": "1.0.0",
+  "title": "BIR filing deadlines (ported from buwiz-forms)",
+  "status": "unconfirmed",
+  "statusNote": "Statutory cadence ported from buwiz-forms' official calendar rules. The 2026 holiday list is incomplete (no proclamation number, no Eid'l Fitr/Adha or special non-working days), and 2307/eFPS entries come from palawan-books' existing lib/tax/deadlines.ts and are not backed by a buwiz calendar rule. Cross-check the BIR Tax Reminder portal before relying on a final due date.",
+  "provenance": [
+    {
+      "repo": "uriahg17/buwiz-forms",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2026 Uriah Galang <codeitlikemiley@gmail.com>",
+      "paths": [
+        "crates/bir-core/src/calendar_rules.rs",
+        "crates/bir-core/src/official_holidays.rs",
+        "crates/bir-core/src/validation.rs",
+        "rules/forms/*/validations.json",
+        "rules/forms/*/workflow.json"
+      ]
+    }
+  ],
+  "nonWorkingDays2026": [
+    {
+      "date": "2026-01-01",
+      "name": "New Year's Day",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-04-02",
+      "name": "Maundy Thursday",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-04-03",
+      "name": "Good Friday",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-04-09",
+      "name": "Araw ng Kagitingan",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-05-01",
+      "name": "Labor Day",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-06-12",
+      "name": "Independence Day",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-08-31",
+      "name": "National Heroes Day",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-11-30",
+      "name": "Bonifacio Day",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-12-25",
+      "name": "Christmas Day",
+      "kind": "regularHoliday",
+      "proclamation": null
+    },
+    {
+      "date": "2026-12-30",
+      "name": "Rizal Day",
+      "kind": "regularHoliday",
+      "proclamation": null
+    }
+  ],
+  "rules": [
+    {
+      "id": "monthly-withholding",
+      "formCodes": [
+        "1601C",
+        "0619E",
+        "0619F"
+      ],
+      "displayForm": "1601-C / 0619-E / 0619-F",
+      "formName": "Withholding Tax Remittance",
+      "cadence": "monthly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "dayOfFollowingMonth",
+        "day": 10,
+        "decemberDay": 15
+      },
+      "description": "10th day of the following month; December period due January 15",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules (Withholding Tax Remittance)",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "monthly-remittance",
+      "formCodes": [
+        "0620",
+        "1600VT",
+        "1600PT",
+        "2200C"
+      ],
+      "displayForm": "0620 / 1600-VT / 1600-PT / 2200-C",
+      "formName": "Monthly Remittance / Excise Tax",
+      "cadence": "monthly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "dayOfFollowingMonth",
+        "day": 10
+      },
+      "description": "10th day of the following month",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules (Monthly Remittance)",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "quarterly-vat-percentage",
+      "formCodes": [
+        "2550Q",
+        "2551Q",
+        "2550DS"
+      ],
+      "displayForm": "2550Q / 2551Q",
+      "formName": "Quarterly Percentage/Value-Added Tax",
+      "cadence": "quarterly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "dayOfFollowingMonthAfterQuarter",
+        "day": 25
+      },
+      "description": "25th day of the month following the close of the taxable quarter",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules (Quarterly VAT)",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "quarterly-withholding",
+      "formCodes": [
+        "1601EQ",
+        "1601FQ",
+        "1602Q",
+        "1603Q",
+        "1621"
+      ],
+      "displayForm": "1601-EQ / 1601-FQ",
+      "formName": "Quarterly Withholding Tax",
+      "cadence": "quarterly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "lastDayOfFollowingMonthAfterQuarter"
+      },
+      "description": "Last day of the month following the close of the quarter",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules (Quarterly Withholding)",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "quarterly-1701q",
+      "formCodes": [
+        "1701Q"
+      ],
+      "displayForm": "1701Q",
+      "formName": "Quarterly Income Tax Return (Individual)",
+      "cadence": "quarterly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "fixedInTaxableYear",
+        "quarters": {
+          "1": [
+            5,
+            15
+          ],
+          "2": [
+            8,
+            15
+          ],
+          "3": [
+            11,
+            15
+          ]
+        }
+      },
+      "description": "Q1: May 15, Q2: Aug 15, Q3: Nov 15 of the taxable year",
+      "sourceRef": "BIR Form 1701Q (Jan 2018) guidelines; calendar_rules.rs::build_rules",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "quarterly-1702q",
+      "formCodes": [
+        "1702Q"
+      ],
+      "displayForm": "1702Q",
+      "formName": "Quarterly Income Tax Return (Corporate)",
+      "cadence": "quarterly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "daysAfterQuarterEnd",
+        "days": 60
+      },
+      "description": "60 days after the end of each quarter",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "annual-1604c",
+      "formCodes": [
+        "1604C",
+        "1604F"
+      ],
+      "displayForm": "1604-C / 1604-F",
+      "formName": "Annual Information Return",
+      "cadence": "annual",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "followingYearFixed",
+        "month": 1,
+        "day": 31
+      },
+      "description": "January 31 following the calendar year",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "annual-1604e",
+      "formCodes": [
+        "1604E"
+      ],
+      "displayForm": "1604-E",
+      "formName": "Annual Information Return (Expanded)",
+      "cadence": "annual",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "followingYearFixed",
+        "month": 3,
+        "day": 1
+      },
+      "description": "March 1 following the calendar year",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "annual-itr",
+      "formCodes": [
+        "1700",
+        "1701",
+        "1701A",
+        "1701MS",
+        "1702",
+        "1702EX",
+        "1702MX",
+        "1702RT"
+      ],
+      "displayForm": "1701 / 1700 / 1701A / 1702*",
+      "formName": "Annual Income Tax Return",
+      "cadence": "annual",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "followingYearFixed",
+        "month": 4,
+        "day": 15
+      },
+      "description": "April 15 / 15th day of the 4th month following the taxable year",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "annual-2316-bir",
+      "formCodes": [
+        "2316"
+      ],
+      "displayForm": "2316",
+      "formName": "Certificate of Compensation Payment (BIR copy)",
+      "cadence": "annual",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "followingYearFixedOrLeap",
+        "month": 2,
+        "day": 28,
+        "leapDay": 29
+      },
+      "description": "February 28 (29 in leap years) following the calendar year; issuance to employees is January 31 per palawan-books lib/tax/deadlines.ts",
+      "sourceRef": "crates/bir-core/src/calendar_rules.rs::build_rules (2316)",
+      "status": "confirmed-by-source"
+    },
+    {
+      "id": "quarterly-2307-issuance",
+      "formCodes": [
+        "2307"
+      ],
+      "displayForm": "2307",
+      "formName": "Certificates of Creditable Tax Withheld (issuance to payees)",
+      "cadence": "quarterly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "dayOfFollowingMonthAfterQuarter",
+        "day": 20
+      },
+      "description": "Issue to payees on or before the 20th day of the month following quarter close",
+      "sourceRef": "palawan-books lib/tax/deadlines.ts (no buwiz calendar rule for 2307)",
+      "status": "unconfirmed"
+    },
+    {
+      "id": "efps-staggered",
+      "formCodes": [
+        "EFPS"
+      ],
+      "displayForm": "eFPS groups A-E",
+      "formName": "eFPS staggered filing",
+      "cadence": "monthly",
+      "filingTrigger": "periodEnd",
+      "dueRule": {
+        "type": "dayOfFollowingMonth",
+        "day": 15
+      },
+      "description": "Staggered 11th-15th by group; e-payment generally due on the 15th",
+      "sourceRef": "palawan-books lib/tax/deadlines.ts (not in buwiz calendar rules)",
+      "status": "unconfirmed"
+    }
+  ]
+}

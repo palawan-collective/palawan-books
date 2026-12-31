@@ -38,7 +38,8 @@ interface PayrollPostingContext {
 const SALARY_EXPENSE_CODE = "5100"; // Wages & Salaries Expense (DR gross)
 const EMPLOYER_TAX_EXPENSE_CODE = "5120"; // Employer Payroll Taxes Expense (DR)
 const INCOME_TAX_PAYABLE_CODE = "2220"; // PAYE / income-tax withheld (CR)
-const PAYROLL_TAXES_PAYABLE_CODE = "2235"; // FICA / SS / Medicare / NIC (CR)
+const PH_COMPENSATION_TAX_CODE = "2215"; // PH Withholding Tax Payable – Compensation (CR)
+const PAYROLL_TAXES_PAYABLE_CODE = "2235"; // FICA / SS / Medicare / NIC / PH SSS-PhilHealth-Pag-IBIG (CR)
 const PENSION_BENEFITS_PAYABLE_CODE = "2245"; // pension & benefit withholdings (CR)
 const OTHER_STATUTORY_PAYABLE_CODE = "2236"; // garnishments / other statutory (CR)
 const WAGES_PAYABLE_CODE = "2310"; // net pay accrued-not-paid (CR)
@@ -48,6 +49,7 @@ const ACCOUNT_DEFS = {
   [SALARY_EXPENSE_CODE]: { name: "Wages & Salaries Expense", type: "expense" as const, subType: "operating" },
   [EMPLOYER_TAX_EXPENSE_CODE]: { name: "Employer Payroll Taxes", type: "expense" as const, subType: "operating" },
   [INCOME_TAX_PAYABLE_CODE]: { name: "Income Tax Payable", type: "liability" as const, subType: "current" },
+  [PH_COMPENSATION_TAX_CODE]: { name: "Withholding Tax Payable – Compensation", type: "liability" as const, subType: "current" },
   [PAYROLL_TAXES_PAYABLE_CODE]: { name: "Payroll Taxes Payable", type: "liability" as const, subType: "current" },
   [PENSION_BENEFITS_PAYABLE_CODE]: { name: "Pension & Benefits Payable", type: "liability" as const, subType: "current" },
   [OTHER_STATUTORY_PAYABLE_CODE]: { name: "Other Statutory Deductions Payable", type: "liability" as const, subType: "current" },
@@ -61,6 +63,18 @@ const ACCOUNT_DEFS = {
  */
 function classifyTaxKind(taxKind: string): string {
   const k = taxKind.toLowerCase();
+  // PH statutory withholding, from lib/api/ph-payroll-adapter.ts:
+  // 1601-C compensation tax → 2215; SSS / PhilHealth / Pag-IBIG / EC → 2235.
+  // These mirror the PH chart of accounts (lib/db/chart-templates/ph.ts).
+  if (k.startsWith("ph_compensation_tax")) return PH_COMPENSATION_TAX_CODE;
+  if (
+    k.startsWith("ph_sss") ||
+    k.startsWith("ph_philhealth") ||
+    k.startsWith("ph_pagibig") ||
+    k.startsWith("ph_employer_")
+  ) {
+    return PAYROLL_TAXES_PAYABLE_CODE;
+  }
   if (
     k.includes("social_security") ||
     k.includes("social security") ||

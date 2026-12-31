@@ -56,6 +56,8 @@ const [
   cafeMotoModule,
   cafeMotoPeopleModule,
   cafeMotoLibModule,
+  phPayrollAdapterModule,
+  payrollPostingModule,
 ] = await Promise.all([
   import("../../lib/db"),
   import("../../lib/bir/audit/with-actor"),
@@ -77,6 +79,8 @@ const [
   import("../../lib/db/demo/cafe-moto"),
   import("../../lib/db/demo/cafe-moto-people"),
   import("../../lib/db/demo/cafe-moto-lib"),
+  import("../../lib/api/ph-payroll-adapter"),
+  import("../../lib/api/payroll-posting"),
 ]);
 
 /** The application's drizzle instance, bound to the test database. */
@@ -126,6 +130,16 @@ export const { recordInvoicePayment, InvoicePaymentError } = invoicePaymentModul
 export const { seedCafeMotoDemo } = cafeMotoModule;
 export const { computeDemoPayroll } = cafeMotoPeopleModule;
 export const { buildMonths } = cafeMotoLibModule;
+
+/** PH payroll adapter + GL posting, bound to the test database. */
+export const {
+  computePhRunItems,
+  computePhPayslipForEmployee,
+  buildPhDayRecords,
+  phCutoffForPeriod,
+  toPhComputedItem,
+} = phPayrollAdapterModule;
+export const { postPayrollRun } = payrollPostingModule;
 
 /**
  * Close the application pool.

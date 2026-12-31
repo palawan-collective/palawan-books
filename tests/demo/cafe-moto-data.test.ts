@@ -29,8 +29,10 @@ test("dataset is internally consistent", () => {
   assert.deepEqual(validateCafeMotoData(), []);
 });
 
-test("business identity matches the client brief", () => {
-  assert.equal(CAFE_MOTO_ORG.name, "100% Cafe Moto Hostel Bar & Restaurant");
+test("business identity matches the anonymized demo seed", () => {
+  // Public demo uses a generic mock identity (commit 406d318) so the client's
+  // trading name is never shown in the shared demo.
+  assert.equal(CAFE_MOTO_ORG.name, "Palawan Collective Community");
   assert.match(CAFE_MOTO_ORG.addressStreet, /North National Highway/);
   assert.equal(CAFE_MOTO_ORG.addressBarangay, "Tiniguiban");
   assert.equal(CAFE_MOTO_ORG.addressCity, "Puerto Princesa");
