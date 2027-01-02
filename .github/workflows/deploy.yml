@@ -141,86 +141,98 @@ jobs:
           SUSI_HEALTH_URL: ${{ vars.SUSI_HEALTH_URL || 'https://susi.merqato.digital/api/health' }}
         run: |
           set -euo pipefail
+          STAGE="init"
 
-          for name in COOLIFY_BASE_URL COOLIFY_API_TOKEN COOLIFY_APP_UUID; do
-            if [ -z "${!name:-}" ]; then
-              echo "::error::$name is not set (check COOLIFY_* secrets and the reachability step)."
-              exit 1
-            fi
-          done
-
-          base="${COOLIFY_BASE_URL%/}"
-
-          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
-          api="${base}/api/v1/applications/${COOLIFY_APP_UUID}"
-          auth="Authorization: Bearer ${COOLIFY_API_TOKEN}"
-          curl_opts=(-fsS --connect-timeout 15 --max-time 60)
-
-          # Surface the exact failing call in the workflow annotations so a
-          # failure is diagnosable without downloading the raw job log.
+          # Surface the exact failing stage and curl error as a workflow
+          # annotation, so a failure is diagnosable without the raw job log.
           api_curl() {
-            local label="$1"; shift
             local output
-            if ! output="$(curl "${curl_opts[@]}" "$@" 2>/tmp/coolify-curl.err)"; then
-              echo "::error::${label} failed: $(cat /tmp/coolify-curl.err)"
-              exit 1
+            if ! output="$(curl "${CURL_OPTS[@]}" "$@" 2>/tmp/coolify-curl.err)"; then
+              echo "::error::${STAGE} failed: $(cat /tmp/coolify-curl.err)" >&2
+              return 1
             fi
             printf '%s' "${output}"
           }
 
-          echo "WEB_IMAGE=${repo}:${GITHUB_SHA}"
-          echo "MIGRATE_IMAGE=${repo}:migrate-${GITHUB_SHA}"
+          deploy() {
+            for name in COOLIFY_BASE_URL COOLIFY_API_TOKEN COOLIFY_APP_UUID; do
+              if [ -z "${!name:-}" ]; then
+                echo "::error::$name is not set (check COOLIFY_* secrets and the reachability step)."
+                return 1
+              fi
+            done
 
-          # PATCH .../envs/bulk upserts by key, so repeat runs never stack
-          # duplicate rows.
-          echo "Updating Coolify env vars at ${api}/envs/bulk"
-          api_curl "Coolify PATCH ${api}/envs/bulk" -X PATCH "${api}/envs/bulk" \
-            -H "${auth}" \
-            -H 'Accept: application/json' \
-            -H 'Content-Type: application/json' \
-            --data @- >/dev/null <<JSON
+            base="${COOLIFY_BASE_URL%/}"
+            repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+            api="${base}/api/v1/applications/${COOLIFY_APP_UUID}"
+            auth="Authorization: Bearer ${COOLIFY_API_TOKEN}"
+            CURL_OPTS=(-fsS --connect-timeout 15 --max-time 60)
+
+            echo "WEB_IMAGE=${repo}:${GITHUB_SHA}"
+            echo "MIGRATE_IMAGE=${repo}:migrate-${GITHUB_SHA}"
+
+            # PATCH .../envs/bulk upserts by key, so repeat runs never stack
+            # duplicate rows.
+            STAGE="Coolify PATCH ${api}/envs/bulk"
+            echo "Updating Coolify env vars"
+            api_curl -X PATCH "${api}/envs/bulk" \
+              -H "${auth}" \
+              -H 'Accept: application/json' \
+              -H 'Content-Type: application/json' \
+              -o /dev/null \
+              --data @- <<JSON
           {"data":[
             {"key":"WEB_IMAGE","value":"${repo}:${GITHUB_SHA}","is_preview":false},
             {"key":"MIGRATE_IMAGE","value":"${repo}:migrate-${GITHUB_SHA}","is_preview":false}
           ]}
           JSON
 
-          echo "Requesting deployment from ${base}/api/v1/deploy"
-          deploy_response=$(api_curl "Coolify POST ${base}/api/v1/deploy" -X POST "${base}/api/v1/deploy" \
-            -H "${auth}" \
-            -H 'Accept: application/json' \
-            -H 'Content-Type: application/json' \
-            --data "{\"uuid\":\"${COOLIFY_APP_UUID}\",\"force\":false}")
+            STAGE="Coolify POST ${base}/api/v1/deploy"
+            echo "Requesting deployment"
+            deploy_response=$(api_curl -X POST "${base}/api/v1/deploy" \
+              -H "${auth}" \
+              -H 'Accept: application/json' \
+              -H 'Content-Type: application/json' \
+              --data "{\"uuid\":\"${COOLIFY_APP_UUID}\",\"force\":false}")
 
-          deployment=$(printf '%s' "${deploy_response}" | jq -r '.deployments[0].deployment_uuid // empty')
-          if [ -z "${deployment}" ]; then
-            echo "::error::Coolify did not return a deployment id. Response: ${deploy_response}"
-            exit 1
-          fi
-          echo "deployment ${deployment} queued"
+            deployment=$(printf '%s' "${deploy_response}" | jq -r '.deployments[0].deployment_uuid // empty')
+            if [ -z "${deployment}" ]; then
+              echo "::error::Coolify did not return a deployment id. Response: ${deploy_response}"
+              return 1
+            fi
+            echo "deployment ${deployment} queued"
 
-          for _ in $(seq 1 60); do
-            status=$(api_curl "Coolify GET ${base}/api/v1/deployments/${deployment}" \
-              "${base}/api/v1/deployments/${deployment}" \
-              -H "${auth}" -H 'Accept: application/json' | jq -r '.status // empty')
-            echo "deployment ${deployment}: ${status:-<no status>}"
-            case "${status}" in
-              finished)
-                if [ -n "${SUSI_HEALTH_URL:-}" ]; then
-                  echo "Smoke-checking ${SUSI_HEALTH_URL}"
-                  if ! health="$(curl "${curl_opts[@]}" --retry 5 --retry-delay 5 --retry-connrefused "${SUSI_HEALTH_URL}" 2>&1)"; then
-                    echo "::error::Deployment finished but ${SUSI_HEALTH_URL} is not answering: ${health}"
-                    exit 1
+            STAGE="Coolify deployment polling"
+            for _ in $(seq 1 60); do
+              poll_response=$(api_curl "${base}/api/v1/deployments/${deployment}" \
+                -H "${auth}" -H 'Accept: application/json') || return 1
+              status=$(printf '%s' "${poll_response}" | jq -r '.status // empty')
+              echo "deployment ${deployment}: ${status:-<no status>}"
+              case "${status}" in
+                finished)
+                  if [ -n "${SUSI_HEALTH_URL:-}" ]; then
+                    STAGE="Health check ${SUSI_HEALTH_URL}"
+                    echo "Smoke-checking ${SUSI_HEALTH_URL}"
+                    if ! health="$(curl "${CURL_OPTS[@]}" --retry 5 --retry-delay 5 --retry-connrefused "${SUSI_HEALTH_URL}" 2>&1)"; then
+                      echo "::error::${STAGE} failed: ${health}"
+                      return 1
+                    fi
+                    echo "Health check OK: ${health}"
                   fi
-                  echo "Health check OK: ${health}"
-                fi
-                exit 0 ;;
-              failed | cancelled)
-                echo "::error::Coolify deployment ${deployment} ${status}"
-                exit 1 ;;
-            esac
-            sleep 5
-          done
+                  return 0 ;;
+                failed | cancelled)
+                  echo "::error::Coolify deployment ${deployment} ${status}"
+                  return 1 ;;
+              esac
+              sleep 5
+            done
 
-          echo "::error::Coolify deployment ${deployment} did not finish within 5 minutes"
-          exit 1
+            echo "::error::Coolify deployment ${deployment} did not finish within 5 minutes"
+            return 1
+          }
+
+          deploy || {
+            rc=$?
+            echo "::error::Deploy step stopped at stage '${STAGE}' (exit ${rc})"
+            exit "${rc}"
+          }
