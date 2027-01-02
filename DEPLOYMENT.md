@@ -325,7 +325,7 @@ Nothing on the VPS compiles, and nothing needs to be clicked.
 
 | Secret | Value |
 |---|---|
-| `COOLIFY_BASE_URL` | `https://studio.merqato.digital` |
+| `COOLIFY_BASE_URL` (variable or secret) | `https://coolify.merqato.digital` — `studio.merqato.digital` no longer resolves; the workflow also falls back to the legacy secret if it resolves |
 | `COOLIFY_API_TOKEN` | a Coolify API token with write access |
 | `COOLIFY_APP_UUID` | `4bxvgyvaam7ztcrvabgja7ic` |
 | `SUSI_HEALTH_URL` (optional) | `https://susi.merqato.digital/api/health` — smoke-checked after a successful deploy |
@@ -372,7 +372,7 @@ Do this before the expiry date, or every deploy fails at the pull step.
 | `Server error` page and `UntrustedHost` in the logs | `AUTH_TRUST_HOST` not set | set `AUTH_TRUST_HOST=true` in the environment and recreate `web` |
 | `unauthorized` / `denied` on pull | the host has no GHCR credential, or the PAT expired | `docker login ghcr.io` on the VPS with a PAT that has `read:packages` (see §10, rotating the token) |
 | `manifest unknown` on pull | the image tag does not exist (workflow not finished, or wrong sha) | check the **Publish Image** run, then fix `WEB_IMAGE` / `MIGRATE_IMAGE` |
-| Publish Image fails at "Point Coolify at this commit" with `exit code 6` / `Could not resolve host` | `COOLIFY_BASE_URL` points at a host whose DNS no longer resolves from GitHub's runners, or the Coolify host is offline | the step now names the host and checks DNS with `getent`; fix the `COOLIFY_BASE_URL` secret or the host's DNS, then re-run the workflow |
+| Publish Image fails at "Point Coolify at this commit" with `exit code 6` / `Could not resolve host` | `COOLIFY_BASE_URL` points at a host whose DNS no longer resolves from GitHub's runners, or the Coolify host is offline | the step now names the host and checks DNS with `getent`; set `COOLIFY_BASE_URL` to `https://coolify.merqato.digital` (or fix the host's DNS), then re-run the workflow |
 | Publish Image fails at "Point Coolify at this commit" (other error) | `COOLIFY_*` secrets missing/expired, or Coolify rejected the deploy | read the step log; the deployment id and status are printed each poll |
 | Workflow green but old version still live | Coolify auto-deploy is on and raced the pipeline, or the deploy step was skipped | confirm auto-deploy is **off** for the app, then check `docker ps` shows the new `<sha>` tag |
 | Emails silent | `RESEND_API_KEY` unset, or sender domain unverified | set the key; the sender domain must match `EMAIL_SENDER_DOMAIN` |

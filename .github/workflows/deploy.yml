@@ -88,9 +88,11 @@ jobs:
       #   COOLIFY_APP_UUID   4bxvgyvaam7ztcrvabgja7ic
       - name: Point Coolify at this commit and deploy
         env:
-          # The URL is not sensitive: accept a secret, a repo variable, or the
-          # documented default so a missing secret alone cannot break deploys.
-          COOLIFY_BASE_URL: ${{ secrets.COOLIFY_BASE_URL || vars.COOLIFY_BASE_URL || 'https://studio.merqato.digital' }}
+          # The URL is not sensitive: prefer a repo variable, then the current
+          # Coolify address, then the legacy secret as a fallback. A stale
+          # secret pointing at a dead DNS name cannot block a deploy.
+          COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL || 'https://coolify.merqato.digital' }}
+          COOLIFY_FALLBACK_BASE_URL: ${{ secrets.COOLIFY_BASE_URL }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID || '4bxvgyvaam7ztcrvabgja7ic' }}
           SUSI_HEALTH_URL: ${{ vars.SUSI_HEALTH_URL || 'https://susi.merqato.digital/api/health' }}
@@ -107,15 +109,32 @@ jobs:
             fi
           done
 
-          base="${COOLIFY_BASE_URL%/}"
-          if [[ ! "${base}" =~ ^https://([^/:?#]+) ]]; then
-            echo "::error::COOLIFY_BASE_URL must be an https:// URL with a hostname (got '${base}')."
-            exit 1
+          candidates=("${COOLIFY_BASE_URL%/}")
+          if [ -n "${COOLIFY_FALLBACK_BASE_URL:-}" ]; then
+            fallback="${COOLIFY_FALLBACK_BASE_URL%/}"
+            if [ "${fallback}" != "${candidates[0]}" ]; then
+              candidates+=("${fallback}")
+            fi
           fi
-          host="${BASH_REMATCH[1]}"
-          echo "Coolify host: ${host}"
-          if ! getent hosts "${host}" >/dev/null; then
-            echo "::error::Cannot resolve '${host}' from GitHub Actions (curl exit 6). Check the COOLIFY_BASE_URL secret, its DNS record, and whether the Coolify host is online."
+
+          base=""
+          for candidate in "${candidates[@]}"; do
+            if [[ ! "${candidate}" =~ ^https://([^/:?#]+) ]]; then
+              echo "::warning::Ignoring invalid Coolify URL '${candidate}' (expected https://...)."
+              continue
+            fi
+            host="${BASH_REMATCH[1]}"
+            if ! getent hosts "${host}" >/dev/null; then
+              echo "::warning::Coolify host '${host}' does not resolve from GitHub Actions; trying next candidate."
+              continue
+            fi
+            base="${candidate}"
+            echo "Coolify host: ${host}"
+            break
+          done
+
+          if [ -z "${base}" ]; then
+            echo "::error::None of the configured Coolify hosts (${candidates[*]}) resolve from GitHub Actions. Update COOLIFY_BASE_URL or the host's DNS."
             exit 1
           fi
 
