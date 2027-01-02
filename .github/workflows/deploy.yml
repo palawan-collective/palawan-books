@@ -43,6 +43,45 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Fail fast before spending minutes building images if Coolify is
+      # unreachable, and surface the exact curl error as an annotation.
+      - name: Check Coolify reachability
+        id: coolify
+        env:
+          COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL || 'https://coolify.merqato.digital' }}
+          COOLIFY_FALLBACK_BASE_URL: ${{ secrets.COOLIFY_BASE_URL }}
+        run: |
+          set -euo pipefail
+          candidates=("${COOLIFY_BASE_URL%/}")
+          if [ -n "${COOLIFY_FALLBACK_BASE_URL:-}" ]; then
+            fallback="${COOLIFY_FALLBACK_BASE_URL%/}"
+            if [ "${fallback}" != "${candidates[0]}" ]; then
+              candidates+=("${fallback}")
+            fi
+          fi
+
+          for candidate in "${candidates[@]}"; do
+            if [[ ! "${candidate}" =~ ^https://([^/:?#]+) ]]; then
+              echo "::warning::Ignoring invalid Coolify URL '${candidate}' (expected https://...)."
+              continue
+            fi
+            host="${BASH_REMATCH[1]}"
+            if ! getent hosts "${host}" >/dev/null; then
+              echo "::warning::Coolify host '${host}' does not resolve from GitHub Actions."
+              continue
+            fi
+            echo "Trying ${candidate} (${host})"
+            if result="$(curl -sS --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "${candidate}/" 2>&1)"; then
+              echo "Coolify reachable at ${candidate} (HTTP ${result})"
+              echo "base=${candidate}" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::warning::Cannot reach ${candidate}: ${result}"
+          done
+
+          echo "::error::No Coolify URL is reachable from GitHub Actions. Check COOLIFY_BASE_URL, DNS, firewall, and whether Coolify is online."
+          exit 1
+
       - name: Build and push runtime image
         uses: docker/build-push-action@v6
         with:
@@ -88,55 +127,21 @@ jobs:
       #   COOLIFY_APP_UUID   4bxvgyvaam7ztcrvabgja7ic
       - name: Point Coolify at this commit and deploy
         env:
-          # The URL is not sensitive: prefer a repo variable, then the current
-          # Coolify address, then the legacy secret as a fallback. A stale
-          # secret pointing at a dead DNS name cannot block a deploy.
-          COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL || 'https://coolify.merqato.digital' }}
-          COOLIFY_FALLBACK_BASE_URL: ${{ secrets.COOLIFY_BASE_URL }}
+          COOLIFY_BASE_URL: ${{ steps.coolify.outputs.base }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID || '4bxvgyvaam7ztcrvabgja7ic' }}
           SUSI_HEALTH_URL: ${{ vars.SUSI_HEALTH_URL || 'https://susi.merqato.digital/api/health' }}
         run: |
           set -euo pipefail
 
-          # The token and app UUID are required. COOLIFY_BASE_URL was previously
-          # unchecked, so a missing/unresolvable host surfaced only as a bare
-          # "curl: (6) Could not resolve host" after both images had built.
-          for name in COOLIFY_API_TOKEN COOLIFY_APP_UUID; do
+          for name in COOLIFY_BASE_URL COOLIFY_API_TOKEN COOLIFY_APP_UUID; do
             if [ -z "${!name:-}" ]; then
-              echo "::error::$name secret is not set (Repository → Settings → Secrets and variables → Actions)."
+              echo "::error::$name is not set (check COOLIFY_* secrets and the reachability step)."
               exit 1
             fi
           done
 
-          candidates=("${COOLIFY_BASE_URL%/}")
-          if [ -n "${COOLIFY_FALLBACK_BASE_URL:-}" ]; then
-            fallback="${COOLIFY_FALLBACK_BASE_URL%/}"
-            if [ "${fallback}" != "${candidates[0]}" ]; then
-              candidates+=("${fallback}")
-            fi
-          fi
-
-          base=""
-          for candidate in "${candidates[@]}"; do
-            if [[ ! "${candidate}" =~ ^https://([^/:?#]+) ]]; then
-              echo "::warning::Ignoring invalid Coolify URL '${candidate}' (expected https://...)."
-              continue
-            fi
-            host="${BASH_REMATCH[1]}"
-            if ! getent hosts "${host}" >/dev/null; then
-              echo "::warning::Coolify host '${host}' does not resolve from GitHub Actions; trying next candidate."
-              continue
-            fi
-            base="${candidate}"
-            echo "Coolify host: ${host}"
-            break
-          done
-
-          if [ -z "${base}" ]; then
-            echo "::error::None of the configured Coolify hosts (${candidates[*]}) resolve from GitHub Actions. Update COOLIFY_BASE_URL or the host's DNS."
-            exit 1
-          fi
+          base="${COOLIFY_BASE_URL%/}"
 
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
           api="${base}/api/v1/applications/${COOLIFY_APP_UUID}"
