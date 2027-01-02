@@ -77,6 +77,9 @@ jobs:
               continue
             fi
             echo "Trying ${candidate} (${host})"
+            headers="$(curl -sS -I --connect-timeout 10 --max-time 20 "${candidate}/api/v1/deploy" 2>&1 || true)"
+            location="$(printf '%s' "${headers}" | tr -d '\r' | grep -i '^location:' | head -1 || true)"
+            echo "::notice::${candidate}/api/v1/deploy ${location:-<no Location header>}"
             if result="$(curl -sS --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "${candidate}/" 2>&1)"; then
               echo "Coolify reachable at ${candidate} (HTTP ${result})"
               echo "base=${candidate}" >> "$GITHUB_OUTPUT"
