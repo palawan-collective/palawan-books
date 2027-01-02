@@ -146,12 +146,15 @@ jobs:
           # Surface the exact failing stage and curl error as a workflow
           # annotation, so a failure is diagnosable without the raw job log.
           api_curl() {
-            local output
-            if ! output="$(curl "${CURL_OPTS[@]}" "$@" 2>/tmp/coolify-curl.err)"; then
+            local raw code body
+            if ! raw="$(curl "${CURL_OPTS[@]}" -w '\n%{http_code}' "$@" 2>/tmp/coolify-curl.err)"; then
               echo "::error::${STAGE} failed: $(cat /tmp/coolify-curl.err)" >&2
               return 1
             fi
-            printf '%s' "${output}"
+            code="${raw##*$'\n'}"
+            body="${raw%$'\n'*}"
+            echo "::notice::${STAGE} -> HTTP ${code}" >&2
+            printf '%s' "${body}"
           }
 
           deploy() {
@@ -197,7 +200,8 @@ jobs:
 
             deployment=$(printf '%s' "${deploy_response}" | jq -r '.deployments[0].deployment_uuid // empty')
             if [ -z "${deployment}" ]; then
-              echo "::error::Coolify did not return a deployment id. Response: ${deploy_response}"
+              preview="$(printf '%s' "${deploy_response}" | tr '\r\n\t' '   ' | cut -c1-400)"
+              echo "::error::Coolify did not return a deployment id. Response preview: ${preview}"
               return 1
             fi
             echo "deployment ${deployment} queued"
