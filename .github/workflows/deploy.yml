@@ -56,8 +56,18 @@ jobs:
         env:
           COOLIFY_BASE_URL: ${{ vars.COOLIFY_BASE_URL || 'https://coolify.merqato.digital' }}
           COOLIFY_FALLBACK_BASE_URL: ${{ secrets.COOLIFY_BASE_URL }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           set -euo pipefail
+          access_opts=()
+          if [ -n "${CF_ACCESS_CLIENT_ID:-}" ] && [ -n "${CF_ACCESS_CLIENT_SECRET:-}" ]; then
+            access_opts=(-H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}")
+            echo "Cloudflare Access service token: configured"
+          else
+            echo "::warning::CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET secrets not set"
+          fi
+
           candidates=("${COOLIFY_BASE_URL%/}")
           if [ -n "${COOLIFY_FALLBACK_BASE_URL:-}" ]; then
             fallback="${COOLIFY_FALLBACK_BASE_URL%/}"
@@ -77,10 +87,15 @@ jobs:
               continue
             fi
             echo "Trying ${candidate} (${host})"
-            headers="$(curl -sS -I --connect-timeout 10 --max-time 20 "${candidate}/api/v1/deploy" 2>&1 || true)"
+            headers="$(curl -sS -I --connect-timeout 10 --max-time 20 "${access_opts[@]}" "${candidate}/api/v1/deploy" 2>&1 || true)"
             location="$(printf '%s' "${headers}" | tr -d '\r' | grep -i '^location:' | head -1 || true)"
-            echo "::notice::${candidate}/api/v1/deploy ${location:-<no Location header>}"
-            if result="$(curl -sS --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "${candidate}/" 2>&1)"; then
+            code="$(printf '%s' "${headers}" | tr -d '\r' | grep -i '^HTTP/' | tail -1 || true)"
+            echo "::notice::${candidate}/api/v1/deploy ${code:-<no status>} ${location:-<no Location header>}"
+            if printf '%s' "${location}" | grep -q 'cloudflareaccess.com'; then
+              echo "::error::Cloudflare Access is intercepting Coolify API calls. Add CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET repository secrets (Zero Trust service token) or allow /api/v1/* for GitHub Actions in Cloudflare Access."
+              exit 1
+            fi
+            if result="$(curl -sS --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "${access_opts[@]}" "${candidate}/" 2>&1)"; then
               echo "Coolify reachable at ${candidate} (HTTP ${result})"
               echo "base=${candidate}" >> "$GITHUB_OUTPUT"
               exit 0
@@ -141,6 +156,8 @@ jobs:
           COOLIFY_BASE_URL: ${{ steps.coolify.outputs.base }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
           COOLIFY_APP_UUID: ${{ secrets.COOLIFY_APP_UUID || '4bxvgyvaam7ztcrvabgja7ic' }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           SUSI_HEALTH_URL: ${{ vars.SUSI_HEALTH_URL || 'https://susi.merqato.digital/api/health' }}
         run: |
           set -euo pipefail
@@ -173,6 +190,9 @@ jobs:
             api="${base}/api/v1/applications/${COOLIFY_APP_UUID}"
             auth="Authorization: Bearer ${COOLIFY_API_TOKEN}"
             CURL_OPTS=(-fsS --connect-timeout 15 --max-time 60)
+            if [ -n "${CF_ACCESS_CLIENT_ID:-}" ] && [ -n "${CF_ACCESS_CLIENT_SECRET:-}" ]; then
+              CURL_OPTS+=(-H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}")
+            fi
 
             echo "WEB_IMAGE=${repo}:${GITHUB_SHA}"
             echo "MIGRATE_IMAGE=${repo}:migrate-${GITHUB_SHA}"

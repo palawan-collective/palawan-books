@@ -328,6 +328,7 @@ Nothing on the VPS compiles, and nothing needs to be clicked.
 | `COOLIFY_BASE_URL` (variable or secret) | `https://coolify.merqato.digital` — `studio.merqato.digital` no longer resolves; the workflow also falls back to the legacy secret if it resolves |
 | `COOLIFY_API_TOKEN` | a Coolify API token with write access |
 | `COOLIFY_APP_UUID` | `4bxvgyvaam7ztcrvabgja7ic` |
+| `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (required while Cloudflare Access is on for `coolify.merqato.digital`) | Zero Trust → Access → Service Tokens → create a token scoped to `coolify.merqato.digital` |
 | `SUSI_HEALTH_URL` (optional) | `https://susi.merqato.digital/api/health` — smoke-checked after a successful deploy |
 
 **Migrations are still manual.** The `migrate` image is published but never
@@ -372,6 +373,7 @@ Do this before the expiry date, or every deploy fails at the pull step.
 | `Server error` page and `UntrustedHost` in the logs | `AUTH_TRUST_HOST` not set | set `AUTH_TRUST_HOST=true` in the environment and recreate `web` |
 | `unauthorized` / `denied` on pull | the host has no GHCR credential, or the PAT expired | `docker login ghcr.io` on the VPS with a PAT that has `read:packages` (see §10, rotating the token) |
 | `manifest unknown` on pull | the image tag does not exist (workflow not finished, or wrong sha) | check the **Publish Image** run, then fix `WEB_IMAGE` / `MIGRATE_IMAGE` |
+| Publish Image fails with a `302` redirect to `cloudflareaccess.com` | Cloudflare Access (Zero Trust) is guarding `coolify.merqato.digital` and blocking API calls from GitHub Actions | add `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` service-token secrets (see §10), or allow `/api/v1/*` for GitHub Actions in the Cloudflare Access policy |
 | Publish Image fails at "Point Coolify at this commit" with `exit code 6` / `Could not resolve host` | `COOLIFY_BASE_URL` points at a host whose DNS no longer resolves from GitHub's runners, or the Coolify host is offline | the step now names the host and checks DNS with `getent`; set `COOLIFY_BASE_URL` to `https://coolify.merqato.digital` (or fix the host's DNS), then re-run the workflow |
 | Publish Image fails at "Point Coolify at this commit" (other error) | `COOLIFY_*` secrets missing/expired, or Coolify rejected the deploy | read the step log; the deployment id and status are printed each poll |
 | Workflow green but old version still live | Coolify auto-deploy is on and raced the pipeline, or the deploy step was skipped | confirm auto-deploy is **off** for the app, then check `docker ps` shows the new `<sha>` tag |
